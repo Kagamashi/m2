@@ -1,271 +1,769 @@
 {
   "data": "2026-12-28",
-  "podsumowanie": "DANE PRZYKŁADOWE — spokojny dzień: 15 ofert, dwie obniżki ceny i trzy mieszkania wyraźnie poniżej mediany dzielnicy.",
+  "podsumowanie": "40 ofert w kryteriach (od 78 m², 4+ pokoje), 9 nowych; jedna obniżka ceny i kilka okazji do sprawdzenia, w tym kamienice we Wrzeszczu i duże mieszkania na Chełmie.",
   "oferty": [
     {
-      "id": "ogl66031918",
+      "id": "oto-86.1-4-piecki-migowo",
       "ocena": "spadek",
       "nowa": false,
       "miasto": "Gdańsk",
-      "dzielnica": "Nowy Port",
-      "metraz": 38.3,
-      "pokoje": 1,
-      "cena": 335000,
-      "cena_poprzednia": 359000,
-      "cena_m2": 8756,
-      "odchylenie": -19.7,
-      "opis": "Przestronny salon z wyjściem na taras, reszta pokoi od strony ogrodu.",
+      "dzielnica": "Piecki-Migowo",
+      "metraz": 86.12,
+      "pokoje": 4,
+      "cena": 1450949,
+      "cena_poprzednia": 1500244,
+      "cena_m2": 16848,
+      "odchylenie": 24.8,
+      "opis": "Deweloperski lokal Allcon z balkonem; cena spadła o ok. 3%, ale wciąż dużo nad medianą.",
       "uwagi": [
-        "blisko torów",
-        "ostatnie piętro"
+        "pierwotny",
+        "możliwe, że to inny lokal tego dewelopera"
       ],
-      "url": "https://www.otodom.pl/pl/oferta/gdansk-nowy-port-wyzwolenia-38m2-1-pokoje-rynek-wtorny-z-balkonem-i-miejscem-postojowym-w-kameralnej-inwestycji-blisko-morza-i-komunikacji-miejskiej-ID49acah?utm_source=trojmiasto-agregator&utm_medium=referral&utm_campaign=oferty-dnia-gda%C5%84sk-rynek-wtorny-38m2&utm_content=karta-oferty-ogl66031918-lista-wynikow-pozycja-40&utm_term=mieszkanie-nowy-port-1-pokoje-do-760-zl&srsltid=fiAmu0mmkmorxvwkcz1xnfiic33d4tB1d08Aob8zesoslsfqia2oeBd3&sessionId=4eb97e9f1367775c9332675e392531ff066-&searchId=a-7ce900f2dda5-31a4167b2504d-363fe81&position=31"
+      "url": "https://clicks.alerts.otodom.pl/f/a/J_qmn9d7QVoHApfum6TVwg~~/AAAHahA~/dIs-z0bxhZ7Z7Z9_ABZvuX0J1eOdGRJiF2eHy1fCrzv7vtGSqhjx0h-NgBLSw94tGpqHlAYgUnv86XMFauPIV_cun8WKIOZzh7J4LPl7OEd8KdVr9cMugQ1_q3qTcvVrpbNpf01tDvLWi6Y0zoSDHQl8BBqPdwhUsMDw_oHVcBBZzWG5CRElBq1PCQOO2msH2PCdDFIRT43mYbNoJbO8IhFgw7AMxtde5BXV3JMJ765NKKcSxiohuwyFThosonXdPLwQNjI4riLoVt1aGPd4SnVSpxoACslzv36HjHsbn0W2r7fq_OOs4YPQBeBnGT9XHryqOP46BBFaZZR1KHO8GJjlyd7MmbbTdsZiOIwtpmwS9-EBXzmp0xGr_hY07fI0I8DFXj8jDffGSPH2XgXaxA~~"
     },
     {
-      "id": "ogl66004167",
-      "ocena": "spadek",
+      "id": "oto-87.2-5-wrzeszcz-gorny",
+      "ocena": "okazja",
+      "nowa": true,
+      "miasto": "Gdańsk",
+      "dzielnica": "Wrzeszcz Górny",
+      "metraz": 87.17,
+      "pokoje": 5,
+      "cena": 979000,
+      "cena_poprzednia": null,
+      "cena_m2": 11231,
+      "odchylenie": -31.9,
+      "opis": "Kamienica we Wrzeszczu, 5 pokoi; „ogromny potencjał” sugeruje remont.",
+      "uwagi": [
+        "kamienica",
+        "stan do sprawdzenia",
+        "cena wyraźnie niska — zweryfikować"
+      ],
+      "url": "https://clicks.alerts.otodom.pl/f/a/l1H0r7lvxpNl25luZuAIFQ~~/AAAHahA~/HHJWFd4USoz7YPaqPCTRRy366F0dK--WkTIC56Hp6CwTX4iJ2KJoFmR_W4uebJ87oqAHug5RKuMT0F1JsBEXjALBrKmxrjrO3Acml-FEth4XrwR9tWf47gmYW8zlNg7Jjahf-yFDqMBz3deoSyfvoPh41l-Xun7lWHSKLvzz_tdv0jPiLQmDqSxhm9A8qgsZe_o4Zh7W6xAyPRK9ilQ7jmyGGCmL4Xr6IGgXE1aJyjc2eueaQ-OPG3tQlR0Q7ETeWPNDi9V9w36uvyzzA7A6daVPyqY22kLzUyYKMKI0_5Q1nvhPcKHZ_gfgtiX7vPLZGhGVXYmXUwQJQLF3V8MykrNlXb7OTabcyrN1aovTU_4uOjlxJx8vYTuG92KJWfwih0TOvBLYoQDqvEzpZ7a8PBdCvNjTo2cAqnHbeysfavQ~"
+    },
+    {
+      "id": "oto-121.0-5-chelm",
+      "ocena": "okazja",
       "nowa": false,
-      "miasto": "Gdynia",
-      "dzielnica": "Redłowo",
-      "metraz": 41.4,
-      "pokoje": null,
-      "cena": 516000,
-      "cena_poprzednia": 569000,
-      "cena_m2": 12452,
-      "odchylenie": -17.5,
-      "opis": "Widok z salonu na zatokę, latem słońce schodzi dokładnie w oknie.",
+      "miasto": "Gdańsk",
+      "dzielnica": "Chełm",
+      "metraz": 121.0,
+      "pokoje": 5,
+      "cena": 989000,
+      "cena_poprzednia": null,
+      "cena_m2": 8174,
+      "odchylenie": -34.6,
+      "opis": "Duże 5-pokojowe z ogrodem na Chełmie.",
       "uwagi": [
-        "parter",
-        "garaż w cenie"
+        "ogród",
+        "metraż w tytule 100 m² vs 121 m² w alercie — zweryfikować"
       ],
-      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-redlowo-ul-powstania-styczniowego-41-m-1-pokoje-ogl66004167.html"
+      "url": "https://clicks.alerts.otodom.pl/f/a/ygUd7MpJ3FLeVNgxxC_IIA~~/AAAHahA~/dZce53bXlip4doZTSylfEAuXzg7lRddNS8858KNkjN_9XJ9xWfk2P_8hlheLY6c0cm5RhCd9oTocj54pcKmV4JRTpZXFrKRGOInlhjku5xChfhP2yMGdwVopu5HeY5EOmj-RCEr75mpA7sdcHN5W55vidfwIAX67wfmnjH_MWxl_nSEQct51GdEOmb_IaKORpp79zZJYJIC5EHb8HblE6Bq8KlEbOwmC07VOsU9xrYg447tiCP92QumIdiTfxHMfKyIl0SFPOL0_7s-Bt4NtdnEWLaKRA1pK1ZojJZ2HGIbes6YJ1d73ArOzys1paRA3-exDYxVlUsVMnxu1fwbsOutBeBKHeudoe0-J2CfeHln5wZKNosXu4KdyrjfuxCw8IbXaV7F6tEoW6W02cLUWlshOvL_b8Aq-N_veExBkvI15zeyRAL3YWdNyw5zia1eH281xiMnCF0mJmHte7dTTrLxGXL9Tnil4SMt9b8gGs29uHjqLm0ttKM_XnuXl_8Pvb_TMnObx9Z67oYqD08fjT4r4T3COu8jc6Pmo5uLTcqPzJrYVDcOilZiu7OcEOauSlFp4HVwedtsL-VGhIoMGxnRUhibDI7aoYYIpVLahnsh1PfkWJ74QYVT4M6Vq7hctm41tSq1EF5ZVCBVMaSUkXc2im6_OIN7qpGXAqEl61ik_3yWmYLhJNsQ0OMEUFTSpivDKVUKUDBadWWzJ-pLSne1Rec1TWxYbpeGCHA_o497IdASa2p7f_Uqd8l6ct-HAH2bONAN--0I2b1nqzn567M61UObZZ5UsGnKvr5uAut9wEbCWHwDlQSSfsLQavKZ1"
     },
     {
-      "id": "ogl66588784",
+      "id": "oto-87.3-5-wrzeszcz-dolny",
       "ocena": "okazja",
       "nowa": false,
       "miasto": "Gdańsk",
       "dzielnica": "Wrzeszcz Dolny",
-      "metraz": 46.8,
-      "pokoje": 1,
-      "cena": 534000,
+      "metraz": 87.3,
+      "pokoje": 5,
+      "cena": 1200000,
       "cena_poprzednia": null,
-      "cena_m2": 11403,
-      "odchylenie": -20.3,
-      "opis": null,
+      "cena_m2": 13746,
+      "odchylenie": -14.1,
+      "opis": "5 pokoi w centrum Wrzeszcza, balkon i miejsce parkingowe.",
       "uwagi": [
-        "do remontu"
+        "parking",
+        "balkon"
       ],
-      "url": "https://www.otodom.pl/pl/oferta/gdansk-wrzeszcz-dolny-lelewela-47m2-1-pokoje-rynek-wtorny-z-balkonem-i-miejscem-postojowym-w-kameralnej-inwestycji-blisko-morza-i-komunikacji-miejskiej-ID4j4gy8?utm_source=trojmiasto-agregator&utm_medium=referral&utm_campaign=oferty-dnia-gda%C5%84sk-rynek-wtorny-47m2&utm_content=karta-oferty-ogl66588784-lista-wynikow-pozycja-1&utm_term=mieszkanie-wrzeszcz-dolny-1-pokoje-do-940-zl&srsltid=g7fykplw7fk462rtpzwdfgz1mwifgzdncj9w9yfhylzytfismypOfm3j&sessionId=4-bee067dc1f538-9b3e995836a-869a--9d&searchId=dfada9f2bb1e-2b5-e357a391bb481470af7&position=16"
+      "url": "https://clicks.alerts.otodom.pl/f/a/lbSDZQEiMGXkscV6a5M_tg~~/AAAHahA~/CnCbZ_tTUbYNuMvYubSHyqGjKA0GIrmpTOlsDC74FPkCKg2bNTmpdZzAahy_iooUETL6j0orvKwcCa8cJNBhNCe9nNQT1XKRLxNkNmBHDsxJcy-LRLVDtG3UguWmp54KxQnk6v6GVEvV7j0pPLu6Y3ePlcsRpuXYBsVJFVvigps_Cn-qBairfjtDQpv6NX1_23oRyVYXvznk9caewF9ghTehD7jslmlU7LmXA76jEm5gIa7hHIfzw8c7nwMJYZ2s8tXiGsWcC52sFu2F3ZpmLgQam9HoOZW-shL-xPCpSfSeK1H7N2rbij0cfWumOWKHVMJeAx5Un8tZHKGecBqBMLZeq8K74nCDBjeg4q8QGSubzdTd32Urzk4I-TudV6p1MK_yZfDEIi00tgvVa6096sCkEd4-p0XMr8Z8ugnPzi4~"
     },
     {
-      "id": "ogl66113539",
+      "id": "ogl66610560",
       "ocena": "okazja",
       "nowa": false,
-      "miasto": "Gdynia",
-      "dzielnica": "Obłuże",
-      "metraz": 87.8,
-      "pokoje": 3,
-      "cena": 766000,
-      "cena_poprzednia": null,
-      "cena_m2": 8725,
-      "odchylenie": -14.5,
-      "opis": "Mieszkanie trzymane w dobrym stanie, wszystko działa, można wejść i mieszkać.",
-      "uwagi": [
-        "do remontu"
-      ],
-      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-obluze-ul-podgorska-88-m-3-pokoje-ogl66113539.html"
-    },
-    {
-      "id": "ogl66196094",
-      "ocena": "okazja",
-      "nowa": false,
-      "miasto": "Gdynia",
-      "dzielnica": "Wzgórze Św. Maksymiliana",
-      "metraz": 45.2,
-      "pokoje": 1,
-      "cena": 566000,
-      "cena_poprzednia": null,
-      "cena_m2": 12524,
-      "odchylenie": -13,
-      "opis": "Cicha, zielona okolica, okna na podwórze pełne starych drzew.",
-      "uwagi": [
-        "piwnica",
-        "okna na północ"
-      ],
-      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-wzgorze-sw-maksymiliana-ul-harcerska-45-m-1-pokoje-ogl66196094.html"
-    },
-    {
-      "id": "ogl66199440",
-      "ocena": "ciekawa",
-      "nowa": true,
       "miasto": "Gdańsk",
-      "dzielnica": "Piecki-Migowo",
-      "metraz": 40.3,
-      "pokoje": 1,
-      "cena": 508000,
+      "dzielnica": "Wrzeszcz Górny",
+      "metraz": 82.0,
+      "pokoje": 4,
+      "cena": 1200000,
       "cena_poprzednia": null,
-      "cena_m2": 12607,
-      "odchylenie": -2.3,
-      "opis": "Jasne wnętrze z dwiema wystawami, remont skończony w zeszłym roku.",
-      "uwagi": null,
-      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-piecki-migowo-ul-rakoczego-40-m-1-pokoje-ogl66199440.html"
-    },
-    {
-      "id": "ogl66381167",
-      "ocena": "ciekawa",
-      "nowa": false,
-      "miasto": "Gdynia",
-      "dzielnica": "Witomino",
-      "metraz": 62.2,
-      "pokoje": 2,
-      "cena": 695000,
-      "cena_poprzednia": null,
-      "cena_m2": 11172,
-      "odchylenie": -2,
-      "opis": "Cicha, zielona okolica, okna na podwórze pełne starych drzew.",
-      "uwagi": null,
-      "url": "https://www.otodom.pl/pl/oferta/gdynia-witomino-chwarznienska-62m2-2-pokoje-rynek-wtorny-z-balkonem-i-miejscem-postojowym-w-kameralnej-inwestycji-blisko-morza-i-komunikacji-miejskiej-ID4ndun0?utm_source=trojmiasto-agregator&utm_medium=referral&utm_campaign=oferty-dnia-gdynia-rynek-wtorny-62m2&utm_content=karta-oferty-ogl66381167-lista-wynikow-pozycja-31&utm_term=mieszkanie-witomino-2-pokoje-do-1240-zl&srsltid=Om0l37srmoy3tvjebfjfb1fkn8oz5y3twpsOxjkt00uixhybm0omOhvt&sessionId=aa86-f81c5d52b4eff47d2a11-3e65d8c-dc&searchId=1e3c97b05766f57-526fa3d3167d93e90de4&position=22"
-    },
-    {
-      "id": "ogl66761290",
-      "ocena": "ciekawa",
-      "nowa": false,
-      "miasto": "Sopot",
-      "dzielnica": "Dolny Sopot",
-      "metraz": 60.2,
-      "pokoje": 2,
-      "cena": 1389000,
-      "cena_poprzednia": null,
-      "cena_m2": 23077,
-      "odchylenie": -1.4,
-      "opis": "Jasne wnętrze z dwiema wystawami, remont skończony w zeszłym roku.",
-      "uwagi": [
-        "taras 18 m²",
-        "współwłasność gruntu"
-      ],
-      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/sopot-dolny-sopot-ul-grunwaldzka-60-m-2-pokoje-ogl66761290.html"
-    },
-    {
-      "id": "ogl66981016",
-      "ocena": "ciekawa",
-      "nowa": true,
-      "miasto": "Gdynia",
-      "dzielnica": "Wzgórze Św. Maksymiliana",
-      "metraz": 52.8,
-      "pokoje": 2,
-      "cena": 761000,
-      "cena_poprzednia": null,
-      "cena_m2": 14405,
-      "odchylenie": 0,
-      "opis": "Kamienica po renowacji, wysokie sufity i oryginalne drzwi.",
+      "cena_m2": 14634,
+      "odchylenie": -11.3,
+      "opis": "Czteropokojowe na Sobótki, ale na parterze.",
       "uwagi": [
         "parter"
       ],
-      "url": "https://www.otodom.pl/pl/oferta/gdynia-wzgorze-sw-maksymiliana-partyzantow-53m2-2-pokoje-rynek-wtorny-z-balkonem-i-miejscem-postojowym-w-kameralnej-inwestycji-blisko-morza-i-komunikacji-miejskiej-ID4u83sc?utm_source=trojmiasto-agregator&utm_medium=referral&utm_campaign=oferty-dnia-gdynia-rynek-wtorny-53m2&utm_content=karta-oferty-ogl66981016-lista-wynikow-pozycja-30&utm_term=mieszkanie-wzgorze-sw-maksymiliana-2-pokoje-do-1060-zl&srsltid=fmogsyjqf2wkmh4O1nr52x2Bvucoamw3fwblmef4oq35we0a3mtnOdvb&sessionId=71d0dd2-e0bc6a5afbbd0844da7985f4-0-b&searchId=c9d81b45a1-b23e5d03-9bedd213-25c7dbc&position=34"
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-wrzeszcz-ul-sobotki-82-m-4-pokoje-ogl66610560.html"
     },
     {
-      "id": "ogl66931121",
-      "ocena": "srednia",
+      "id": "oto-116.0-5-chelm",
+      "ocena": "okazja",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Chełm",
+      "metraz": 116.0,
+      "pokoje": 5,
+      "cena": 1029000,
+      "cena_poprzednia": null,
+      "cena_m2": 8871,
+      "odchylenie": -29,
+      "opis": "Dwupoziomowe z ogrodem, garażem i komórką na Chełmie.",
+      "uwagi": [
+        "2 poziomy",
+        "garaż",
+        "ogród",
+        "metraż w tytule 96 m² vs 116 m² w alercie — zweryfikować"
+      ],
+      "url": "https://clicks.alerts.otodom.pl/f/a/SucjEUENE0_vA7soHoaqug~~/AAAHahA~/dmRoIv64Y-5iDhwAZQxj2KbLCgzZgxG6c-ADHSGfr3LyupMiGKzMKAYakNmUe_MFuWBA3Qys2i7fbdu8Xgu6FBWLaY-_rl00LzKPfXJ80uzA7GcEkuCNhAR_jQ0DF0pGIPD2xOgjvFhQvGPHjXOKYJZ0zqbX2K2Fn3CkWal3EZGh1u9ob1GXBRCJOESYCIgz5RUa8R8X83NgpUWZjTeKERVFJ1Isa-jgiKeZi_1xai7ksXKYrGDHvXSnLfjUPKLphwrf7Er7QX4CAl2VJFCiBE9uMhyi_cmB3hWCJm2Ht1OW-iXHCzL7bXH12mCPCyWAhM_fFATxi_2yTyyphuOO5COo16ZO4jFcptIuWDxGE2k8NqSLt-VXnEBSiqKdXZ8Rg5gwkDh3vnLdWpMUNz2YHyA8LkKIAFG3xEuFuIRD0BJWfHlKg2KHntvhy3AJKywc9nJ7mgzJTgV_3GCM1YJS8HADDTsUSUJOHb985_e3GuYBjLsqxo9PpA7HMvrN6hiq48OTtBuGId6gA1o-gkjVxs7UaSvZ3bvduxx23luVdP4GWtDDy_q1re5Eh59iveDDzIyIuRH39cAuq7W5MEOqxFcYA5O61-wv1GTxkg8GWkWslNWq8xHgnHKAIL3MuCPCSKUje8ru4d0xsALjQ4lYO2rXNfjaNAikX37y2t9tIwGL5RcB03341rWGGKcH7apR7-zpb4YXyIyKXRuV2Lu9zYFIbUanNvjmi1q_a5TOWVgc16M6k0tKzuigUnGCTcGPWWtBYGm1UwAfdNE1857Hj3eLDWF0MldR89C7_ojjO9JABbd1C6oNx0X0_k2sgQDl"
+    },
+    {
+      "id": "ogl66610922",
+      "ocena": "okazja",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Wrzeszcz Dolny",
+      "metraz": 127.8,
+      "pokoje": 5,
+      "cena": 1472000,
+      "cena_poprzednia": null,
+      "cena_m2": 11518,
+      "odchylenie": -28,
+      "opis": "Duże mieszkanie w kamienicy w Dolnym Wrzeszczu.",
+      "uwagi": [
+        "kamienica",
+        "stan i cena do weryfikacji"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/1278-m2-5-pokoi-dolny-wrzeszcz-kamienica-ogl66610922.html"
+    },
+    {
+      "id": "ogl66611138",
+      "ocena": "ciekawa",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Siedlce",
+      "metraz": 120.0,
+      "pokoje": 4,
+      "cena": 1179000,
+      "cena_poprzednia": null,
+      "cena_m2": 9825,
+      "odchylenie": -21.4,
+      "opis": "Przestronne, słoneczne mieszkanie z miejscem w hali garażowej.",
+      "uwagi": [
+        "garaż",
+        "mediana niepewna",
+        "do negocjacji"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/do-negocjacji-przestronne-i-sloneczne-mieszkanie-z-miejscem-w-hali-ogl66611138.html"
+    },
+    {
+      "id": "oto-88.0-4-wielki-kack",
+      "ocena": "ciekawa",
       "nowa": true,
       "miasto": "Gdynia",
-      "dzielnica": "Działki Leśne",
-      "metraz": 77.2,
-      "pokoje": 3,
-      "cena": 1057000,
+      "dzielnica": "Wielki Kack",
+      "metraz": 88.01,
+      "pokoje": 4,
+      "cena": 939000,
       "cena_poprzednia": null,
-      "cena_m2": 13698,
-      "odchylenie": 0.7,
-      "opis": "Okna wymienione, reszta do przemyślenia.",
+      "cena_m2": 10669,
+      "odchylenie": -17.9,
+      "opis": "Cztery pokoje i dwie łazienki, „przestrzeń jak w domu”.",
       "uwagi": [
-        "balkon 2 m²"
+        "2 łazienki",
+        "mediana niepewna"
       ],
-      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-dzialki-lesne-ul-slaska-77-m-3-pokoje-ogl66931121.html"
+      "url": "https://clicks.alerts.otodom.pl/f/a/LLIscYsESJ7b6tYz9w_zIQ~~/AAAHahA~/MsZDkwC4G2Hm8OVd6sUayVgnV-Kwx4q0yDGidyvhVqVL_rYHoyAnRvmAyrV6U1HAuQGGIxUJKwkTw0xzZa1RbnxNI7gfv2HiuEYB0etZTmOHyTd87pMcN4T763U-BCWWB2Vv09QdOVXDATGdtficYwfwHbNgfg7t06CKn2sHBYKvK-BbudD5f0lSnmQI8RF9e064Wn37W5qFVJewUIen4wm5OLlIKoYjGybeMoPpWx3yb7LiO549CanZ6eeZ_kg6_7S2972rfg_KWGVbu3M706x3rnGDItokj_-rrV8D2Mu9p3FpyOIaXkiQi9ZkEKaGQoLQUvqZmzh9hWHkPh6j7ZrYsOUO_lRBEsCgCW0PiPePRL37KXCKkVPgntb4zU6F2i6u5PuUlrzRp4XG4EpP7D-lkGCB6DopxYwzH8Y_TMI~"
     },
     {
-      "id": "ogl66298515",
-      "ocena": "srednia",
+      "id": "oto-78.2-5-wrzeszcz-gorny",
+      "ocena": "ciekawa",
+      "nowa": true,
+      "miasto": "Gdańsk",
+      "dzielnica": "Wrzeszcz Górny",
+      "metraz": 78.2,
+      "pokoje": 5,
+      "cena": 1099000,
+      "cena_poprzednia": null,
+      "cena_m2": 14054,
+      "odchylenie": -14.8,
+      "opis": "Pięć pokoi we Wrzeszczu na ok. 78 m², sprzedawane jako inwestycyjne.",
+      "uwagi": [
+        "stan do weryfikacji"
+      ],
+      "url": "https://clicks.alerts.otodom.pl/f/a/jiHvZ_UNDdbHDFgjldsGbQ~~/AAAHahA~/lNBvCyrdNl4gMjdx1SnUz6_CeStCBhsS0sSFnpjuSDS7iHGehSgDrND9cDf2_9VSy4810oQWC1t3J_rx2BXRpZqwuneMiBDSlhJXvDngKOXL0w8WpvxHo8MBMKEhJu9fa7ltbGc9LD3iQ-kLaZGu3x5yaPliXgGRf3zrZ95o7_hI6bSmUcCo2htp5vMynCqfgyMZGpvnw8eBIJnbOXK7JsESz71ylBm16R-2_G0CypAoXgN2l_wbxZoHJaUyiZpFGskEbX97uzmFaBeCDTqvsjvRRvSe4k8uF3JWx10uoJ6DA8g3B8colh-ht_vr58FAgtgUYxp4D3ea8bZlwRqFpnQLMaNAH7ZQ9H2LH10EoEZHrTQ_PnuoEaSkZfUOHI5x3f3XfB8vY3ydPApsFV2LoTOOYxTmAQwGtRmdoRjQ4nk~"
+    },
+    {
+      "id": "oto-82.0-4-oliwa",
+      "ocena": "ciekawa",
+      "nowa": true,
+      "miasto": "Gdańsk",
+      "dzielnica": "Oliwa",
+      "metraz": 82.0,
+      "pokoje": 4,
+      "cena": 1258445,
+      "cena_poprzednia": null,
+      "cena_m2": 15347,
+      "odchylenie": -14.7,
+      "opis": "Oliwa, cztery pokoje z balkonem.",
+      "uwagi": [
+        "balkon",
+        "mediana niepewna"
+      ],
+      "url": "https://clicks.alerts.otodom.pl/f/a/0TUFveGumsHi_4W8R7XN6A~~/AAAHahA~/NctGpmZQJHHrCmZTi1H8DwoIlzVWEFyVd-lw9uju6tJa4cwfMrt5uyegHqdbyqnmvSVvT592Liu3FtaRBw8-YKf1CsIazeBTQx3SpE0w723Z1mMz-VYtVihsfaTZa7R3sZ51yYFl-iJ1tXzGzSAtVudF8BH3GAf7sC0gAhUE5SwFpsPRvGXtIaRaeDYnbWcBj9as_GGpPdDdxsB6I8FtSaDd0wb4pyJZiMPOsbgUju9ocQ7iL49ypy1gqSUqyqRVM9Yy3TAZRlKikqv2Z404J_YqvqwsVYkKiN0YOoRuP0TzhXsXR_m18jyshDl7yMOovG84raeinOkWugmIXXHg0fjm05aJNSP1DeW1lxQH46JePVmSeRlEYEO3yZWTNRi4h292YfoB2prH8Z1m8xhlHA~~"
+    },
+    {
+      "id": "oto-84.0-4-oliwa",
+      "ocena": "ciekawa",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Oliwa",
+      "metraz": 84.0,
+      "pokoje": 4,
+      "cena": 1390000,
+      "cena_poprzednia": null,
+      "cena_m2": 16548,
+      "odchylenie": -8.1,
+      "opis": "Klimatyczna kamienica w Oliwie.",
+      "uwagi": [
+        "kamienica",
+        "mediana niepewna",
+        "stan do weryfikacji"
+      ],
+      "url": "https://clicks.alerts.otodom.pl/f/a/1VWBrxk5PNd1i3qxkx_Z5A~~/AAAHahA~/ClxWEwJsMhqjmqSEO1_xh5Zwwa208ouJEbdQAYzDs-btErGXLlU2G2LRAsbmsM3E8zJdNSJFFuzL32DMHSJJovDJ99DGVh02sd0oQWDQIgSijsL4G_sNS0mvuMQJkpkXWMFStRd8JIvezVmYPOlLSrY8PFwNdjFsQrRW5c_pYlXinNklgSWAM0wV4fWCsl2pJDdorO6P7e3d5X3i-JQeXGGjLUq5waxZeiEupf_7qoo_I8EtxZPammBqkdqPUCCq3c-gyvVgOI6M0s2U-aCWQuabJatBv8vaU2zJ49MSyZ-ypn5bf1SIzx33RfLDafXgJcglKNMm3sDqvlvbssG2USC1LHgtcVGubT-MN2opFKMfdRGE59LxkZMm_DC71_W-L8VNrnnnAY7mIGe2vPMY13VyjQu1GAjonRmdAD3vHvI~"
+    },
+    {
+      "id": "ogl66611564",
+      "ocena": "ciekawa",
       "nowa": false,
       "miasto": "Gdynia",
-      "dzielnica": "Dąbrowa",
-      "metraz": null,
-      "pokoje": 2,
-      "cena": 700000,
+      "dzielnica": "Grabówek",
+      "metraz": 89.6,
+      "pokoje": 4,
+      "cena": 779000,
       "cena_poprzednia": null,
-      "cena_m2": null,
-      "odchylenie": 1.9,
-      "opis": "Blok z lat 70., winda sprawna, osiedle spokojne.",
-      "uwagi": null,
-      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-dabrowa-ul-mietowa-58-m-2-pokoje-ogl66298515.html"
+      "cena_m2": 8694,
+      "odchylenie": -13.1,
+      "opis": "Grabówek, 1. piętro, cena bardzo niska jak na ten metraż.",
+      "uwagi": [
+        "1. piętro",
+        "mediana niepewna",
+        "cena i stan do weryfikacji"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-grabowek-4-pokoje-1-pietro-ogl66611564.html"
     },
     {
-      "id": "ogl66464977",
+      "id": "ogl66611781",
+      "ocena": "ciekawa",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": null,
+      "metraz": 103.0,
+      "pokoje": 5,
+      "cena": 888400,
+      "cena_poprzednia": null,
+      "cena_m2": 8625,
+      "odchylenie": -35.2,
+      "opis": "Pięć pokoi z ogrodem; wygląda raczej na zabudowę dwurodzinną niż blok.",
+      "uwagi": [
+        "ogród",
+        "bezczynszowe",
+        "lokalizacja do sprawdzenia",
+        "cena do weryfikacji"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/5-pokoi-poludniowy-ogrod-promocja-do-konca-roku-bezczynszowe-ogl66611781.html"
+    },
+    {
+      "id": "ogl66610309",
+      "ocena": "ciekawa",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": null,
+      "metraz": 106.5,
+      "pokoje": 4,
+      "cena": 937183,
+      "cena_poprzednia": null,
+      "cena_m2": 8800,
+      "odchylenie": -33.8,
+      "opis": "Dwupoziomowe, cztery pokoje, „15 min do centrum”.",
+      "uwagi": [
+        "pierwotny",
+        "2 poziomy",
+        "lokalizacja do sprawdzenia",
+        "cena do weryfikacji"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/4-pokoje-dwa-poziomy-15-min-do-centrum-ogl66610309.html"
+    },
+    {
+      "id": "ogl66612505",
+      "ocena": "ciekawa",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": null,
+      "metraz": 90.99,
+      "pokoje": 5,
+      "cena": 870000,
+      "cena_poprzednia": null,
+      "cena_m2": 9561,
+      "odchylenie": -28.1,
+      "opis": "Trzy poziomy, cztery sypialnie, osobna kuchnia i hala garażowa.",
+      "uwagi": [
+        "3 poziomy",
+        "garaż",
+        "osobna kuchnia",
+        "lokalizacja do sprawdzenia"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/3-poziomowe-mieszkanie-4-sypialnie-osobna-kuchnia-garderoba-hala-garazowa-ogl66612505.html"
+    },
+    {
+      "id": "ogl66612154",
+      "ocena": "ciekawa",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": null,
+      "metraz": 92.0,
+      "pokoje": 5,
+      "cena": 1090000,
+      "cena_poprzednia": null,
+      "cena_m2": 11848,
+      "odchylenie": -10.9,
+      "opis": "Dwupoziomowe po remoncie na zamkniętym osiedlu, od właściciela.",
+      "uwagi": [
+        "2 poziomy",
+        "po remoncie",
+        "lokalizacja do sprawdzenia"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/dwupoziomowe-5-pokoi-po-remoncie-zamkniete-osi-ogl66612154.html"
+    },
+    {
+      "id": "oto-82.0-4-wrzeszcz-gorny-1250000",
       "ocena": "srednia",
       "nowa": false,
-      "miasto": "Gdynia",
-      "dzielnica": "Kamienna Góra",
-      "metraz": 63.4,
-      "pokoje": 2,
-      "cena": 1405000,
+      "miasto": "Gdańsk",
+      "dzielnica": "Wrzeszcz Górny",
+      "metraz": 82.0,
+      "pokoje": 4,
+      "cena": 1250000,
       "cena_poprzednia": null,
-      "cena_m2": 22154,
-      "odchylenie": 3,
-      "opis": "Rozkładowe, bez przechodnich pokoi, kuchnia osobno.",
+      "cena_m2": 15244,
+      "odchylenie": -7.6,
+      "opis": "Wrzeszcz Górny, stan idealny wg ogłoszenia; tuż pod progiem okazji.",
       "uwagi": [
-        "miejsce postojowe za 45 000 zł"
+        "inna oferta niż ta za 1 200 000 zł"
       ],
-      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-kamienna-gora-ul-mickiewicza-63-m-2-pokoje-ogl66464977.html"
+      "url": "https://clicks.alerts.otodom.pl/f/a/pbIo1Oz_fMzf9kIVuXhNMQ~~/AAAHahA~/GV37cOlmzcLr0DYNUTsudp5UUgBsl1JJzCJP71z6BbJoSrW6q0AOTrWkKhyAcmtI8bxnsLALT7VNEYR7AHFGvn3fGBfpn3jgZ7OqGTr0YmfXwPIL7wsLdLCcsJux7c5vFFp1T3bBj2hz9gjdz18OGGzV3jXHN11EfUne4XKhunUe8i8611xi9vdwum4WdJMFJdVAgU01oP95OSqTwpzhLs1SM6e2le9Wm2MjZpoWuiAnxMMGORj_Ja7lmzFymUdtPQZsdbiLuqXXPJYaCfv75c76qGds-YhVM6v5QASqoN8qVnlf6IXNE3NfAbzWoawjGnKLN0QTVNEFGTsCDC9UQ7rdmq-aiZ7A2CW97a9WjBOyLQ6issumTAYsKhEvFDd67831buasUlJCtPo_wKT2Y4EwO-lgYxbj7RKN3RQBunCfcoa33S0Wyq7N0wf888-QFUsWHLkOaQOECu_B2Jyiout0DASMv5X0hz44Xp00RGgIMTPf4RxyZhcypVvnsr2QvCo2rctNv6t61y9fptcLsfXle1pt5jfhrvPYNDz_L0McS2cbcT7E5Xb2C4VjNB6yS-3N-V5HdzCCWiDlQ5xt6hLHk7_pyg6Pv4to1EWo6YwKRKxXFHckX5rPlBw-21Xq7yzbAY0tokT8knEyBXpFfM3HswSHkMeWldfdrf6WFrljwj_EPhp_EXAtBPSJkrcqysz4HvOhroQ-HQoaOKvn4DmyLpgRs-ZRnhXYVAzRYNwVdkDih6uxizGiug2A4uh2qtozOd1vPGidD7JS4u3iKiUaFM6lG4oJ8yDJuBLLam-r3kBbXGTRVA-OHIwpJVuY"
     },
     {
-      "id": "ogl66871902",
+      "id": "oto-85.0-4-wrzeszcz-gorny",
       "ocena": "srednia",
       "nowa": false,
-      "miasto": "Sopot",
-      "dzielnica": "Górny Sopot",
-      "metraz": 43.2,
-      "pokoje": 1,
-      "cena": 845000,
+      "miasto": "Gdańsk",
+      "dzielnica": "Wrzeszcz Górny",
+      "metraz": 85.0,
+      "pokoje": 4,
+      "cena": 1350000,
       "cena_poprzednia": null,
-      "cena_m2": 19569,
-      "odchylenie": 4.6,
-      "opis": "Metraż zgodny z ceną, nic nie zachwyca i nic nie przeszkadza.",
+      "cena_m2": 15882,
+      "odchylenie": -3.7,
+      "opis": "Wrzeszcz, kamienica, cena niemal w medianie.",
       "uwagi": [
-        "czynsz 980 zł",
-        "taras 18 m²"
+        "kamienica",
+        "stan do weryfikacji"
       ],
-      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/sopot-gorny-sopot-ul-armii-krajowej-43-m-1-pokoje-ogl66871902.html"
+      "url": "https://clicks.alerts.otodom.pl/f/a/HafhiclXvwXYVveiX9kV6Q~~/AAAHahA~/AnliG8S0xSQd03yEK51bICS4vtmKTRJuVDDsT0Rygj0pr9kvwthKq_TlvFN2YxLME4IC5tQrAQrwVMNA-YSwSVHieUbOdAlphaPqj76HKRCnap9C9GeSvCRn02KDQ0X2-9Lkd26ZCldHvnwEKqwfgDH3XlrYNY6fdlHaEy6B3o01o4flJr4_bQWQ_o7hVhN90mkZz-G2a97bUEJ2XhnvKw7j_hkyP9woGAc9W-yOPbDCHE_l_Y4UNV_NZ89nPdYjX7z35aF6vJOK40MDsEAlJpUtc9mDhjdTvmq_xD_lHcl-ISTabwinp68y2R6VpHLBqB65zSD-rTSrNn1KsLT0ueLiDS6DZuJH7X4_jWRFqpYQTDIRNO8GqInrx-Z6gY3r4GUjQs1Lo5guTkyETmhtmQ~~"
     },
     {
-      "id": "ogl66751886",
+      "id": "oto-106.0-4-wrzeszcz-gorny",
+      "ocena": "srednia",
+      "nowa": true,
+      "miasto": "Gdańsk",
+      "dzielnica": "Wrzeszcz Górny",
+      "metraz": 106.0,
+      "pokoje": 4,
+      "cena": 1690000,
+      "cena_poprzednia": null,
+      "cena_m2": 15943,
+      "odchylenie": -3.4,
+      "opis": "Duży apartament w odrestaurowanej kamienicy w centrum Wrzeszcza.",
+      "uwagi": [
+        "kamienica po renowacji"
+      ],
+      "url": "https://clicks.alerts.otodom.pl/f/a/OrO6A-7Vh00_Bi2I3baA5w~~/AAAHahA~/ikmVi0nOsSt2GN39tX3qw4p_fT7CistfxpRVHvcl75ryzmc3TQkJbxlGKb7aObxyilielm0Zxu1VsbBAaPNYLnfy0T7mVdMdJPdnomlT24YbwwwscMzKyyj-HIxY_Wq3w4byY2UAxY9sPH0oloMph6vgYZ5N0XDAnXsCKF_Ka3wlNE6TG4H4noWFQIU5OLBBdYiULoZx2U6GxpI5Nl9xf9gkwLqVPd5wwvSs6FkeXPfXLraYMNVVQFs7517XQsiLW6eVedH6zwAqwuooKo3VfnR6kAfo82G-CQnKWFYckzzRqd_Iu80sOy7chRI8WdP1MUJT6KweHaX11-P-FWA7ItnFK_P-BmhQh6dFnjpVhzkP2b1HAOAtRjhK-RM2ej8QB_qUUIkjB37AwffO9WV2bN1e39I7_UpDLxqYdrBAVb5CzHRdvIXNwBoFqRcjzM5m"
+    },
+    {
+      "id": "ogl66613119",
+      "ocena": "srednia",
+      "nowa": true,
+      "miasto": "Gdańsk",
+      "dzielnica": null,
+      "metraz": 81.82,
+      "pokoje": 4,
+      "cena": 1084000,
+      "cena_poprzednia": null,
+      "cena_m2": 13249,
+      "odchylenie": -0.4,
+      "opis": "Deweloperski apartament na ostatnim piętrze, bez prowizji.",
+      "uwagi": [
+        "pierwotny",
+        "ostatnie piętro",
+        "lokalizacja do sprawdzenia"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/idealny-apartament-na-ostatnim-5-pietrze-bezposred-ogl66613119.html"
+    },
+    {
+      "id": "oto-83.0-4-zaspa-rozstaje",
       "ocena": "droga",
       "nowa": true,
       "miasto": "Gdańsk",
-      "dzielnica": "Nowy Port",
-      "metraz": 68.3,
-      "pokoje": 3,
-      "cena": 899000,
+      "dzielnica": "Zaspa-Rozstaje",
+      "metraz": 83.0,
+      "pokoje": 4,
+      "cena": 1599000,
       "cena_poprzednia": null,
-      "cena_m2": 13168,
-      "odchylenie": 20.8,
-      "opis": "Nowy budynek z wysokim czynszem i ceną ponad medianę.",
-      "uwagi": null,
-      "url": "https://www.otodom.pl/pl/oferta/gdansk-nowy-port-wyzwolenia-68m2-3-pokoje-rynek-wtorny-z-balkonem-i-miejscem-postojowym-w-kameralnej-inwestycji-blisko-morza-i-komunikacji-miejskiej-ID4ab0ef?utm_source=trojmiasto-agregator&utm_medium=referral&utm_campaign=oferty-dnia-gda%C5%84sk-rynek-wtorny-68m2&utm_content=karta-oferty-ogl66751886-lista-wynikow-pozycja-15&utm_term=mieszkanie-nowy-port-3-pokoje-do-1360-zl&srsltid=iy7lig4wBOwoaAhqfAwvcmoxvxcOal293l1ygnokfqBwgtm56axlmoBr&sessionId=64ef81867ba1456-c0e02-5c61030b06d2b4&searchId=0-bbf8db956dc418-469d3c82e2-4435cb9b&position=9"
+      "cena_m2": 19265,
+      "odchylenie": 37.6,
+      "opis": "Cena wyraźnie nad medianą dzielnicy.",
+      "uwagi": [
+        "pierwotny",
+        "dzielnica do doprecyzowania"
+      ],
+      "url": "https://clicks.alerts.otodom.pl/f/a/sl0v90lCH5xlrTKl4TlCnw~~/AAAHahA~/vIz4vHre4vXIthE19gVLvTWzGyuJdz9fxP83kfmNpTyvklJjZm7K-0gW54T1zXovZ6NCpy1TS6hY_9KKG8Ji9xiZUR6Z9di8fJwAR8-FeMpMT6-tCUfXaF-KBAnpjIZzEub1LfNnrhDEzx0_0Sjo-_0J5wKMefrJUYpSD6Bf6gDU5Bi8pcLCSl2oN2Y5bHTTgAacBd_jKMt_yxtA9nRwpfelk1sIeuU8xPA-oxD-yxeoRUgnu6JAGu_X05fccxZD6EDCOv8WedhnfNczYoWSl6TGJ_9tW40hC2XrY77lWQlJIsj4iikV0eHFt1lkrlJ55lnDgzBzhmn0vjDWZCBp59ph_58ZSw_Um5JncIcFB2XNMRRfeiSWIBqykAO1NnoB9ZaDcN52WiQs1YDr8n8E4R1dJ7MTjs-RVALxdvs2Is8~"
     },
     {
-      "id": "ogl66638274",
+      "id": "oto-80.3-4-tysiaclecia",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Tysiąclecia",
+      "metraz": 80.33,
+      "pokoje": 4,
+      "cena": 1599000,
+      "cena_poprzednia": null,
+      "cena_m2": 19905,
+      "odchylenie": 42.2,
+      "opis": "Cena wyraźnie nad medianą dzielnicy.",
+      "uwagi": [
+        "mediana niepewna"
+      ],
+      "url": "https://clicks.alerts.otodom.pl/f/a/gTFKs1bqNZShTiA6byG7LA~~/AAAHahA~/pDOKl1w3-eiKbFP5fCgM_CMYatx3ZzFgu6vM2Xnc4oj5yTJRvkUL_XSy2iiNDQYyoF5qaPCnvNh6fk_VZBTucMHzlHR7yeW6x9tr9gNLfQmUnXBEaQreWmxee3zkqWFkgOdUW_lTGHYXE-iknpAxApXaxksaAyitxCV0TUu4giYO5e75ysjotrlmZkg-58To89LGwrtLOX-8IaUU2HQlq3IMxAyFIZawTYL9oyOWMfOtdDfuw_X_PS0NAIC-GPqpp479Ij6fS13Cx03E8gTvqEC9LschJBb2yNukzme6RTDmIU2VuL4VJVsGX8YREIWDUNBgBYUGmRcdihESCONWnQa8i7ZZhKbr5bfJBqUZ5-bmEGmtFPNiYrPfqoYAQprjt4xVPPd9MIqmQwhdnSeTc7aRzEBZutheUhAkdqVlifg~"
+    },
+    {
+      "id": "oto-90.1-4-maly-kack",
+      "ocena": "droga",
+      "nowa": true,
+      "miasto": "Gdynia",
+      "dzielnica": "Mały Kack",
+      "metraz": 90.1,
+      "pokoje": 4,
+      "cena": 1449000,
+      "cena_poprzednia": null,
+      "cena_m2": 16082,
+      "odchylenie": 14.9,
+      "opis": "Cena wyraźnie nad medianą dzielnicy.",
+      "uwagi": [
+        "garaż/postojowe",
+        "taras/ogród",
+        "mediana niepewna"
+      ],
+      "url": "https://clicks.alerts.otodom.pl/f/a/-abpcA352FXUmO3Nb__ySg~~/AAAHahA~/jGHZAsNcF7E49tBaUp2g4HbkrD4QRzaZiOqKif_zpx_x6EOHPblIAcMfnMJ-VzNKQRPmmoi0f1allRlwHUss0JEizzCnXWbRKt2SIAdJqn6a1ODienfA0Bbo1S40PGkKF6PZQ2GLkHxbY-B-vjPvhCLEYae7lz8pDv_wcBZliyaMyiyXqq8vc99EqLwkLJxbWLqCkXklyK1yc0EsFKaeicHsVtNWo8S_8RXye6Qn19EoIAFmAIuOhn8F8yRoU1Qf0pWr-OH_6krERKenzAkCD-Q7Jh9vxI8B8Hjpy8lizZo58leWdez7snNqTuQeBkVb8lw-nS2ZgmLAhSfJgeIklqGQ3-B9uv9emPlNP1cc00TaQivcqzPUC46i3nZDd1XnEyj-HmS6yLJXmkHNtplXRZAGMUdhXXrZ1Yk7TI0yXyw~"
+    },
+    {
+      "id": "oto-86.1-4-piecki-migowo-1550004",
       "ocena": "droga",
       "nowa": true,
       "miasto": "Gdańsk",
-      "dzielnica": "Przymorze Małe",
-      "metraz": 54.7,
-      "pokoje": 2,
-      "cena": 944000,
+      "dzielnica": "Piecki-Migowo",
+      "metraz": 86.12,
+      "pokoje": 4,
+      "cena": 1550004,
       "cena_poprzednia": null,
-      "cena_m2": 17249,
-      "odchylenie": 22.3,
-      "opis": "Cena zdecydowanie powyżej okolicy, w opisie nic tego nie tłumaczy.",
-      "uwagi": null,
-      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-przymorze-male-ul-slaska-55-m-2-pokoje-ogl66638274.html"
+      "cena_m2": 17998,
+      "odchylenie": 33.3,
+      "opis": "Deweloperskie, cena wyraźnie nad medianą Moreny.",
+      "uwagi": [
+        "pierwotny"
+      ],
+      "url": "https://clicks.alerts.otodom.pl/f/a/B0Vc2C4mr1z6EyFPelpv5A~~/AAAHahA~/xfeIWc_fx94oSw2IkVMwcoilOQ2F36cGxkO-PH1zkOmbaSempZ7pLU83ijzkOYzk7HXcMs87EAjP9-LQp5VawTI9-FrfEN5IbfEhf5eFsa135vuIpvYUu4SgZrHDlNaP6LmBSHPdO1M1-DOofLKaIuElQCFL__39KKEeEIn6S51qlfd2J-fxAG2ml251BDH6RRISuRdu68FuiHhre5O4USrQfbw_h0SaKfisWWBbAiDZQR85uzWwVI5jl5gTro4qx5fPWCMSitLsBlGqf7JWhVM_1L0NHWIjIOfbJm6qlHZyzk8Z4bN9VjjgDQmLxGivNhJc5h-2AasHiasn41eGWaJG6zZjEgqZOYlaSuEXJ918Cs-J9u9SFHDFevpKhi1_TDE6LFH1QQaM6qSGIpHV3pmtawy_ui2bGB8K0MfUHCQ~"
+    },
+    {
+      "id": "oto-85.0-4-piecki-migowo-1510000",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Piecki-Migowo",
+      "metraz": 85.0,
+      "pokoje": 4,
+      "cena": 1510000,
+      "cena_poprzednia": null,
+      "cena_m2": 17765,
+      "odchylenie": 31.6,
+      "opis": "Deweloperskie, cena wyraźnie nad medianą Moreny.",
+      "uwagi": [
+        "pierwotny"
+      ],
+      "url": "https://clicks.alerts.otodom.pl/f/a/eXU71K-DIt5eMMWTzO7GxA~~/AAAHahA~/kzYfVuAVDYZyR0I0f7IP3Ubn_XdVejPyYoQ6NAgYNYYYY6vbM885HY_PFXAx839oDVKQLEgPQoUghw8PYP1jr0mURVm0DUDGJKZ6QUFAQ6J4f2ozTmgzJo0sLQpZiuharEf6gjl7t3N_537nP2sXzA4KKcOm9e0hAnyLH0lAul-rfy0rJdrLCbKws_MIRnzkeBztZzrLIszrvGrsNuM_DjFREkmMKs1pdIXy69Zta4UovNphAUJm46hOOcyIV1XQIBq4r88RLaTPQZrIBsnwww0_1XPphm-2WSevp6uxP7s-rK1herTwTFUwgx3camHch4ucD5nwdRNM5oYX34oZStvHcH0P_71LMO9UuwCj24jshYhvN-tz-wJ1vN3ETj3ElNsR8MXTwPyE9j_sQEcLdhbJqsTR7wJXblRirBuSYhI~"
+    },
+    {
+      "id": "oto-85.0-4-piecki-migowo-1565005",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Piecki-Migowo",
+      "metraz": 84.99,
+      "pokoje": 4,
+      "cena": 1565005,
+      "cena_poprzednia": null,
+      "cena_m2": 18414,
+      "odchylenie": 36.4,
+      "opis": "Deweloperskie, cena wyraźnie nad medianą Moreny.",
+      "uwagi": [
+        "pierwotny"
+      ],
+      "url": "https://clicks.alerts.otodom.pl/f/a/c2VWb8wbi9Z_HfXGqpmRCQ~~/AAAHahA~/Dq_1RInWT4dATqNMud7PLOLg9o5hD5OhtlZ8ubWDjsf-0Zyd7Ty4b8RkvAYXG_npA_ItCp9PllJywbD5UomCXAvm6LFRMXYFsc2lDz6c-Mwl6NeLqTRWx3pC-EXTUECuBa1_V7vYFcnRAIEt8cYv83d2nd8dH1RjIwBTuzIyZAa-edPssMIGCODo0AsCaD46nOOsMl5bLzgFZ-26zb5XWXxlGNtb01dA_Prt9mqRSFxg9LzzILJp0D1VGAfmbLPzyZD7M21AOL6zzoZ5TtoQT3yXBOkM75DMbWR0c7QWHxBbdFKcCfnNd5iTSRIAgzbSsNgy8yXhzRWpamOlLC8bmq-jhz319wR8o6wDAJ7TgbZV24Cv9JubBcGkoknL8i1caz2yon8fs0o_28OOf8fapiEaueDlSDjuxQ1wektxIH4~"
+    },
+    {
+      "id": "oto-98.1-4-piecki-migowo",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Piecki-Migowo",
+      "metraz": 98.11,
+      "pokoje": 4,
+      "cena": 1775869,
+      "cena_poprzednia": null,
+      "cena_m2": 18101,
+      "odchylenie": 34.1,
+      "opis": "Deweloperskie, cena wyraźnie nad medianą Moreny.",
+      "uwagi": [
+        "taras/ogród",
+        "pierwotny"
+      ],
+      "url": "https://clicks.alerts.otodom.pl/f/a/1AF2zc7FjHhow534oaq0Lg~~/AAAHahA~/nWv8CbKLRBuyYIcTqXoDakVYp_FOQcdrf31T6N_PhyEZ16fLlliU9AfVw63h2pbeOacXAgXm6FKR_JNdAn_nwKbpbSsrVZDaZNkv1ZoAK91Qd1LwgdJnkeG65W0K9fCwaSoN1FB9i-2sax2TxRzIl3tbZccNDmoewlZufQDTX6cZ12UVO8z3ehaTDK3vJ0SLyou19uTaIAiSmKalkxV1o1jNQTzK1n1xq0dKEjgDOR7W63hY8jJb15dvgCRLQL30J0lkV4Ca09cI_SAA-yiHRzSYwsYGTDs_MoLXl5CCAyccGY1j96d4kI-DK43say1YV2msYwhJXuSo80YpEoxRGoYaryIx6fo0X_XAExgrWC0oVj4iief9XhclyaFE2M730HqPonYFZQVarzMgz3RTx08P4h_9hJIWH6qdDNsIF6WhXa6NT8Zgh1ao1HdubfQK9MEb37N8qPV8_Do4L6SQUnxoxkGwtCUMi8EeF9Jh2da5tb7baJp4ZI4VqrxRIkeF5KKMZcfAvgSJW-NYZzlTRVxhTOZMea2xAfm5B4uqGvIKH3FvHJsOjqeRq2aTedBUsXYk7wu-UpY1CKM3ns34_Q08VENi-RrTisUDRQSWxP6XSicZmsIkWaKnwCaN4WHMQ0jjTxtjUePx6UKig7UR81ISmO0ErIir4N-Tnr4Oc28hW1iStwXIF-4kn4TGtHOzERZ4UiwpJpPk6slaWu1aOHg0lM5e4YAmPhWAGqXruFRgE0GCr_RK0s57jA3Vsdt21UxQtWGrCN0TuQRm1lGvS1hNMcEeao1OCG03JbV3qw-HzuNBB_WxG6yh6L17j8X9"
+    },
+    {
+      "id": "oto-99.0-5-piecki-migowo",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Piecki-Migowo",
+      "metraz": 99.02,
+      "pokoje": 5,
+      "cena": 1682349,
+      "cena_poprzednia": null,
+      "cena_m2": 16990,
+      "odchylenie": 25.9,
+      "opis": "Deweloperskie, cena wyraźnie nad medianą Moreny.",
+      "uwagi": [
+        "pierwotny"
+      ],
+      "url": "https://clicks.alerts.otodom.pl/f/a/sPwp-a4DzXzkyxsiMdrdJQ~~/AAAHahA~/xZu1UB4cmVcXovE0Fi8gq_YIn88Epm3S43bzixiGjmlNogljSKkvQGX1KJfVk6wEGRHdpLRqntJzowCsARwtPPQRWb_6nQ-R8rV_DxsYPPtrjtbJT-QBYx-OtBV1stfojMmdOUmFCrAp_xyQJOiEFv5JBcXchytv7k0qOX5itBrQxqozEM2sy7oRcTF9lTiFg4cYyijB2acba8qFrC_5YzSGoizTniFVH6M6Njln-XdTiVGoykQIQIONK5Fb-rUlC2kl6J_2m3gg3M2sFaUMUrhsnmIBofUeC8YU8jBQXsJxjwe1bufGovmBki32va8oCv-ofzQhm_wOt9jopIyIEU_fAjbtvP7sf4G_nFTTw-Il7ZECxuEb0bBbVxj9hK_hZ4SxAfndvtGK_mOLqf0kUY-RPKuA9eWonqjacmIKrCg~"
+    },
+    {
+      "id": "ogl66610804",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Wrzeszcz Górny",
+      "metraz": 80.0,
+      "pokoje": 4,
+      "cena": 1399000,
+      "cena_poprzednia": null,
+      "cena_m2": 17488,
+      "odchylenie": 6.0,
+      "opis": "Cena wyraźnie nad medianą dzielnicy.",
+      "uwagi": [],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/dwupoziomowe-791-m-wrzeszcz-gorny-ogl66610804.html"
+    },
+    {
+      "id": "ogl66610494",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Zaspa (Młyniec/Rozstaje)",
+      "metraz": 79.51,
+      "pokoje": 4,
+      "cena": 1494788,
+      "cena_poprzednia": null,
+      "cena_m2": 18800,
+      "odchylenie": 34.3,
+      "opis": "Cena wyraźnie nad medianą dzielnicy.",
+      "uwagi": [
+        "pierwotny",
+        "dzielnica do doprecyzowania"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/mieszkanie-79-51-m-gdansk-zaspa-ogl66610494.html"
+    },
+    {
+      "id": "ogl66610492",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Zaspa (Młyniec/Rozstaje)",
+      "metraz": 78.09,
+      "pokoje": 4,
+      "cena": 1468092,
+      "cena_poprzednia": null,
+      "cena_m2": 18800,
+      "odchylenie": 34.3,
+      "opis": "Cena wyraźnie nad medianą dzielnicy.",
+      "uwagi": [
+        "pierwotny",
+        "dzielnica do doprecyzowania"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/mieszkanie-78-09-m-gdansk-zaspa-ogl66610492.html"
+    },
+    {
+      "id": "ogl66610497",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Zaspa (Młyniec/Rozstaje)",
+      "metraz": 79.56,
+      "pokoje": 4,
+      "cena": 1511640,
+      "cena_poprzednia": null,
+      "cena_m2": 19000,
+      "odchylenie": 35.7,
+      "opis": "Cena wyraźnie nad medianą dzielnicy.",
+      "uwagi": [
+        "pierwotny",
+        "dzielnica do doprecyzowania"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/mieszkanie-79-56-m-gdansk-zaspa-ogl66610497.html"
+    },
+    {
+      "id": "ogl66610498",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Zaspa (Młyniec/Rozstaje)",
+      "metraz": 79.56,
+      "pokoje": 4,
+      "cena": 1527552,
+      "cena_poprzednia": null,
+      "cena_m2": 19200,
+      "odchylenie": 37.1,
+      "opis": "Cena wyraźnie nad medianą dzielnicy.",
+      "uwagi": [
+        "pierwotny",
+        "dzielnica do doprecyzowania"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/mieszkanie-79-56-m-gdansk-zaspa-ogl66610498.html"
+    },
+    {
+      "id": "ogl66610500",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Zaspa (Młyniec/Rozstaje)",
+      "metraz": 80.85,
+      "pokoje": 4,
+      "cena": 1600830,
+      "cena_poprzednia": null,
+      "cena_m2": 19800,
+      "odchylenie": 41.4,
+      "opis": "Cena wyraźnie nad medianą dzielnicy.",
+      "uwagi": [
+        "pierwotny",
+        "dzielnica do doprecyzowania"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/mieszkanie-80-85-m-gdansk-zaspa-ogl66610500.html"
+    },
+    {
+      "id": "ogl66610502",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Zaspa (Młyniec/Rozstaje)",
+      "metraz": 80.91,
+      "pokoje": 4,
+      "cena": 1650564,
+      "cena_poprzednia": null,
+      "cena_m2": 20400,
+      "odchylenie": 45.7,
+      "opis": "Cena wyraźnie nad medianą dzielnicy.",
+      "uwagi": [
+        "pierwotny",
+        "dzielnica do doprecyzowania"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/mieszkanie-80-91-m-gdansk-zaspa-ogl66610502.html"
+    },
+    {
+      "id": "ogl66610506",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Zaspa (Młyniec/Rozstaje)",
+      "metraz": 86.9,
+      "pokoje": 4,
+      "cena": 1772760,
+      "cena_poprzednia": null,
+      "cena_m2": 20400,
+      "odchylenie": 45.7,
+      "opis": "Cena wyraźnie nad medianą dzielnicy.",
+      "uwagi": [
+        "pierwotny",
+        "dzielnica do doprecyzowania"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/mieszkanie-86-9-m-gdansk-zaspa-ogl66610506.html"
+    },
+    {
+      "id": "ogl66610503",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Zaspa (Młyniec/Rozstaje)",
+      "metraz": 89.7,
+      "pokoje": 4,
+      "cena": 1668420,
+      "cena_poprzednia": null,
+      "cena_m2": 18600,
+      "odchylenie": 32.9,
+      "opis": "Cena wyraźnie nad medianą dzielnicy.",
+      "uwagi": [
+        "pierwotny",
+        "dzielnica do doprecyzowania"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/mieszkanie-89-7-m-gdansk-zaspa-ogl66610503.html"
+    },
+    {
+      "id": "ogl66610507",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Zaspa (Młyniec/Rozstaje)",
+      "metraz": 95.8,
+      "pokoje": 4,
+      "cena": 1791460,
+      "cena_poprzednia": null,
+      "cena_m2": 18700,
+      "odchylenie": 33.6,
+      "opis": "Cena wyraźnie nad medianą dzielnicy.",
+      "uwagi": [
+        "pierwotny",
+        "dzielnica do doprecyzowania"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/mieszkanie-95-8-m-gdansk-zaspa-ogl66610507.html"
+    },
+    {
+      "id": "ogl66610508",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Zaspa (Młyniec/Rozstaje)",
+      "metraz": 96.18,
+      "pokoje": 4,
+      "cena": 1798566,
+      "cena_poprzednia": null,
+      "cena_m2": 18700,
+      "odchylenie": 33.6,
+      "opis": "Cena wyraźnie nad medianą dzielnicy.",
+      "uwagi": [
+        "pierwotny",
+        "dzielnica do doprecyzowania"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/mieszkanie-96-18-m-gdansk-zaspa-ogl66610508.html"
     }
   ]
 }
