@@ -1,0 +1,70 @@
+{
+  "data": "2099-01-01",
+  "podsumowanie": "DANE TESTOWE — najstarszy dzień zestawu dla testów przeglądarkowych.",
+  "oferty": [
+    {
+      "id": "t-stare-id",
+      "ocena": "okazja",
+      "nowa": true,
+      "miasto": "Gdańsk",
+      "dzielnica": "Wrzeszcz Górny",
+      "metraz": 52,
+      "pokoje": 2,
+      "cena": 500000,
+      "cena_poprzednia": null,
+      "cena_m2": 9615,
+      "odchylenie": -12.5,
+      "opis": "Oferta, która później wróci pod nowym numerem.",
+      "uwagi": ["drugie piętro"],
+      "url": "https://example.test/oferta/t-stare-id"
+    },
+    {
+      "id": "t-znika",
+      "ocena": "ciekawa",
+      "nowa": true,
+      "miasto": "Gdynia",
+      "dzielnica": "Redłowo",
+      "metraz": 61,
+      "pokoje": 3,
+      "cena": 700000,
+      "cena_poprzednia": null,
+      "cena_m2": 11475,
+      "odchylenie": 3.1,
+      "opis": "Oferta, której nie będzie w najnowszym zestawieniu.",
+      "uwagi": [],
+      "url": "https://example.test/oferta/t-znika"
+    },
+    {
+      "id": "t-droga",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Sopot",
+      "dzielnica": "Dolny Sopot",
+      "metraz": 95,
+      "pokoje": 4,
+      "cena": 2000000,
+      "cena_poprzednia": null,
+      "cena_m2": 21053,
+      "odchylenie": 41.2,
+      "opis": "Droga oferta — domyślnie odfiltrowana.",
+      "uwagi": [],
+      "url": "https://example.test/oferta/t-droga"
+    },
+    {
+      "id": "t-ukryta",
+      "ocena": "srednia",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Oliwa",
+      "metraz": 48,
+      "pokoje": 2,
+      "cena": 600000,
+      "cena_poprzednia": null,
+      "cena_m2": 12500,
+      "odchylenie": 0.2,
+      "opis": "Zwykła oferta do ukrywania.",
+      "uwagi": [],
+      "url": "https://example.test/oferta/t-ukryta"
+    }
+  ]
+}

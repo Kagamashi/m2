@@ -18,6 +18,9 @@ const OCENY = {
 const KOLEJNOSC = Object.keys(OCENY);
 const RANGA = Object.fromEntries(KOLEJNOSC.map((k, i) => [k, i]));
 
+/** Ukryta oferta wraca na listę, gdy stanieje o tyle od chwili ukrycia. */
+const PROG_POWROTU = 0.01;   // 1%
+
 /* ---------- formatowanie ---------- */
 const fmtCena = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN', maximumFractionDigits: 0 });
 const fmtLiczba = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0, useGrouping: true });
@@ -34,6 +37,9 @@ function odmiana(n, poj, kilka, wiele) {
 }
 const ofertySlowo = (n) => `${n} ${odmiana(n, 'oferta', 'oferty', 'ofert')}`;
 const pokojeSlowo = (n) => `${n} ${odmiana(n, 'pokój', 'pokoje', 'pokoi')}`;
+const dniSlowo = (n) => `${n} ${n === 1 ? 'dnia' : 'dni'}`;
+
+const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function etykietaDnia(iso, { krotko = false } = {}) {
   const d = new Date(`${iso}T12:00:00`);
@@ -48,6 +54,21 @@ function etykietaDnia(iso, { krotko = false } = {}) {
   return pelna;
 }
 
+/** Liczba pełnych dni między dwiema datami RRRR-MM-DD (b − a). */
+function roznicaDni(a, b) {
+  if (!DATA_RE.test(a || '') || !DATA_RE.test(b || '')) return null;
+  const da = new Date(`${a}T12:00:00`), db = new Date(`${b}T12:00:00`);
+  if (Number.isNaN(da.getTime()) || Number.isNaN(db.getTime())) return null;
+  return Math.round((db - da) / 86400000);
+}
+
+/** Dzisiejsza data jako RRRR-MM-DD, w czasie lokalnym. */
+function dzisISO(ts = Date.now()) {
+  const d = new Date(ts);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 /* ---------- bezpieczne adresy ---------- */
 /** Zwraca pełny, niezmieniony adres, jeśli to poprawny https. Inaczej null. */
 function bezpiecznyUrl(url) {
@@ -60,49 +81,140 @@ function bezpiecznyUrl(url) {
   }
 }
 
+/* ---------- skąd brać dane ---------- */
+/* Domyślnie data/. Parametr ?dane=_test-data/ pozwala testom użyć własnego
+   zestawu plików, nie ruszając katalogu data/. Dozwolone są wyłącznie
+   względne ścieżki bez „..”, więc nie da się nim wyjść poza tę stronę. */
+function katalogDanych() {
+  const p = new URLSearchParams(location.search).get('dane');
+  if (!p) return 'data/';
+  if (!/^[\w-]+(\/[\w-]+)*\/?$/.test(p)) return 'data/';
+  return p.endsWith('/') ? p : `${p}/`;
+}
+const DANE = katalogDanych();
+
 /* =========================================================================
    PAMIĘĆ URZĄDZENIA
    ========================================================================= */
-const KLUCZ = 'mieszkania.v1';
+const KLUCZ = 'mieszkania.v2';
+const KLUCZ_V1 = 'mieszkania.v1';           // starszy zapis — zostaje nietknięty jako kopia
+
 const FILTRY_DOMYSLNE = () => ({
   oceny: ['spadek', 'okazja', 'ciekawa', 'srednia'], // „droga” domyślnie wyłączona
-  dzielnica: '',
+  dzielnice: [],
   pokoje: '',
   nowe: false,
-  ulubione: false,
-  ukryte: false,
   sort: 'ocena',
 });
 
-function wczytajPamiec() {
-  const puste = { ulubione: {}, ukryte: {}, obejrzane: {}, motyw: 'auto', filtry: FILTRY_DOMYSLNE(), deck: null };
-  try {
-    const raw = localStorage.getItem(KLUCZ);
-    if (!raw) return puste;
-    const z = JSON.parse(raw);
+const pustaPamiec = () => ({
+  wersja: 2,
+  ulubione: {},   // id -> { ts, cena, kopia }
+  ukryte: {},     // id -> { ts, cena, kopia }
+  otwarte: {},    // id -> ts   (tylko po otwarciu ogłoszenia)
+  status: {},     // id -> tekst          (używane od etapu 2)
+  notatki: {},    // id -> tekst          (używane od etapu 2)
+  motyw: 'auto',
+  filtry: FILTRY_DOMYSLNE(),
+  deck: null,
+});
+
+/** Przyjmuje zarówno stary zapis (liczba = znacznik czasu), jak i nowy obiekt. */
+function wpisZnacznika(v) {
+  if (typeof v === 'number' && Number.isFinite(v)) return { ts: v, cena: null, kopia: null };
+  if (v === true) return { ts: Date.now(), cena: null, kopia: null };
+  if (v && typeof v === 'object') {
     return {
-      ulubione: z.ulubione && typeof z.ulubione === 'object' ? z.ulubione : {},
-      ukryte: z.ukryte && typeof z.ukryte === 'object' ? z.ukryte : {},
-      obejrzane: z.obejrzane && typeof z.obejrzane === 'object' ? z.obejrzane : {},
-      motyw: ['auto', 'jasny', 'ciemny'].includes(z.motyw) ? z.motyw : 'auto',
-      filtry: { ...FILTRY_DOMYSLNE(), ...(z.filtry || {}) },
-      deck: z.deck && typeof z.deck === 'object' ? z.deck : null,
+      ts: typeof v.ts === 'number' && Number.isFinite(v.ts) ? v.ts : Date.now(),
+      cena: typeof v.cena === 'number' && Number.isFinite(v.cena) ? v.cena : null,
+      kopia: v.kopia && typeof v.kopia === 'object' ? v.kopia : null,
     };
-  } catch {
-    return puste;
   }
+  return null;
+}
+
+function mapaWpisow(zrodlo) {
+  const out = {};
+  if (!zrodlo || typeof zrodlo !== 'object') return out;
+  for (const [id, v] of Object.entries(zrodlo)) {
+    const w = wpisZnacznika(v);
+    if (w) out[id] = w;
+  }
+  return out;
+}
+
+function mapaTekstow(zrodlo) {
+  const out = {};
+  if (!zrodlo || typeof zrodlo !== 'object') return out;
+  for (const [id, v] of Object.entries(zrodlo)) if (typeof v === 'string' && v.trim()) out[id] = v;
+  return out;
+}
+
+function mapaLiczb(zrodlo) {
+  const out = {};
+  if (!zrodlo || typeof zrodlo !== 'object') return out;
+  for (const [id, v] of Object.entries(zrodlo)) if (typeof v === 'number' && Number.isFinite(v)) out[id] = v;
+  return out;
+}
+
+function filtryZZapisu(z) {
+  const f = FILTRY_DOMYSLNE();
+  if (!z || typeof z !== 'object') return f;
+  if (Array.isArray(z.oceny)) f.oceny = z.oceny.filter((k) => OCENY[k]);
+  if (Array.isArray(z.dzielnice)) f.dzielnice = z.dzielnice.filter((d) => typeof d === 'string');
+  else if (typeof z.dzielnica === 'string' && z.dzielnica) f.dzielnice = [z.dzielnica];  // zapis sprzed podziału
+  if (typeof z.pokoje === 'string') f.pokoje = z.pokoje;
+  f.nowe = z.nowe === true;
+  if (typeof z.sort === 'string') f.sort = z.sort;
+  return f;
+}
+
+function wczytajPamiec() {
+  const p = pustaPamiec();
+  const czytaj = (klucz) => {
+    try {
+      const raw = localStorage.getItem(klucz);
+      if (!raw) return null;
+      const z = JSON.parse(raw);
+      return z && typeof z === 'object' ? z : null;
+    } catch { return null; }
+  };
+
+  const nowy = czytaj(KLUCZ);
+  const z = nowy || czytaj(KLUCZ_V1);
+  if (!z) return p;
+
+  p.ulubione = mapaWpisow(z.ulubione);
+  p.ukryte = mapaWpisow(z.ukryte);
+  // „obejrzane” ze starego zapisu świadomie nie stają się „otwartymi”:
+  // zapalały się od samego przewinięcia, więc nic nie mówią o otwarciu ogłoszenia.
+  p.otwarte = nowy ? mapaLiczb(z.otwarte) : {};
+  p.status = mapaTekstow(z.status);
+  p.notatki = mapaTekstow(z.notatki);
+  p.motyw = ['auto', 'jasny', 'ciemny'].includes(z.motyw) ? z.motyw : 'auto';
+  p.filtry = filtryZZapisu(z.filtry);
+  p.deck = z.deck && typeof z.deck === 'object' ? z.deck : null;
+  return p;
 }
 
 const pamiec = wczytajPamiec();
+
 let zapisPlan = null;
+function zapisDoPamieci() {
+  try { localStorage.setItem(KLUCZ, JSON.stringify(pamiec)); }
+  catch { /* brak miejsca albo tryb prywatny — strona ma działać dalej */ }
+}
 function zapisz() {
   if (zapisPlan) return;
-  zapisPlan = setTimeout(() => {
-    zapisPlan = null;
-    try { localStorage.setItem(KLUCZ, JSON.stringify(pamiec)); }
-    catch { /* brak miejsca albo tryb prywatny — strona ma działać dalej */ }
-  }, 120);
+  zapisPlan = setTimeout(() => { zapisPlan = null; zapisDoPamieci(); }, 120);
 }
+/** Zapis bez zwłoki — przed wyjściem ze strony i przed otwarciem ogłoszenia. */
+function zapiszTeraz() {
+  if (zapisPlan) { clearTimeout(zapisPlan); zapisPlan = null; }
+  zapisDoPamieci();
+}
+window.addEventListener('pagehide', zapiszTeraz);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') zapiszTeraz(); });
 
 /* =========================================================================
    STAN APLIKACJI
@@ -112,6 +224,10 @@ const stan = {
   dzien: null,        // { data, podsumowanie, oferty: [] }
   oferty: [],
   wczytanoO: 0,
+  widok: 'dzien',     // 'dzien' | 'ulubione' | 'ukryte'
+  archiwum: new Map(),      // data -> [oferty]
+  indeks: new Map(),        // id -> { dni: [daty malejąco], wersje: Map(data -> oferta) }
+  archiwumStan: 'brak',     // 'brak' | 'laduje' | 'gotowe'
   deckLista: [],
   deckIndex: 0,
   cofnij: null,
@@ -146,15 +262,15 @@ async function pobierzJson(sciezka) {
 }
 
 /** Zamienia surowy wpis z JSON-a na bezpieczny obiekt oferty (albo null). */
-function normalizuj(raw) {
+function normalizuj(raw, dzien = null) {
   if (!raw || typeof raw !== 'object') return null;
-  const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : null;
+  const tekst = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  const liczba = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+  const id = tekst(raw.id);
   if (!id) return null;
   const ocena = OCENY[raw.ocena] ? raw.ocena : null;
   if (!ocena) return null;
-
-  const liczba = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-  const tekst = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
   return {
     id,
@@ -171,17 +287,34 @@ function normalizuj(raw) {
     opis: tekst(raw.opis),
     uwagi: Array.isArray(raw.uwagi) ? raw.uwagi.map(tekst).filter(Boolean) : [],
     url: bezpiecznyUrl(raw.url),
+    poprzednie_id: Array.isArray(raw.poprzednie_id)
+      ? [...new Set(raw.poprzednie_id.map(tekst).filter((x) => x && x !== id))]
+      : [],
+    pierwszy_raz: DATA_RE.test(raw.pierwszy_raz || '') ? raw.pierwszy_raz : null,
+    dzien: typeof dzien === 'string' ? dzien : (DATA_RE.test(raw.dzien || '') ? raw.dzien : null),
   };
+}
+
+/** Kopia oferty zapisywana przy polubieniu / ukryciu — żeby przetrwała zniknięcie z zestawień. */
+function kopiaOferty(o) {
+  const k = {};
+  for (const p of ['id', 'ocena', 'nowa', 'miasto', 'dzielnica', 'metraz', 'pokoje', 'cena',
+    'cena_poprzednia', 'cena_m2', 'odchylenie', 'opis', 'uwagi', 'url', 'poprzednie_id', 'pierwszy_raz', 'dzien']) {
+    k[p] = o[p];
+  }
+  return k;
 }
 
 async function wczytajWszystko({ cichoNaBledzie = false } = {}) {
   try {
-    const indeks = await pobierzJson('data/index.json');
-    if (!Array.isArray(indeks)) throw new Error('data/index.json nie zawiera listy dat');
-    const dni = indeks.filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d));
+    const indeks = await pobierzJson(`${DANE}index.json`);
+    if (!Array.isArray(indeks)) throw new Error(`${DANE}index.json nie zawiera listy dat`);
+    const dni = indeks.filter((d) => typeof d === 'string' && DATA_RE.test(d));
     if (!dni.length) throw new Error('Lista dni jest pusta');
     const poprzedniNajnowszy = stan.dni[0] || null;
+    const zmienionaLista = stan.dni.join(',') !== dni.join(',');
     stan.dni = dni;
+    if (zmienionaLista) { stan.archiwum.clear(); stan.indeks.clear(); stan.archiwumStan = 'brak'; }
 
     // Jeśli pojawił się nowy dzień, a byliśmy na dotychczas najnowszym — przeskakujemy na świeży.
     const nowyDzien = poprzedniNajnowszy && dni[0] !== poprzedniNajnowszy
@@ -200,16 +333,19 @@ async function wczytajDzien(data, { pierwszy = false } = {}) {
   $('#state-error').hidden = true;
   if (pierwszy) $('#skeletons').hidden = false;
   try {
-    const surowy = await pobierzJson(`data/${encodeURIComponent(data)}.json`);
+    const surowy = await pobierzJson(`${DANE}${encodeURIComponent(data)}.json`);
     if (!surowy || !Array.isArray(surowy.oferty)) throw new Error(`Plik dnia ${data} nie zawiera listy ofert`);
-    const oferty = surowy.oferty.map(normalizuj).filter(Boolean);
+    const dzienISO = typeof surowy.data === 'string' && DATA_RE.test(surowy.data) ? surowy.data : data;
+    const oferty = surowy.oferty.map((o) => normalizuj(o, dzienISO)).filter(Boolean);
     stan.dzien = {
-      data: typeof surowy.data === 'string' ? surowy.data : data,
+      data: dzienISO,
       podsumowanie: typeof surowy.podsumowanie === 'string' ? surowy.podsumowanie.trim() : '',
       oferty,
     };
     stan.oferty = oferty;
     stan.wczytanoO = Date.now();
+    dodajDoIndeksu(dzienISO, oferty);
+    przeniesZPoprzednich(oferty);
     $('#skeletons').hidden = true;
     rysujWszystko();
   } catch (e) {
@@ -243,23 +379,133 @@ function pokazBlad(e) {
 }
 
 /* =========================================================================
-   FILTROWANIE I SORTOWANIE
+   ARCHIWUM — wszystkie dni naraz (dla widoków „Ulubione” i „Ukryte”)
+   ========================================================================= */
+function dodajDoIndeksu(data, oferty) {
+  stan.archiwum.set(data, oferty);
+  for (const o of oferty) {
+    let w = stan.indeks.get(o.id);
+    if (!w) { w = { dni: [], wersje: new Map() }; stan.indeks.set(o.id, w); }
+    if (!w.wersje.has(data)) {
+      w.dni.push(data);
+      w.dni.sort().reverse();
+    }
+    w.wersje.set(data, o);
+  }
+}
+
+/** Najświeższa znana wersja oferty + dzień, w którym widzieliśmy ją ostatnio. */
+function zIndeksu(id) {
+  const w = stan.indeks.get(id);
+  if (!w || !w.dni.length) return null;
+  return { oferta: w.wersje.get(w.dni[0]), ostatniDzien: w.dni[0], dni: w.dni };
+}
+
+/** Wersja oferty z dnia nie późniejszego niż podany (a jeśli nie ma — najstarsza znana). */
+function wersjaNaDzien(id, iso) {
+  const w = stan.indeks.get(id);
+  if (!w || !w.dni.length) return null;
+  const d = w.dni.find((x) => x <= iso) || w.dni[w.dni.length - 1];
+  return { oferta: w.wersje.get(d), dzien: d };
+}
+
+let archiwumObietnica = null;
+async function zapewnijArchiwum() {
+  if (stan.archiwumStan === 'gotowe') return;
+  if (archiwumObietnica) return archiwumObietnica;
+  stan.archiwumStan = 'laduje';
+  archiwumObietnica = (async () => {
+    const brakujace = stan.dni.filter((d) => !stan.archiwum.has(d));
+    const kolejka = [...brakujace];
+    const robotnik = async () => {
+      while (kolejka.length) {
+        const d = kolejka.shift();
+        try {
+          const surowy = await pobierzJson(`${DANE}${encodeURIComponent(d)}.json`);
+          const oferty = Array.isArray(surowy && surowy.oferty)
+            ? surowy.oferty.map((o) => normalizuj(o, d)).filter(Boolean) : [];
+          dodajDoIndeksu(d, oferty);
+          przeniesZPoprzednich(oferty);
+        } catch (e) {
+          console.warn(`Nie udało się wczytać dnia ${d}:`, e);
+          if (!stan.archiwum.has(d)) stan.archiwum.set(d, []);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(5, Math.max(1, brakujace.length)) }, robotnik));
+    uzupelnijStareWpisy();
+    stan.archiwumStan = 'gotowe';
+    archiwumObietnica = null;
+  })();
+  return archiwumObietnica;
+}
+
+/** Starsze serduszka i ukrycia nie mają kopii danych — odszukujemy je w archiwum. */
+function uzupelnijStareWpisy() {
+  let zmiana = false;
+  for (const mapa of [pamiec.ulubione, pamiec.ukryte]) {
+    for (const [id, wpis] of Object.entries(mapa)) {
+      if (wpis.kopia && wpis.cena !== null) continue;
+      const w = wersjaNaDzien(id, dzisISO(wpis.ts));
+      if (!w) continue;
+      if (!wpis.kopia) { wpis.kopia = kopiaOferty(w.oferta); zmiana = true; }
+      if (wpis.cena === null && typeof w.oferta.cena === 'number') { wpis.cena = w.oferta.cena; zmiana = true; }
+    }
+  }
+  if (zmiana) zapisz();
+}
+
+/** Oferta wystawiona pod nowym id przejmuje serduszko, ukrycie, status i notatkę ze starego. */
+function przeniesZPoprzednich(oferty) {
+  let zmiana = false;
+  for (const o of oferty) {
+    if (!o.poprzednie_id.length) continue;
+    for (const stary of o.poprzednie_id) {
+      for (const mapa of [pamiec.ulubione, pamiec.ukryte, pamiec.otwarte, pamiec.status, pamiec.notatki]) {
+        if (!(stary in mapa)) continue;
+        if (mapa === pamiec.otwarte) { delete mapa[stary]; zmiana = true; continue; }  // nowe ogłoszenie = jeszcze nieotwarte
+        if (!(o.id in mapa)) mapa[o.id] = mapa[stary];
+        delete mapa[stary];
+        zmiana = true;
+      }
+    }
+  }
+  if (zmiana) zapisz();
+}
+
+/* =========================================================================
+   ZNACZNIKI: ULUBIONE / UKRYTE / OTWARTE
+   ========================================================================= */
+function czyUlubiona(o) { return Boolean(pamiec.ulubione[typeof o === 'string' ? o : o.id]); }
+function czyOtwarta(o) { return Boolean(pamiec.otwarte[typeof o === 'string' ? o : o.id]); }
+function wpisUkrycia(o) { return pamiec.ukryte[typeof o === 'string' ? o : o.id] || null; }
+
+/** Ukryta oferta, która od chwili ukrycia staniała o co najmniej 1%. */
+function wracaPoSpadku(o) {
+  const u = wpisUkrycia(o);
+  if (!u || typeof u.cena !== 'number' || typeof o.cena !== 'number') return false;
+  return o.cena <= u.cena * (1 - PROG_POWROTU);
+}
+
+/** Czy chować ją z listy dnia? Ukryta — tak, chyba że wróciła po spadku ceny. */
+function czySchowana(o) { return Boolean(wpisUkrycia(o)) && !wracaPoSpadku(o); }
+
+function ileUlubionych() { return Object.keys(pamiec.ulubione).length; }
+function ileUkrytych() { return Object.keys(pamiec.ukryte).length; }
+
+/* =========================================================================
+   FILTROWANIE I SORTOWANIE (widok dnia)
    ========================================================================= */
 const f = pamiec.filtry;
 
-function czyUkryta(o) { return Boolean(pamiec.ukryte[o.id]); }
-function czyUlubiona(o) { return Boolean(pamiec.ulubione[o.id]); }
-function czyObejrzana(o) { return Boolean(pamiec.obejrzane[o.id]); }
-
-function filtrujBezOceny(o) {
-  if (f.ukryte ? !czyUkryta(o) : czyUkryta(o)) return false;
-  if (f.dzielnica && `${o.miasto || ''}|${o.dzielnica || ''}` !== f.dzielnica) return false;
+function filtrujBezOceny(o, { pomijajDzielnice = false } = {}) {
+  if (czySchowana(o)) return false;
+  if (!pomijajDzielnice && f.dzielnice.length && !f.dzielnice.includes(kluczDzielnicy(o))) return false;
   if (f.pokoje) {
     const p = Number(f.pokoje);
     if (p === 5 ? !(o.pokoje >= 5) : o.pokoje !== p) return false;
   }
   if (f.nowe && !o.nowa) return false;
-  if (f.ulubione && !czyUlubiona(o)) return false;
   return true;
 }
 
@@ -267,6 +513,8 @@ function filtruj(o) {
   if (!f.oceny.includes(o.ocena)) return false;
   return filtrujBezOceny(o);
 }
+
+const kluczDzielnicy = (o) => `${o.miasto || ''}|${o.dzielnica || ''}`;
 
 const porownania = {
   ocena: (a, b) => RANGA[a.ocena] - RANGA[b.ocena] || nullNaKoniec(a.odchylenie, b.odchylenie, 1),
@@ -291,9 +539,62 @@ function widoczneOferty() {
   return lista;
 }
 
-function ulubioneOferty() {
-  return stan.oferty.filter(czyUlubiona).sort(porownania.ocena);
+/* =========================================================================
+   WIDOKI „ULUBIONE” I „UKRYTE” — ze wszystkich dni
+   ========================================================================= */
+/**
+ * Dane do pokazania dla zapisanego id: najświeższa wersja z archiwum,
+ * a gdy oferty już nigdzie nie ma — kopia zapisana przy polubieniu/ukryciu.
+ */
+function pozycjaZeZnacznika(id, wpis, etykietaZmiany) {
+  const zArch = zIndeksu(id);
+  const kopia = wpis.kopia ? normalizuj(wpis.kopia, wpis.kopia.dzien || null) : null;
+  const o = (zArch && zArch.oferta) || kopia;
+  if (!o) return null;
+
+  const ostatniDzien = zArch ? zArch.ostatniDzien : (kopia ? kopia.dzien : null);
+  const meta = {
+    etykietaZmiany,
+    ts: wpis.ts,
+    ostatniDzien,
+    wNajnowszym: Boolean(ostatniDzien && stan.dni.length && ostatniDzien === stan.dni[0]),
+    zArchiwum: Boolean(zArch),
+    zmiana: null,
+    brakOdniesienia: wpis.cena === null || o.cena === null,
+  };
+  if (wpis.cena !== null && o.cena !== null) {
+    const roznica = o.cena - wpis.cena;
+    meta.zmiana = { roznica, procent: wpis.cena ? (roznica / wpis.cena) * 100 : 0 };
+  }
+  return { o, meta };
 }
+
+function pozycjeUlubionych() {
+  return Object.entries(pamiec.ulubione)
+    .sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0))
+    .map(([id, wpis]) => pozycjaZeZnacznika(id, wpis, 'Od polubienia'))
+    .filter(Boolean);
+}
+
+function pozycjeUkrytych() {
+  return Object.entries(pamiec.ukryte)
+    .sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0))
+    .map(([id, wpis]) => {
+      const p = pozycjaZeZnacznika(id, wpis, 'Od ukrycia');
+      if (p) p.meta.wraca = wracaPoSpadku(p.o);
+      return p;
+    })
+    .filter(Boolean);
+}
+
+/** Lista pozycji {o, meta} dla aktualnego widoku. */
+function pozycjeWidoku() {
+  if (stan.widok === 'ulubione') return pozycjeUlubionych();
+  if (stan.widok === 'ukryte') return pozycjeUkrytych();
+  return widoczneOferty().map((o) => ({ o, meta: null }));
+}
+
+const ofertyWidoku = () => pozycjeWidoku().map((p) => p.o);
 
 /* =========================================================================
    RENDEROWANIE
@@ -305,6 +606,7 @@ function rysujWszystko() {
   rysujDzielnice();
   rysujPokoje();
   synchronizujFiltry();
+  rysujPrzelacznikWidokow();
   rysujListe();
   rysujSpotlight();
   rysujLiczniki();
@@ -320,9 +622,9 @@ function rysujNaglowek() {
   $('#hero-sample').hidden = !/DANE PRZYK[ŁL]ADOWE/i.test(d.podsumowanie || '');
 
   const wszystkie = stan.oferty;
-  const nowe = wszystkie.filter((o) => o.nowa && !czyUkryta(o)).length;
-  const okazje = wszystkie.filter((o) => (o.ocena === 'okazja' || o.ocena === 'spadek') && !czyUkryta(o)).length;
-  const obejrzane = wszystkie.filter(czyObejrzana).length;
+  const nowe = wszystkie.filter((o) => o.nowa && !czySchowana(o)).length;
+  const okazje = wszystkie.filter((o) => (o.ocena === 'okazja' || o.ocena === 'spadek') && !czySchowana(o)).length;
+  const otwarte = wszystkie.filter(czyOtwarta).length;
 
   const stats = $('#hero-stats');
   stats.replaceChildren();
@@ -337,7 +639,7 @@ function rysujNaglowek() {
   dodaj(wszystkie.length, odmiana(wszystkie.length, 'oferta', 'oferty', 'ofert'));
   if (okazje) dodaj(okazje, odmiana(okazje, 'okazja', 'okazje', 'okazji'), true);
   dodaj(nowe, odmiana(nowe, 'nowa', 'nowe', 'nowych'));
-  dodaj(obejrzane, odmiana(obejrzane, 'obejrzana', 'obejrzane', 'obejrzanych'));
+  dodaj(otwarte, odmiana(otwarte, 'otwarta', 'otwarte', 'otwartych'));
 }
 
 function rysujWyborDni() {
@@ -353,6 +655,55 @@ function rysujWyborDni() {
     sel.append(opt);
   }
   sel.value = stan.dzien.data;
+}
+
+const WIDOKI = {
+  dzien:    { przycisk: '#v-dzien',    tytul: 'Oferty' },
+  ulubione: { przycisk: '#v-ulubione', tytul: 'Ulubione' },
+  ukryte:   { przycisk: '#v-ukryte',   tytul: 'Ukryte' },
+};
+
+function rysujPrzelacznikWidokow() {
+  for (const [k, w] of Object.entries(WIDOKI)) {
+    $(w.przycisk).setAttribute('aria-pressed', String(stan.widok === k));
+  }
+  $('#v-ulubione-n').textContent = String(ileUlubionych());
+  $('#v-ukryte-n').textContent = String(ileUkrytych());
+
+  const dzienny = stan.widok === 'dzien';
+  $('#f-ocena').hidden = !dzienny;
+  $('#filters').hidden = !dzienny;
+  if (!dzienny) $('#filters').open = false;
+  $('#oferty-h').textContent = WIDOKI[stan.widok].tytul;
+
+  const nota = $('#view-note');
+  nota.hidden = dzienny;
+  if (!dzienny) {
+    $('#view-note-text').textContent = stan.widok === 'ulubione'
+      ? 'Wszystkie polubione oferty ze wszystkich dni — niezależnie od wybranego dnia i filtrów.'
+      : 'Wszystkie ukryte oferty ze wszystkich dni — niezależnie od wybranego dnia i filtrów.';
+  }
+}
+
+function pokazWidok(nowy) {
+  if (!WIDOKI[nowy]) return;
+  stan.widok = nowy;
+  if (nowy !== 'dzien' && stan.archiwumStan !== 'gotowe') {
+    rysujPrzelacznikWidokow();
+    $('#cards').replaceChildren();
+    $('#spotlight').hidden = true;
+    $('#state-empty').hidden = true;
+    $('#state-all-seen').hidden = true;
+    $('#hidden-note').hidden = true;
+    $('#lista-meta').textContent = 'Wczytuję archiwum…';
+    $('#skeletons').hidden = false;
+    zapewnijArchiwum().then(() => {
+      $('#skeletons').hidden = true;
+      if (stan.widok === nowy) odswiezWidok();
+    });
+    return;
+  }
+  odswiezWidok();
 }
 
 function rysujChipyOcen() {
@@ -388,28 +739,56 @@ function rysujChipyOcen() {
   }
 }
 
+/** Dzielnice jako chipy — można wybrać kilka naraz. */
 function rysujDzielnice() {
-  const sel = $('#f-dzielnica');
+  const box = $('#f-dzielnice');
   const mapa = new Map();
   for (const o of stan.oferty) {
     if (!o.dzielnica && !o.miasto) continue;
-    const klucz = `${o.miasto || ''}|${o.dzielnica || ''}`;
+    const klucz = kluczDzielnicy(o);
     const nazwa = [o.miasto, o.dzielnica].filter(Boolean).join(' · ');
-    mapa.set(klucz, { nazwa, n: (mapa.get(klucz)?.n || 0) + 1 });
+    const pasuje = f.oceny.includes(o.ocena) && filtrujBezOceny(o, { pomijajDzielnice: true });
+    const biez = mapa.get(klucz) || { nazwa, n: 0 };
+    if (pasuje) biez.n += 1;
+    mapa.set(klucz, biez);
   }
   const pozycje = [...mapa.entries()].sort((a, b) => a[1].nazwa.localeCompare(b[1].nazwa, 'pl'));
-  sel.replaceChildren();
-  const pusta = document.createElement('option');
-  pusta.value = '';
-  pusta.textContent = `Wszystkie (${stan.oferty.length})`;
-  sel.append(pusta);
+
+  // zapomnij o dzielnicach, których w tym dniu nie ma
+  const dostepne = new Set(pozycje.map(([k]) => k));
+  const przefiltrowane = f.dzielnice.filter((k) => dostepne.has(k));
+  if (przefiltrowane.length !== f.dzielnice.length) f.dzielnice = przefiltrowane;
+
+  box.replaceChildren();
+  const wszystkie = document.createElement('button');
+  wszystkie.type = 'button';
+  wszystkie.className = 'chip chip--dz';
+  wszystkie.id = 'f-dzielnice-all';
+  wszystkie.textContent = 'Wszystkie';
+  wszystkie.setAttribute('aria-pressed', String(f.dzielnice.length === 0));
+  wszystkie.addEventListener('click', () => { f.dzielnice = []; zapisz(); odswiezWidok(); });
+  box.append(wszystkie);
+
   for (const [klucz, { nazwa, n }] of pozycje) {
-    const opt = document.createElement('option');
-    opt.value = klucz;
-    opt.textContent = `${nazwa} (${n})`;
-    sel.append(opt);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip chip--dz';
+    btn.dataset.dzielnica = klucz;
+    btn.setAttribute('aria-pressed', String(f.dzielnice.includes(klucz)));
+    const t = document.createElement('span');
+    t.textContent = nazwa;
+    const c = document.createElement('span');
+    c.className = 'chip__n';
+    c.textContent = String(n);
+    btn.append(t, c);
+    btn.addEventListener('click', () => {
+      const i = f.dzielnice.indexOf(klucz);
+      if (i >= 0) f.dzielnice.splice(i, 1); else f.dzielnice.push(klucz);
+      zapisz();
+      odswiezWidok();
+    });
+    box.append(btn);
   }
-  sel.value = pozycje.some(([k]) => k === f.dzielnica) ? f.dzielnica : (f.dzielnica = '', '');
 }
 
 function rysujPokoje() {
@@ -434,8 +813,6 @@ function rysujPokoje() {
 function synchronizujFiltry() {
   $('#f-sort').value = f.sort;
   $('#f-nowe').setAttribute('aria-pressed', String(f.nowe));
-  $('#f-ulubione').setAttribute('aria-pressed', String(f.ulubione));
-  $('#f-ukryte').setAttribute('aria-pressed', String(f.ukryte));
 
   const aktywne = liczbaAktywnychFiltrow();
   const licznik = $('#filters-count');
@@ -448,11 +825,9 @@ function liczbaAktywnychFiltrow() {
   const dom = FILTRY_DOMYSLNE();
   let n = 0;
   if ([...f.oceny].sort().join() !== dom.oceny.sort().join()) n++;
-  if (f.dzielnica) n++;
+  if (f.dzielnice.length) n++;
   if (f.pokoje) n++;
   if (f.nowe) n++;
-  if (f.ulubione) n++;
-  if (f.ukryte) n++;
   if (f.sort !== dom.sort) n++;
   return n;
 }
@@ -460,7 +835,7 @@ function liczbaAktywnychFiltrow() {
 /* ---------- pojedyncza karta ---------- */
 const tpl = $('#tpl-card');
 
-function budujKarte(o, { wDecku = false } = {}) {
+function budujKarte(o, { wDecku = false, meta = null } = {}) {
   const el = tpl.content.firstElementChild.cloneNode(true);
   const info = OCENY[o.ocena];
   el.dataset.id = o.id;
@@ -474,16 +849,29 @@ function budujKarte(o, { wDecku = false } = {}) {
   badge.append(bi, document.createTextNode(info.nazwa));
 
   $('.chip--new', el).hidden = !o.nowa;
-  const seen = $('.chip--seen', el);
-  seen.hidden = !czyObejrzana(o) || wDecku;
-  el.classList.toggle('card--seen', czyObejrzana(o) && !wDecku);
+
+  // „od X dni” z pola pierwszy_raz
+  const since = $('.chip--since', el);
+  const dni = o.pierwszy_raz && o.dzien ? roznicaDni(o.pierwszy_raz, o.dzien) : null;
+  if (dni !== null && dni >= 0) {
+    since.hidden = false;
+    since.textContent = dni === 0 ? '🗓 pierwszy dzień' : `🗓 od ${dniSlowo(dni)}`;
+    since.title = `Pierwszy raz w zestawieniu: ${etykietaDnia(o.pierwszy_raz, { krotko: true })}`;
+  }
+
+  const otwarta = czyOtwarta(o);
+  $('.chip--open', el).hidden = !otwarta || wDecku;
+  el.classList.toggle('card--open', otwarta && !wDecku);
+
+  const wrocila = wracaPoSpadku(o);
+  $('.chip--back', el).hidden = !wrocila;
 
   const like = $('.card__like', el);
   const lubi = czyUlubiona(o);
   like.setAttribute('aria-pressed', String(lubi));
   like.setAttribute('aria-label', lubi ? 'Usuń z ulubionych' : 'Podoba się');
   like.textContent = lubi ? '♥' : '♡';
-  like.addEventListener('click', () => przelaczUlubione(o.id));
+  like.addEventListener('click', () => przelaczUlubione(o));
 
   const miejsce = [o.miasto, o.dzielnica].filter(Boolean).join(' · ');
   $('.card__place', el).textContent = miejsce;
@@ -518,6 +906,7 @@ function budujKarte(o, { wDecku = false } = {}) {
   if (o.pokoje !== null) fakt(String(o.pokoje), odmiana(o.pokoje, 'pokój', 'pokoje', 'pokoi'));
   if (o.cena_m2 !== null) fakt(`${fmtLiczba.format(o.cena_m2)} zł`, 'za m²');
 
+  const niepewna = o.uwagi.some((u) => /mediana\s+niepewna/i.test(u));
   if (o.odchylenie !== null) {
     const box = $('.card__median', el);
     box.hidden = false;
@@ -525,15 +914,24 @@ function budujKarte(o, { wDecku = false } = {}) {
     const szer = Math.min(Math.abs(o.odchylenie) / 30, 1) * 50;
     const ponizej = o.odchylenie < 0;
     bar.classList.add(ponizej ? 'median__bar--below' : 'median__bar--above');
+    if (niepewna) bar.classList.add('median__bar--weak');
     requestAnimationFrame(() => { bar.style.width = `${szer}%`; });
     const label = $('.median__label', el);
     label.classList.add(ponizej ? 'median__label--below' : 'median__label--above');
-    const mocne = document.createElement('b');
-    mocne.textContent = `${fmtProcent.format(Math.abs(o.odchylenie))}%`;
+    // Pusta dzielnica znaczy, że porównujemy do mediany całego miasta.
+    const zrodlo = o.dzielnica ? 'mediany dzielnicy' : 'mediany miasta';
     if (Math.abs(o.odchylenie) < 0.5) {
-      label.textContent = 'Dokładnie w medianie dzielnicy';
+      label.textContent = `Dokładnie w ${zrodlo.replace('mediany', 'medianie')}`;
     } else {
-      label.append(mocne, document.createTextNode(` ${ponizej ? 'poniżej' : 'powyżej'} mediany dzielnicy`));
+      const mocne = document.createElement('b');
+      mocne.textContent = `${fmtProcent.format(Math.abs(o.odchylenie))}%`;
+      label.append(mocne, document.createTextNode(` ${ponizej ? 'poniżej' : 'powyżej'} ${zrodlo}`));
+    }
+    if (niepewna) {
+      const sz = document.createElement('span');
+      sz.className = 'median__guess';
+      sz.textContent = ' · szacunkowo';
+      label.append(sz);
     }
   }
 
@@ -541,17 +939,21 @@ function budujKarte(o, { wDecku = false } = {}) {
 
   const notes = $('.card__notes', el);
   for (const u of o.uwagi) {
+    // „mediana niepewna” jest już opisana przy pasku — nie powtarzamy jej
+    if (niepewna && o.odchylenie !== null && /mediana\s+niepewna/i.test(u)) continue;
     const li = document.createElement('li');
     li.textContent = u;
     notes.append(li);
   }
+
+  if (meta) rysujMetaKarty(el, o, meta);
 
   const open = $('.btn--open', el);
   if (o.url) {
     open.href = o.url;                       // pełny adres, bez skracania
     open.textContent = 'Otwórz ofertę';
     open.setAttribute('aria-label', `Otwórz ofertę w nowej karcie: ${miejsce || o.id}`);
-    open.addEventListener('click', () => oznaczObejrzane(o.id));
+    open.addEventListener('click', () => oznaczOtwarta(o.id));
   } else {
     open.removeAttribute('href');
     open.setAttribute('aria-disabled', 'true');
@@ -559,66 +961,108 @@ function budujKarte(o, { wDecku = false } = {}) {
   }
 
   const hide = $('.card__hide', el);
-  const ukryta = czyUkryta(o);
-  hide.textContent = ukryta ? 'Przywróć' : 'Ukryj';
-  hide.addEventListener('click', () => przelaczUkrycie(o.id));
+  hide.textContent = etykietaUkrycia(o);
+  hide.addEventListener('click', () => przelaczUkrycie(o));
 
   return el;
 }
 
+/** Podpis przycisku ukrywania zależy od tego, w jakim stanie jest oferta. */
+function etykietaUkrycia(o) {
+  if (!wpisUkrycia(o)) return 'Ukryj';
+  return wracaPoSpadku(o) ? 'Ukryj ponownie' : 'Przywróć';
+}
+
+/** Dolna belka karty w widokach „Ulubione” i „Ukryte”. */
+function rysujMetaKarty(el, o, meta) {
+  const box = $('.card__meta', el);
+  box.hidden = false;
+
+  const kiedy = $('.card__meta-seen', el);
+  if (meta.ostatniDzien) {
+    kiedy.textContent = meta.wNajnowszym
+      ? `W ostatnim zestawieniu (${etykietaDnia(meta.ostatniDzien, { krotko: true })}).`
+      : `Ostatnio w zestawieniu: ${etykietaDnia(meta.ostatniDzien, { krotko: true })} — nie ma jej w ostatnim zestawieniu.`;
+    kiedy.classList.toggle('card__meta-seen--out', !meta.wNajnowszym);
+  } else {
+    kiedy.textContent = 'Nie znaleźliśmy jej w żadnym zestawieniu — pokazujemy zapisaną kopię.';
+    kiedy.classList.add('card__meta-seen--out');
+  }
+
+  const cena = $('.card__meta-price', el);
+  if (meta.zmiana) {
+    const { roznica, procent } = meta.zmiana;
+    if (Math.abs(roznica) < 1) {
+      cena.textContent = `${meta.etykietaZmiany}: cena bez zmian.`;
+    } else {
+      const znak = roznica < 0 ? '−' : '+';
+      cena.textContent = `${meta.etykietaZmiany}: ${znak}${fmtCena.format(Math.abs(roznica))} (${znak}${fmtProcent.format(Math.abs(procent))}%).`;
+      cena.classList.add(roznica < 0 ? 'card__meta-price--down' : 'card__meta-price--up');
+    }
+  } else {
+    cena.textContent = `${meta.etykietaZmiany}: nie znamy ceny z tamtej chwili.`;
+  }
+}
+
 /* ---------- lista ---------- */
 function rysujListe() {
-  const lista = widoczneOferty();
+  const pozycje = pozycjeWidoku();
   const box = $('#cards');
   box.replaceChildren();
 
   const frag = document.createDocumentFragment();
-  lista.forEach((o, i) => {
-    const karta = budujKarte(o);
+  pozycje.forEach(({ o, meta }, i) => {
+    const karta = budujKarte(o, { meta });
     karta.style.animationDelay = `${Math.min(i, 12) * 22}ms`;
-    obserwator.observe(karta);
     frag.append(karta);
   });
   box.append(frag);
 
   const bylBlad = !$('#state-error').hidden;
-  $('#state-empty').hidden = lista.length > 0 || bylBlad;
-  if (!lista.length && !bylBlad) {
-    $('#state-empty-text').textContent = stan.oferty.length === 0
-      ? 'Tego dnia nie ma żadnych ofert. Zajrzyjcie do archiwum.'
-      : f.ukryte
-        ? 'Nie ma ukrytych ofert z tego dnia.'
-        : 'Żadna oferta nie pasuje do wybranych filtrów.';
+  $('#state-empty').hidden = pozycje.length > 0 || bylBlad;
+  if (!pozycje.length && !bylBlad) {
+    $('#state-empty-text').textContent =
+      stan.widok === 'ulubione' ? 'Nie ma jeszcze polubionych ofert. Kliknijcie serduszko przy ofercie, która Wam się spodoba.'
+      : stan.widok === 'ukryte' ? 'Nie ma ukrytych ofert.'
+      : stan.oferty.length === 0 ? 'Tego dnia nie ma żadnych ofert. Zajrzyjcie do archiwum.'
+      : 'Żadna oferta nie pasuje do wybranych filtrów.';
+    $('#state-empty-reset').hidden = stan.widok !== 'dzien';
   }
 
-  const widoczneWszystkie = stan.oferty.filter((o) => !czyUkryta(o));
-  const wszystkoObejrzane = widoczneWszystkie.length > 0 && widoczneWszystkie.every(czyObejrzana);
-  $('#state-all-seen').hidden = !wszystkoObejrzane;
+  const dzienny = stan.widok === 'dzien';
+  const naDzien = stan.oferty.filter((o) => !czySchowana(o));
+  const wszystkoOtwarte = dzienny && naDzien.length > 0 && naDzien.every(czyOtwarta);
+  $('#state-all-seen').hidden = !wszystkoOtwarte;
 
-  const ileUkrytych = stan.oferty.filter(czyUkryta).length;
+  const schowane = stan.oferty.filter((o) => czySchowana(o)).length;
   const note = $('#hidden-note');
-  note.hidden = ileUkrytych === 0;
-  if (ileUkrytych) {
-    $('#hidden-note-text').textContent = `Ukrytych ofert z tego dnia: ${ileUkrytych}.`;
-    $('#hidden-note-btn').textContent = f.ukryte ? 'Wróć do pozostałych' : 'Pokaż ukryte';
+  note.hidden = !dzienny || schowane === 0;
+  if (!note.hidden) {
+    $('#hidden-note-text').textContent = `Ukrytych ofert z tego dnia: ${schowane}.`;
   }
 
   const meta = $('#lista-meta');
-  meta.textContent = lista.length
-    ? `${ofertySlowo(lista.length)}${lista.length !== stan.oferty.length ? ` z ${stan.oferty.length}` : ''}`
-    : '';
+  if (!dzienny) {
+    meta.textContent = pozycje.length ? ofertySlowo(pozycje.length) : '';
+  } else {
+    meta.textContent = pozycje.length
+      ? `${ofertySlowo(pozycje.length)}${pozycje.length !== stan.oferty.length ? ` z ${stan.oferty.length}` : ''}`
+      : '';
+  }
 }
 
 /* ---------- pasek „warto zobaczyć” ---------- */
 function rysujSpotlight() {
   const sekcja = $('#spotlight');
   const rail = $('#spotlight-rail');
+  if (stan.widok !== 'dzien') { sekcja.hidden = true; return; }
+
   const kandydaci = stan.oferty
-    .filter((o) => !czyUkryta(o) && ['spadek', 'okazja', 'ciekawa'].includes(o.ocena))
+    .filter((o) => !czySchowana(o) && ['spadek', 'okazja', 'ciekawa'].includes(o.ocena))
     .sort(porownania.ocena)
     .slice(0, 5);
 
-  if (f.ukryte || kandydaci.length === 0) { sekcja.hidden = true; return; }
+  if (kandydaci.length === 0) { sekcja.hidden = true; return; }
   sekcja.hidden = false;
   rail.replaceChildren();
 
@@ -659,8 +1103,9 @@ function rysujSpotlight() {
 function przejdzDoOferty(o) {
   let karta = $(`.card[data-id="${CSS.escape(o.id)}"]`, $('#cards'));
   if (!karta) {                       // odsłoń ją, jeśli filtry ją chowają
+    stan.widok = 'dzien';
     if (!f.oceny.includes(o.ocena)) f.oceny.push(o.ocena);
-    f.dzielnica = ''; f.pokoje = ''; f.nowe = false; f.ulubione = false; f.ukryte = false;
+    f.dzielnice = []; f.pokoje = ''; f.nowe = false;
     zapisz();
     odswiezWidok();
     karta = $(`.card[data-id="${CSS.escape(o.id)}"]`, $('#cards'));
@@ -675,20 +1120,35 @@ function przejdzDoOferty(o) {
 function ruchDozwolony() { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
 /* ---------- liczniki na przyciskach ---------- */
-function rysujLiczniki() {
-  const widoczne = widoczneOferty();
-  const doOtwarciaTeraz = widoczne.filter((o) => o.url);
-  const ulubione = ulubioneOferty().filter((o) => o.url);
-  const nap = (sel, n) => $$(sel).forEach((el) => { el.textContent = n ? `(${n})` : ''; });
-  nap('#open-count, #open-count-mobile', doOtwarciaTeraz.length);
-  nap('#deck-count, #deck-count-mobile', widoczne.length);
-  nap('#fav-count, #fav-count-mobile', ulubione.length);
+/** Co dokładnie otworzy przycisk „Otwórz…”. Domyślnie tylko jeszcze nieotwarte. */
+function planOtwarcia() {
+  const zLinkiem = ofertyWidoku().filter((o) => o.url);
+  const nieotwarte = zLinkiem.filter((o) => !czyOtwarta(o));
+  if (!zLinkiem.length) return { lista: [], etykieta: 'Otwórz wszystkie', pozostale: 0 };
+  if (!nieotwarte.length) return { lista: zLinkiem, etykieta: 'Otwórz ponownie', pozostale: 0 };
+  return {
+    lista: nieotwarte,
+    etykieta: nieotwarte.length === zLinkiem.length ? 'Otwórz wszystkie' : 'Otwórz nieotwarte',
+    pozostale: zLinkiem.length - nieotwarte.length,
+  };
+}
 
-  for (const id of ['#btn-open-all', '#btn-open-all-mobile']) $(id).disabled = doOtwarciaTeraz.length === 0;
-  for (const id of ['#btn-deck', '#btn-deck-mobile']) $(id).disabled = widoczne.length === 0;
-  $('#btn-share').disabled = ulubione.length === 0;
-  $('#btn-share-mobile').disabled = ulubione.length === 0;
-  $('#btn-open-all').setAttribute('aria-label', `Otwórz w nowych kartach wszystkie widoczne oferty: ${doOtwarciaTeraz.length}`);
+function rysujLiczniki() {
+  const pozycje = pozycjeWidoku();
+  const plan = planOtwarcia();
+  const nap = (sel, n) => $$(sel).forEach((el) => { el.textContent = n ? `(${n})` : ''; });
+  nap('#open-count, #open-count-mobile', plan.lista.length);
+  nap('#deck-count, #deck-count-mobile', pozycje.length);
+  nap('#fav-count, #fav-count-mobile', ileUlubionych());
+
+  $('#open-label').textContent = plan.etykieta;
+  for (const id of ['#btn-open-all', '#btn-open-all-mobile']) $(id).disabled = plan.lista.length === 0;
+  for (const id of ['#btn-deck', '#btn-deck-mobile']) $(id).disabled = pozycje.length === 0;
+  $('#btn-share').disabled = ileUlubionych() === 0;
+  $('#btn-share-mobile').disabled = ileUlubionych() === 0;
+  const opis = `${plan.etykieta} w nowych kartach: ${plan.lista.length}`;
+  $('#btn-open-all').setAttribute('aria-label', opis);
+  $('#btn-open-all-mobile').setAttribute('aria-label', opis);
 }
 
 function rysujLegende() {
@@ -704,7 +1164,9 @@ function rysujLegende() {
 /** Lekkie odświeżenie po zmianie filtrów / zaznaczeń. */
 function odswiezWidok() {
   rysujChipyOcen();
+  rysujDzielnice();
   synchronizujFiltry();
+  rysujPrzelacznikWidokow();
   rysujListe();
   rysujSpotlight();
   rysujLiczniki();
@@ -712,87 +1174,106 @@ function odswiezWidok() {
 }
 
 /* =========================================================================
-   ULUBIONE / UKRYTE / OBEJRZANE
+   ULUBIONE / UKRYTE / OTWARTE
    ========================================================================= */
 /** Odświeża serduszko na karcie bez przerysowywania całej listy. */
 function aktualizujSerduszko(id) {
   const karta = $(`.card[data-id="${CSS.escape(id)}"]`, $('#cards'));
   if (!karta) return false;
   const like = $('.card__like', karta);
-  const lubi = Boolean(pamiec.ulubione[id]);
+  const lubi = czyUlubiona(id);
   like.setAttribute('aria-pressed', String(lubi));
   like.setAttribute('aria-label', lubi ? 'Usuń z ulubionych' : 'Podoba się');
   like.textContent = lubi ? '♥' : '♡';
   return true;
 }
 
-function przelaczUlubione(id) {
-  const bylo = Boolean(pamiec.ulubione[id]);
-  const przelacz = () => {
-    if (pamiec.ulubione[id]) delete pamiec.ulubione[id]; else pamiec.ulubione[id] = Date.now();
+function przelaczUlubione(o) {
+  const id = typeof o === 'string' ? o : o.id;
+  const oferta = typeof o === 'string' ? null : o;
+  const bylo = czyUlubiona(id);
+  const poprzedni = pamiec.ulubione[id] || null;
+
+  const zastosuj = (wlacz) => {
+    if (wlacz) {
+      pamiec.ulubione[id] = poprzedni || {
+        ts: Date.now(),
+        cena: oferta ? oferta.cena : null,
+        kopia: oferta ? kopiaOferty(oferta) : null,
+      };
+    } else {
+      delete pamiec.ulubione[id];
+    }
     zapisz();
-    // pełne przerysowanie tylko wtedy, gdy zmiana wpływa na skład listy
-    if (f.ulubione || !aktualizujSerduszko(id)) odswiezWidok();
-    else rysujLiczniki();
+    if (stan.widok !== 'dzien' || !aktualizujSerduszko(id)) odswiezWidok();
+    else { rysujLiczniki(); rysujPrzelacznikWidokow(); }
     odswiezDeck();
   };
-  przelacz();
-  pokazToast(bylo ? 'Usunięto z ulubionych' : 'Dodano do ulubionych ❤️', przelacz);
+
+  zastosuj(!bylo);
+  pokazToast(bylo ? 'Usunięto z ulubionych' : 'Dodano do ulubionych ❤️', () => zastosuj(bylo));
 }
 
-function przelaczUkrycie(id) {
-  const bylo = Boolean(pamiec.ukryte[id]);
-  const przelacz = () => {
-    if (pamiec.ukryte[id]) delete pamiec.ukryte[id]; else pamiec.ukryte[id] = Date.now();
+function przelaczUkrycie(o, { poCichu = false } = {}) {
+  const id = typeof o === 'string' ? o : o.id;
+  const oferta = typeof o === 'string' ? null : o;
+  const poprzedni = pamiec.ukryte[id] ? { ...pamiec.ukryte[id] } : null;
+  const wracala = oferta ? wracaPoSpadku(oferta) : false;
+
+  // bez wpisu → ukryj; wróciła po spadku → ukryj ponownie (z nową ceną); w przeciwnym razie → przywróć
+  const akcja = !poprzedni ? 'ukryj' : (wracala ? 'ukryj-ponownie' : 'przywroc');
+
+  const zastosuj = (wpis) => {
+    if (wpis) pamiec.ukryte[id] = wpis; else delete pamiec.ukryte[id];
     zapisz();
-    odswiezWidok();
-    odswiezDeck();
+    if (!poCichu) { odswiezWidok(); odswiezDeck(); }
   };
-  przelacz();
-  pokazToast(bylo ? 'Przywrócono ofertę' : 'Ukryto ofertę', przelacz);
+
+  const nowy = akcja === 'przywroc' ? null : {
+    ts: Date.now(),
+    cena: oferta && oferta.cena !== null ? oferta.cena : (poprzedni ? poprzedni.cena : null),
+    kopia: oferta ? kopiaOferty(oferta) : (poprzedni ? poprzedni.kopia : null),
+  };
+  zastosuj(nowy);
+
+  const tekst = akcja === 'przywroc' ? 'Przywrócono ofertę'
+    : akcja === 'ukryj-ponownie' ? 'Ukryto ponownie — zapamiętaliśmy nową cenę'
+    : 'Ukryto ofertę';
+  if (!poCichu) pokazToast(tekst, () => zastosuj(poprzedni));
+  return { akcja, cofnij: () => zastosuj(poprzedni) };
 }
 
-function oznaczObejrzane(id, { odswiez = true } = {}) {
-  if (pamiec.obejrzane[id]) return;
-  pamiec.obejrzane[id] = Date.now();
-  zapisz();
+/** „Otwarta” zapala się wyłącznie po otwarciu ogłoszenia — nigdy po przewinięciu. */
+function oznaczOtwarta(id, { odswiez = true, natychmiast = true } = {}) {
+  if (pamiec.otwarte[id]) { if (natychmiast) zapiszTeraz(); return; }
+  pamiec.otwarte[id] = Date.now();
+  if (natychmiast) zapiszTeraz();   // przejście do ogłoszenia nie może zgubić zapisu
+  else zapisz();
   if (odswiez) {
     const karta = $(`.card[data-id="${CSS.escape(id)}"]`, $('#cards'));
     if (karta) {
-      karta.classList.add('card--seen');
-      const chip = $('.chip--seen', karta);
+      karta.classList.add('card--open');
+      const chip = $('.chip--open', karta);
       if (chip) chip.hidden = false;
     }
     rysujNaglowek();
-    const widoczneWszystkie = stan.oferty.filter((o) => !czyUkryta(o));
-    $('#state-all-seen').hidden = !(widoczneWszystkie.length && widoczneWszystkie.every(czyObejrzana));
+    rysujLiczniki();
+    const naDzien = stan.oferty.filter((o) => !czySchowana(o));
+    $('#state-all-seen').hidden = !(stan.widok === 'dzien' && naDzien.length && naDzien.every(czyOtwarta));
   }
 }
-
-/* „Obejrzane” zapala się, gdy karta pobyła chwilę na ekranie. */
-const czasomierze = new Map();
-const obserwator = new IntersectionObserver((wpisy) => {
-  for (const w of wpisy) {
-    const id = w.target.dataset.id;
-    if (w.isIntersecting && w.intersectionRatio > 0.55) {
-      if (!czasomierze.has(id)) czasomierze.set(id, setTimeout(() => { czasomierze.delete(id); oznaczObejrzane(id); }, 1400));
-    } else if (czasomierze.has(id)) {
-      clearTimeout(czasomierze.get(id));
-      czasomierze.delete(id);
-    }
-  }
-}, { threshold: [0, 0.55, 1] });
 
 /* =========================================================================
    TOAST Z COFNIĘCIEM
    ========================================================================= */
 let toastTimer = null;
-function pokazToast(tekst, cofnij) {
+function pokazToast(tekst, akcja, etykieta = 'Cofnij') {
   const toast = $('#toast');
   $('#toast-text').textContent = tekst;
   const btn = $('#toast-undo');
-  btn.hidden = !cofnij;
-  stan.cofnij = cofnij || null;
+  btn.hidden = !akcja;
+  btn.textContent = etykieta;
+  stan.cofnij = akcja || null;
   toast.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { toast.hidden = true; stan.cofnij = null; }, 5200);
@@ -810,7 +1291,7 @@ $('#toast-undo').addEventListener('click', () => {
    ========================================================================= */
 let doOtwarcia = [];
 
-function otworzListe(lista) {
+function otworzListe(lista, { reszta = null } = {}) {
   const zablokowane = [];
   let otwarte = 0;
   for (let i = 0; i < lista.length; i++) {
@@ -821,13 +1302,14 @@ function otworzListe(lista) {
     const w = window.open(o.url, '_blank');
     if (w) {
       try { w.opener = null; } catch { /* część przeglądarek nie pozwala — trudno */ }
-      oznaczObejrzane(o.id, { odswiez: false });
+      oznaczOtwarta(o.id, { odswiez: false, natychmiast: false });
       otwarte++;
     } else {
       zablokowane.push(...lista.slice(i).filter((x) => x.url));
       break;
     }
   }
+  zapiszTeraz();
   rysujListe();
   rysujNaglowek();
   rysujLiczniki();
@@ -836,8 +1318,21 @@ function otworzListe(lista) {
     doOtwarcia = zablokowane;
     pokazBlokade(otwarte, zablokowane.length);
   } else if (otwarte) {
-    pokazToast(`Otwarto ${otwarte} ${odmiana(otwarte, 'kartę', 'karty', 'kart')}`);
+    const tekst = `Otwarto ${otwarte} ${odmiana(otwarte, 'kartę', 'karty', 'kart')}`;
+    if (reszta && reszta.length) {
+      pokazToast(tekst, () => otworzListe(reszta), `Otwórz też otwarte wcześniej (${reszta.length})`);
+    } else {
+      pokazToast(tekst);
+    }
   }
+}
+
+function otworzZPlanu() {
+  const plan = planOtwarcia();
+  if (!plan.lista.length) return;
+  // to, co przycisk świadomie pomija — można dootwierać jednym kliknięciem z toasta
+  const pominiete = ofertyWidoku().filter((o) => o.url && !plan.lista.includes(o));
+  otworzListe(plan.lista, { reszta: pominiete });
 }
 
 function pokazBlokade(otwarte, ile) {
@@ -857,7 +1352,8 @@ $('#blocked-retry').addEventListener('click', () => {
 });
 $('#blocked-close').addEventListener('click', () => { $('#blocked').hidden = true; });
 $('#blocked-deck').addEventListener('click', () => {
-  const lista = doOtwarcia.length ? doOtwarcia : widoczneOferty();
+  const lista = doOtwarcia.length ? doOtwarcia.map((o) => ({ o, meta: null })) : pozycjeWidoku();
+  doOtwarcia = [];
   $('#blocked').hidden = true;
   otworzDeck(lista);
 });
@@ -877,8 +1373,10 @@ function opisOferty(o) {
 }
 
 async function wyslijUlubione() {
-  const lista = ulubioneOferty().filter((o) => o.url);
-  if (!lista.length) { pokazToast('Nie ma jeszcze ulubionych ofert.'); return; }
+  if (!ileUlubionych()) { pokazToast('Nie ma jeszcze ulubionych ofert.'); return; }
+  await zapewnijArchiwum();
+  const lista = pozycjeUlubionych().map((p) => p.o).filter((o) => o.url);
+  if (!lista.length) { pokazToast('Ulubione oferty nie mają poprawnych linków.'); return; }
   const naglowek = `Ulubione mieszkania (${lista.length})`;
   const tresc = `${naglowek}\n\n` + lista.map((o) => `${opisOferty(o)}\n${o.url}`).join('\n\n');
 
@@ -927,21 +1425,20 @@ const deck = $('#deck');
 const track = $('#deck-track');
 let deckAktywny = false;
 let ostatnieOgnisko = null;
-let deckSeenTimer = null;
 
-function otworzDeck(lista, index = 0) {
-  const dane = lista && lista.length ? lista : widoczneOferty();
+function otworzDeck(pozycje, index = 0) {
+  const dane = pozycje && pozycje.length ? pozycje : pozycjeWidoku();
   if (!dane.length) { pokazToast('Nie ma ofert do przeglądania.'); return; }
   stan.deckLista = dane;
   stan.deckIndex = Math.min(Math.max(index, 0), dane.length - 1);
   ostatnieOgnisko = document.activeElement;
 
   track.replaceChildren();
-  for (const o of dane) {
+  for (const { o, meta } of dane) {
     const slide = document.createElement('div');
     slide.className = 'deck__slide';
     slide.dataset.id = o.id;
-    slide.append(budujKarte(o, { wDecku: true }));
+    slide.append(budujKarte(o, { wDecku: true, meta }));
     track.append(slide);
   }
 
@@ -959,7 +1456,6 @@ function zamknijDeck() {
   deckAktywny = false;
   deck.hidden = true;
   document.body.style.overflow = '';
-  clearTimeout(deckSeenTimer);
   pamiec.deck = null;
   zapisz();
   odswiezWidok();
@@ -969,7 +1465,9 @@ function zamknijDeck() {
 function aktualizujDeck() {
   const n = stan.deckLista.length;
   if (!n) return;
-  const o = stan.deckLista[stan.deckIndex];
+  const poz = stan.deckLista[stan.deckIndex];
+  if (!poz) return;
+  const o = poz.o;
   $('#deck-counter').textContent = `${stan.deckIndex + 1} / ${n}`;
   $('#deck-progress').style.width = `${((stan.deckIndex + 1) / n) * 100}%`;
 
@@ -980,10 +1478,10 @@ function aktualizujDeck() {
   like.textContent = lubi ? '❤️' : '🤍';
 
   const hide = $('#deck-hide');
-  const ukryta = czyUkryta(o);
-  hide.classList.toggle('is-on', ukryta);
-  hide.setAttribute('aria-label', ukryta ? 'Przywróć ofertę' : 'Ukryj ofertę');
-  hide.textContent = ukryta ? '↩️' : '🚫';
+  const ukryta = Boolean(wpisUkrycia(o));
+  hide.classList.toggle('is-on', ukryta && !wracaPoSpadku(o));
+  hide.setAttribute('aria-label', etykietaUkrycia(o));
+  hide.textContent = ukryta && !wracaPoSpadku(o) ? '↩️' : '🚫';
 
   const open = $('#deck-open');
   if (o.url) {
@@ -999,8 +1497,6 @@ function aktualizujDeck() {
   $('#deck-prev').disabled = stan.deckIndex === 0;
   $('#deck-next').disabled = stan.deckIndex === n - 1;
 
-  clearTimeout(deckSeenTimer);
-  deckSeenTimer = setTimeout(() => oznaczObejrzane(o.id, { odswiez: false }), 900);
   zapiszDeck();
 }
 
@@ -1031,19 +1527,17 @@ track.addEventListener('scroll', () => {
 
 function odswiezDeck() {
   if (!deckAktywny) return;
-  const o = stan.deckLista[stan.deckIndex];
-  if (!o) return;
+  const poz = stan.deckLista[stan.deckIndex];
+  if (!poz) return;
   const slide = track.children[stan.deckIndex];
-  if (slide) {
-    slide.replaceChildren(budujKarte(o, { wDecku: true }));
-  }
+  if (slide) slide.replaceChildren(budujKarte(poz.o, { wDecku: true, meta: poz.meta }));
   aktualizujDeck();
 }
 
 function zapiszDeck() {
   if (!deckAktywny || !stan.dzien) return;
-  const o = stan.deckLista[stan.deckIndex];
-  pamiec.deck = { dzien: stan.dzien.data, id: o ? o.id : null, ts: Date.now() };
+  const poz = stan.deckLista[stan.deckIndex];
+  pamiec.deck = { dzien: stan.dzien.data, widok: stan.widok, id: poz ? poz.o.id : null, ts: Date.now() };
   zapisz();
 }
 
@@ -1051,22 +1545,59 @@ function zapiszDeck() {
 function przywrocDeck() {
   const z = pamiec.deck;
   if (!z || deckAktywny || !stan.dzien) return;
-  if (z.dzien !== stan.dzien.data) { pamiec.deck = null; zapisz(); return; }
+  if (z.dzien !== stan.dzien.data || (z.widok || 'dzien') !== stan.widok) { pamiec.deck = null; zapisz(); return; }
   if (Date.now() - (z.ts || 0) > 24 * 3600 * 1000) { pamiec.deck = null; zapisz(); return; }
-  const lista = widoczneOferty();
-  const i = lista.findIndex((o) => o.id === z.id);
+  const pozycje = pozycjeWidoku();
+  const i = pozycje.findIndex((p) => p.o.id === z.id);
   if (i < 0) { pamiec.deck = null; zapisz(); return; }
-  otworzDeck(lista, i);
+  otworzDeck(pozycje, i);
+}
+
+/** Ukrycie w trybie „po kolei” przesuwa od razu na następną ofertę — z cofnięciem. */
+function ukryjWDecku() {
+  const poz = stan.deckLista[stan.deckIndex];
+  if (!poz) return;
+  const skad = stan.deckIndex;
+  const wynik = przelaczUkrycie(poz.o, { poCichu: true });
+
+  const cofnij = () => {
+    wynik.cofnij();
+    stan.deckIndex = Math.min(skad, stan.deckLista.length - 1);
+    idzDo(stan.deckIndex);
+    odswiezDeck();
+    odswiezWidok();
+  };
+
+  if (wynik.akcja === 'przywroc') {
+    odswiezDeck();
+    odswiezWidok();
+    pokazToast('Przywrócono ofertę', cofnij);
+    return;
+  }
+
+  const ostatnia = skad >= stan.deckLista.length - 1;
+  if (!ostatnia) {
+    idzDo(skad + 1);
+    const slide = track.children[skad];
+    if (slide) slide.replaceChildren(budujKarte(poz.o, { wDecku: true, meta: poz.meta }));
+  } else {
+    odswiezDeck();
+  }
+  odswiezWidok();
+  pokazToast(ostatnia ? 'Ukryto ofertę — to była ostatnia' : 'Ukryto ofertę — przechodzę dalej', cofnij);
 }
 
 $('#deck-close').addEventListener('click', zamknijDeck);
 $('#deck-prev').addEventListener('click', () => idzDo(stan.deckIndex - 1));
 $('#deck-next').addEventListener('click', () => idzDo(stan.deckIndex + 1));
-$('#deck-like').addEventListener('click', () => { const o = stan.deckLista[stan.deckIndex]; if (o) przelaczUlubione(o.id); });
-$('#deck-hide').addEventListener('click', () => { const o = stan.deckLista[stan.deckIndex]; if (o) przelaczUkrycie(o.id); });
+$('#deck-like').addEventListener('click', () => {
+  const poz = stan.deckLista[stan.deckIndex];
+  if (poz) przelaczUlubione(poz.o);
+});
+$('#deck-hide').addEventListener('click', ukryjWDecku);
 $('#deck-open').addEventListener('click', () => {
-  const o = stan.deckLista[stan.deckIndex];
-  if (o) { oznaczObejrzane(o.id, { odswiez: false }); zapiszDeck(); }
+  const poz = stan.deckLista[stan.deckIndex];
+  if (poz) { oznaczOtwarta(poz.o.id, { odswiez: false }); zapiszDeck(); zapiszTeraz(); }
 });
 
 document.addEventListener('keydown', (e) => {
@@ -1087,38 +1618,39 @@ $('#btn-theme').addEventListener('click', () => {
   ustawMotyw(kolejny);
 });
 
+for (const [k, w] of Object.entries(WIDOKI)) {
+  $(w.przycisk).addEventListener('click', () => pokazWidok(k));
+}
+
 $('#f-dzien').addEventListener('change', (e) => {
   pamiec.deck = null; zapisz();
+  stan.widok = 'dzien';
   window.scrollTo({ top: 0, behavior: ruchDozwolony() ? 'smooth' : 'auto' });
   wczytajDzien(e.target.value);
 });
 
-$('#f-dzielnica').addEventListener('change', (e) => { f.dzielnica = e.target.value; zapisz(); odswiezWidok(); });
 $('#f-pokoje').addEventListener('change', (e) => { f.pokoje = e.target.value; zapisz(); odswiezWidok(); });
 $('#f-sort').addEventListener('change', (e) => { f.sort = e.target.value; zapisz(); odswiezWidok(); });
-
-for (const [id, klucz] of [['#f-nowe', 'nowe'], ['#f-ulubione', 'ulubione'], ['#f-ukryte', 'ukryte']]) {
-  $(id).addEventListener('click', () => { f[klucz] = !f[klucz]; zapisz(); odswiezWidok(); });
-}
+$('#f-nowe').addEventListener('click', () => { f.nowe = !f.nowe; zapisz(); odswiezWidok(); });
 
 function wyczyscFiltry() {
   Object.assign(f, FILTRY_DOMYSLNE());
   zapisz();
-  rysujDzielnice();
+  stan.widok = 'dzien';
   rysujPokoje();
   odswiezWidok();
 }
 $('#f-reset').addEventListener('click', wyczyscFiltry);
 $('#state-empty-reset').addEventListener('click', wyczyscFiltry);
 $('#state-error-retry').addEventListener('click', () => wczytajWszystko());
-$('#hidden-note-btn').addEventListener('click', () => { f.ukryte = !f.ukryte; zapisz(); odswiezWidok(); });
+$('#hidden-note-btn').addEventListener('click', () => pokazWidok('ukryte'));
 
-$('#btn-open-all').addEventListener('click', () => otworzListe(widoczneOferty()));
-$('#btn-open-all-mobile').addEventListener('click', () => otworzListe(widoczneOferty()));
+$('#btn-open-all').addEventListener('click', otworzZPlanu);
+$('#btn-open-all-mobile').addEventListener('click', otworzZPlanu);
 $('#btn-share').addEventListener('click', wyslijUlubione);
 $('#btn-share-mobile').addEventListener('click', wyslijUlubione);
-$('#btn-deck').addEventListener('click', () => otworzDeck(widoczneOferty()));
-$('#btn-deck-mobile').addEventListener('click', () => otworzDeck(widoczneOferty()));
+$('#btn-deck').addEventListener('click', () => otworzDeck(pozycjeWidoku()));
+$('#btn-deck-mobile').addEventListener('click', () => otworzDeck(pozycjeWidoku()));
 
 /* zamykanie panelu filtrów kliknięciem obok */
 document.addEventListener('click', (e) => {

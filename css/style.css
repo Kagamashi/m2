@@ -410,6 +410,27 @@ html[data-theme="dark"] .field--day .select { background-color: rgba(10, 22, 29,
 .chip--ocena[aria-pressed="true"] { background: var(--tint, var(--sea)); border-color: var(--tint, var(--sea)); color: #fff; }
 .chip--ocena { border-color: var(--line); }
 
+/* ---------- przełącznik widoków: dzień / ulubione / ukryte ---------- */
+.views {
+  display: flex; gap: .3rem; flex: 0 0 auto;
+  padding: 3px; border-radius: var(--radius-pill);
+  background: var(--bg-sunk); border: 1px solid var(--line-2);
+}
+.chip--view { border-color: transparent; background: transparent; box-shadow: none; }
+.chip--view[aria-pressed="true"] { background: var(--bg-raised); border-color: var(--line); color: var(--ink); box-shadow: var(--shadow-1); }
+html[data-theme="dark"] .chip--view[aria-pressed="true"] { color: var(--ink); }
+@media (prefers-color-scheme: dark) { html[data-theme="auto"] .chip--view[aria-pressed="true"] { color: var(--ink); } }
+@media (max-width: 760px) { .views { flex: 1 1 100%; } .chip--view { flex: 1; justify-content: center; } }
+
+/* ---------- dzielnice jako chipy (wybór wielokrotny) ---------- */
+.chips--box {
+  flex: 1 1 auto; flex-wrap: wrap; overflow-y: auto; overflow-x: hidden;
+  max-height: 168px; gap: .35rem;
+  -webkit-mask-image: none; mask-image: none;
+}
+.chip--dz { min-height: 34px; font-size: .82rem; padding: .22rem .65rem; }
+.field--dzielnice { grid-column: 1 / -1; }
+
 .filters { position: relative; flex: 0 0 auto; }
 .filters__summary {
   display: inline-flex; align-items: center; gap: .4rem;
@@ -516,8 +537,8 @@ html[data-theme="dark"] .field--day .select { background-color: rgba(10, 22, 29,
   border-radius: 0 3px 3px 0; background: var(--tint, transparent);
   opacity: .9;
 }
-.card--seen { opacity: .62; }
-.card--seen:hover { opacity: 1; }
+.card--open { opacity: .62; }
+.card--open:hover { opacity: 1; }
 .card--flash { animation: flash 1.4s ease-out; }
 @keyframes flash {
   0% { box-shadow: 0 0 0 0 var(--sun-soft), var(--shadow-2); }
@@ -532,11 +553,12 @@ html[data-theme="dark"] .field--day .select { background-color: rgba(10, 22, 29,
   background: var(--tint-soft, var(--bg-sunk)); color: var(--tint, var(--ink-2));
   font-size: .78rem; font-weight: 700; letter-spacing: .01em;
 }
-.chip--new, .chip--seen {
+.chip--new, .chip--open, .chip--since, .chip--back {
   padding: .18rem .55rem; min-height: 0; font-size: .74rem; font-weight: 600;
   cursor: default; background: var(--bg-sunk); color: var(--ink-3); border-color: transparent;
 }
 .chip--new { background: var(--sun-soft); color: var(--sun); }
+.chip--back { background: var(--plum-soft); color: var(--plum); }
 .card__like { margin-left: auto; font-size: 1.2rem; color: var(--ink-3); }
 .card__like[aria-pressed="true"] { color: var(--coral); border-color: var(--coral); background: var(--coral-soft); }
 .card__like[aria-pressed="true"] { animation: beat .4s ease; }
@@ -581,8 +603,10 @@ html[data-theme="dark"] .field--day .select { background-color: rgba(10, 22, 29,
 .median__bar--below { right: 50%; background: var(--moss); background: linear-gradient(270deg, var(--moss), color-mix(in srgb, var(--moss) 65%, transparent)); }
 .median__bar--above { left: 50%; background: var(--coral); background: linear-gradient(90deg, color-mix(in srgb, var(--coral) 65%, transparent), var(--coral)); }
 .median__tick { position: absolute; left: calc(50% - 1px); top: -2px; bottom: -2px; width: 2px; background: var(--ink-3); opacity: .55; }
+.median__bar--weak { opacity: .4; }
 .median__label { font-size: .79rem; color: var(--ink-3); }
 .median__label b { font-weight: 700; }
+.median__guess { font-style: italic; opacity: .85; }
 .median__label--below b { color: var(--moss); }
 .median__label--above b { color: var(--coral); }
 
@@ -594,6 +618,23 @@ html[data-theme="dark"] .field--day .select { background-color: rgba(10, 22, 29,
 .card__notes li {
   padding: .14rem .5rem; border-radius: 6px;
   border: 1px dashed var(--line); color: var(--ink-3); font-size: .76rem;
+}
+
+/* ---------- belka w widokach „Ulubione” i „Ukryte” ---------- */
+.card__meta {
+  display: flex; flex-direction: column; gap: .15rem;
+  padding: .5rem .65rem; border-radius: var(--radius-sm);
+  background: var(--bg-sunk);
+  font-size: .8rem; color: var(--ink-2);
+}
+.card__meta-seen--out { color: var(--coral); font-weight: 600; }
+.card__meta-price--down { color: var(--moss); font-weight: 600; }
+.card__meta-price--up { color: var(--coral); font-weight: 600; }
+
+.view-note {
+  margin: 0 0 .9rem; padding: .55rem .8rem;
+  border-left: 3px solid var(--sea); border-radius: 0 8px 8px 0;
+  background: var(--sea-soft); color: var(--ink-2); font-size: .86rem;
 }
 
 .card__actions { display: flex; gap: .5rem; margin-top: auto; padding-top: .35rem; }
@@ -792,8 +833,9 @@ html[data-theme="dark"] .bottombar__main { color: #04161c; }
   .toolbar__inner { gap: .5rem; }
   .filters__body { grid-template-columns: 1fr; }
 }
-/* przy średniej szerokości przycisk filtrów stoi po prawej — panel otwieramy w lewo */
-@media (min-width: 761px) and (max-width: 980px) {
+/* od szerokości tabletu przycisk filtrów stoi daleko po prawej — panel otwieramy w lewo,
+   inaczej wychodziłby poza krawędź okna */
+@media (min-width: 761px) {
   .filters__body { left: auto; right: 0; }
 }
 

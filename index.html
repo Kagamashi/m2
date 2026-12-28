@@ -18,7 +18,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=1">
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 <a class="skip-link" href="#oferty">Przejdź do listy ofert</a>
@@ -143,6 +143,18 @@
 <!-- ───────────────────────── pasek narzędzi ───────────────────────── -->
 <div class="toolbar" id="toolbar">
   <div class="toolbar__inner">
+    <div class="views" id="views" role="group" aria-label="Widok">
+      <button type="button" class="chip chip--view" id="v-dzien" aria-pressed="true">
+        <span aria-hidden="true">📅</span> Dzień
+      </button>
+      <button type="button" class="chip chip--view" id="v-ulubione" aria-pressed="false">
+        <span aria-hidden="true">❤️</span> Ulubione <span class="chip__n" id="v-ulubione-n">0</span>
+      </button>
+      <button type="button" class="chip chip--view" id="v-ukryte" aria-pressed="false">
+        <span aria-hidden="true">🗂️</span> Ukryte <span class="chip__n" id="v-ukryte-n">0</span>
+      </button>
+    </div>
+
     <div class="chips chips--ocena" id="f-ocena" role="group" aria-label="Filtruj po ocenie"></div>
 
     <details class="filters" id="filters">
@@ -152,10 +164,10 @@
         <span class="filters__chevron" aria-hidden="true">⌄</span>
       </summary>
       <div class="filters__body">
-        <label class="field">
-          <span class="field__label">Dzielnica</span>
-          <select id="f-dzielnica" class="select"><option value="">Wszystkie</option></select>
-        </label>
+        <div class="field field--dzielnice">
+          <span class="field__label" id="f-dzielnice-label">Dzielnice — można wybrać kilka</span>
+          <div class="chips chips--box" id="f-dzielnice" role="group" aria-labelledby="f-dzielnice-label"></div>
+        </div>
         <label class="field">
           <span class="field__label">Pokoje</span>
           <select id="f-pokoje" class="select"><option value="">Dowolnie</option></select>
@@ -176,8 +188,6 @@
           <span class="field__label">Pokaż tylko</span>
           <div class="switches">
             <button type="button" class="chip chip--toggle" id="f-nowe" aria-pressed="false">✨ Nowe</button>
-            <button type="button" class="chip chip--toggle" id="f-ulubione" aria-pressed="false">❤️ Ulubione</button>
-            <button type="button" class="chip chip--toggle" id="f-ukryte" aria-pressed="false">🗂️ Ukryte</button>
           </div>
         </div>
         <button type="button" class="btn btn--ghost btn--reset" id="f-reset">Wyczyść filtry</button>
@@ -186,7 +196,7 @@
 
     <div class="toolbar__actions">
       <button type="button" class="btn btn--primary" id="btn-open-all">
-        <span aria-hidden="true">↗</span> Otwórz wszystkie <span class="btn__count" id="open-count"></span>
+        <span aria-hidden="true">↗</span> <span id="open-label">Otwórz wszystkie</span> <span class="btn__count" id="open-count"></span>
       </button>
       <button type="button" class="btn btn--secondary btn--deck" id="btn-deck">
         <span aria-hidden="true">🃏</span> Po kolei <span class="btn__count" id="deck-count"></span>
@@ -210,11 +220,12 @@
       <h2 class="section-title" id="oferty-h">Oferty</h2>
       <p class="section-meta" id="lista-meta" role="status" aria-live="polite"></p>
     </div>
+    <p class="view-note" id="view-note" hidden><span id="view-note-text"></span></p>
     <div class="state" id="state-all-seen" hidden>
       <span class="state__icon" aria-hidden="true">✓</span>
       <div>
-        <p class="state__title">Wszystko obejrzane</p>
-        <p class="state__text">Przejrzeliście już każdą ofertę z tego dnia. Zajrzyjcie do archiwum albo wróćcie jutro.</p>
+        <p class="state__title">Wszystkie otwarte</p>
+        <p class="state__text">Otworzyliście już każdą ofertę z tego dnia. Zajrzyjcie do archiwum albo wróćcie jutro.</p>
       </div>
     </div>
     <div class="cards" id="cards"></div>
@@ -244,7 +255,7 @@
 
     <p class="hidden-note" id="hidden-note" hidden>
       <span id="hidden-note-text"></span>
-      <button type="button" class="link-btn" id="hidden-note-btn">Pokaż ukryte</button>
+      <button type="button" class="link-btn" id="hidden-note-btn">Pokaż wszystkie ukryte</button>
     </p>
   </section>
 </main>
@@ -321,7 +332,9 @@
     <div class="card__top">
       <span class="badge"></span>
       <span class="chip chip--new" hidden>✨ Nowa</span>
-      <span class="chip chip--seen" hidden>Obejrzane</span>
+      <span class="chip chip--since" hidden></span>
+      <span class="chip chip--back" hidden>🔻 Cena spadła</span>
+      <span class="chip chip--open" hidden>Otwarta</span>
       <button type="button" class="icon-btn icon-btn--like card__like" aria-pressed="false" aria-label="Podoba się">♥</button>
     </div>
     <p class="card__place"></p>
@@ -342,6 +355,10 @@
     </div>
     <p class="card__desc"></p>
     <ul class="card__notes"></ul>
+    <div class="card__meta" hidden>
+      <p class="card__meta-seen"></p>
+      <p class="card__meta-price"></p>
+    </div>
     <div class="card__actions">
       <a class="btn btn--primary btn--open" target="_blank" rel="noopener noreferrer">Otwórz ofertę</a>
       <button type="button" class="btn btn--ghost card__hide">Ukryj</button>
@@ -349,6 +366,6 @@
   </article>
 </template>
 
-<script type="module" src="js/app.js?v=1"></script>
+<script type="module" src="js/app.js?v=2"></script>
 </body>
 </html>

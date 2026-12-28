@@ -64,7 +64,7 @@ function sprawdzUrl(gdzie, url) {
   if (url.length > 500) console.log(`      ${gdzie}: długi adres (${url.length} znaków) — OK, nie skracamy`);
 }
 
-function sprawdzOferte(gdzie, o, idSet) {
+function sprawdzOferte(gdzie, o, idSet, dzien, wszystkieId = new Set()) {
   if (typeof o !== 'object' || o === null || Array.isArray(o)) { err(gdzie, 'oferta nie jest obiektem'); return; }
 
   if (typeof o.id !== 'string' || o.id.trim() === '') err(gdzie, 'id: wymagany, niepusty tekst');
@@ -93,6 +93,31 @@ function sprawdzOferte(gdzie, o, idSet) {
     else o.uwagi.forEach((u, i) => tekst(`${gdzie}.uwagi[${i}]`, 'uwaga', u, { maxLen: 80 }));
   }
 
+  // poprzednie_id — lista starych identyfikatorów tego samego mieszkania (pole opcjonalne)
+  if (o.poprzednie_id !== null && o.poprzednie_id !== undefined) {
+    if (!Array.isArray(o.poprzednie_id)) {
+      err(gdzie, 'poprzednie_id: oczekiwano listy tekstów lub null');
+    } else {
+      const widziane = new Set();
+      o.poprzednie_id.forEach((p, i) => {
+        if (typeof p !== 'string' || p.trim() === '') { err(gdzie, `poprzednie_id[${i}]: oczekiwano niepustego tekstu`); return; }
+        if (p === o.id) err(gdzie, `poprzednie_id[${i}]: to ten sam id co bieżący ("${p}")`);
+        if (widziane.has(p)) warn(gdzie, `poprzednie_id[${i}]: powtórzony id "${p}"`);
+        widziane.add(p);
+        if (wszystkieId.has(p)) warn(gdzie, `poprzednie_id[${i}]: "${p}" występuje też jako osobna oferta tego dnia`);
+      });
+    }
+  }
+
+  // pierwszy_raz — kiedy oferta pojawiła się po raz pierwszy (pole opcjonalne)
+  if (o.pierwszy_raz !== null && o.pierwszy_raz !== undefined) {
+    if (!poprawnaData(o.pierwszy_raz)) {
+      err(gdzie, `pierwszy_raz: oczekiwano daty RRRR-MM-DD lub null, jest ${JSON.stringify(o.pierwszy_raz)}`);
+    } else if (dzien && o.pierwszy_raz > dzien) {
+      err(gdzie, `pierwszy_raz (${o.pierwszy_raz}) jest późniejsze niż dzień zestawienia (${dzien})`);
+    }
+  }
+
   if (o.ocena === 'spadek' && (o.cena_poprzednia === null || o.cena_poprzednia === undefined)) {
     warn(gdzie, 'ocena "spadek" bez cena_poprzednia — na karcie nie będzie widać, z jakiej ceny spadła');
   }
@@ -107,7 +132,7 @@ function sprawdzOferte(gdzie, o, idSet) {
   }
 
   const znane = new Set(['id', 'ocena', 'nowa', 'miasto', 'dzielnica', 'metraz', 'pokoje', 'cena',
-    'cena_poprzednia', 'cena_m2', 'odchylenie', 'opis', 'uwagi', 'url']);
+    'cena_poprzednia', 'cena_m2', 'odchylenie', 'opis', 'uwagi', 'url', 'poprzednie_id', 'pierwszy_raz']);
   for (const k of Object.keys(o)) if (!znane.has(k)) warn(gdzie, `nieznane pole "${k}" — zostanie zignorowane przez stronę`);
 }
 
@@ -123,7 +148,8 @@ function sprawdzDzien(dzien) {
 
   if (!Array.isArray(j.oferty)) { err(gdzie0, '"oferty" musi być listą'); return 0; }
   const idSet = new Set();
-  j.oferty.forEach((o, i) => sprawdzOferte(`${gdzie0} › oferty[${i}]${o && o.id ? ` (${o.id})` : ''}`, o, idSet));
+  const wszystkieId = new Set(j.oferty.filter((o) => o && typeof o.id === 'string').map((o) => o.id));
+  j.oferty.forEach((o, i) => sprawdzOferte(`${gdzie0} › oferty[${i}]${o && o.id ? ` (${o.id})` : ''}`, o, idSet, dzien, wszystkieId));
 
   const licz = {};
   for (const o of j.oferty) if (o && typeof o.ocena === 'string') licz[o.ocena] = (licz[o.ocena] || 0) + 1;
