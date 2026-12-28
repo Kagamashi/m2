@@ -1,0 +1,716 @@
+{
+  "data": "2026-12-27",
+  "podsumowanie": "DANE PRZYKŁADOWE — duży dzień: 40 ogłoszeń, sporo drogich apartamentów nad morzem, ale trafiły się cztery okazje.",
+  "oferty": [
+    {
+      "id": "ogl66535290",
+      "ocena": "spadek",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Osowa",
+      "metraz": 39.4,
+      "pokoje": 1,
+      "cena": 378000,
+      "cena_poprzednia": 398000,
+      "cena_m2": 9584,
+      "odchylenie": -21.4,
+      "opis": "Przestronny salon z wyjściem na taras, reszta pokoi od strony ogrodu.",
+      "uwagi": [
+        "miejsce postojowe za 45 000 zł"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-osowa-ul-junony-39-m-1-pokoje-ogl66535290.html"
+    },
+    {
+      "id": "ogl66435409",
+      "ocena": "spadek",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Osowa",
+      "metraz": null,
+      "pokoje": 3,
+      "cena": 853000,
+      "cena_poprzednia": 937000,
+      "cena_m2": null,
+      "odchylenie": -20,
+      "opis": "Układ do lekkiej zmiany: kuchnia otwiera się na salon bez burzenia ścian.",
+      "uwagi": null,
+      "url": "https://www.otodom.pl/pl/oferta/gdansk-osowa-junony-87m2-3-pokoje-rynek-wtorny-z-balkonem-i-miejscem-postojowym-w-kameralnej-inwestycji-blisko-morza-i-komunikacji-miejskiej-ID4ia906?utm_source=trojmiasto-agregator&utm_medium=referral&utm_campaign=oferty-dnia-gda%C5%84sk-rynek-wtorny-87m2&utm_content=karta-oferty-ogl66435409-lista-wynikow-pozycja-12&utm_term=mieszkanie-osowa-3-pokoje-do-1740-zl&srsltid=vsxABf47p0plrOjbgeee8ojoe87f9rhe6xbB17mfjlamAixobluu8em8&sessionId=08175bf69be80bd566e-fa01-cfce5f5c56-&searchId=948e350ea27e548d783f310-4495aa61a-79&position=25"
+    },
+    {
+      "id": "ogl66174516",
+      "ocena": "spadek",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Śródmieście",
+      "metraz": null,
+      "pokoje": 2,
+      "cena": 841000,
+      "cena_poprzednia": 883000,
+      "cena_m2": null,
+      "odchylenie": -16.6,
+      "opis": "Przestronny salon z wyjściem na taras, reszta pokoi od strony ogrodu.",
+      "uwagi": [
+        "piwnica"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-srodmiescie-ul-lakowa-58-m-2-pokoje-ogl66174516.html"
+    },
+    {
+      "id": "ogl66188062",
+      "ocena": "okazja",
+      "nowa": true,
+      "miasto": "Gdańsk",
+      "dzielnica": "Jelitkowo",
+      "metraz": 56.8,
+      "pokoje": 2,
+      "cena": 854000,
+      "cena_poprzednia": null,
+      "cena_m2": 15041,
+      "odchylenie": -21.7,
+      "opis": "Budynek z 2019 roku, ciepły i tani w utrzymaniu.",
+      "uwagi": null,
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-jelitkowo-ul-baltycka-57-m-2-pokoje-ogl66188062.html"
+    },
+    {
+      "id": "ogl66123519",
+      "ocena": "okazja",
+      "nowa": true,
+      "miasto": "Gdynia",
+      "dzielnica": "Orłowo",
+      "metraz": 42.4,
+      "pokoje": 1,
+      "cena": 694000,
+      "cena_poprzednia": null,
+      "cena_m2": 16365,
+      "odchylenie": -13.4,
+      "opis": null,
+      "uwagi": [
+        "kamienica bez remontu",
+        "czynsz 1240 zł"
+      ],
+      "url": "https://www.otodom.pl/pl/oferta/gdynia-orlowo-orlowska-42m2-1-pokoje-rynek-wtorny-z-balkonem-i-miejscem-postojowym-w-kameralnej-inwestycji-blisko-morza-i-komunikacji-miejskiej-ID4ag8rc?utm_source=trojmiasto-agregator&utm_medium=referral&utm_campaign=oferty-dnia-gdynia-rynek-wtorny-42m2&utm_content=karta-oferty-ogl66123519-lista-wynikow-pozycja-5&utm_term=mieszkanie-orlowo-1-pokoje-do-840-zl&srsltid=v30obfax2uktnfOjAoBzwdht3jrnk0dgpiO7j6lhudjo1e2fmp7a61jh&sessionId=d5591a64621e1fcc4c653eb0c-071-6cb8ff&searchId=45bbb31a1ffc-85b3d8-ccd-54955884f00-&position=11"
+    },
+    {
+      "id": "ogl66651403",
+      "ocena": "okazja",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Przymorze Małe",
+      "metraz": 42.6,
+      "pokoje": 1,
+      "cena": 525000,
+      "cena_poprzednia": null,
+      "cena_m2": 12322,
+      "odchylenie": -12.6,
+      "opis": null,
+      "uwagi": [
+        "kamienica bez remontu",
+        "okna na północ"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-przymorze-male-ul-slaska-43-m-1-pokoje-ogl66651403.html"
+    },
+    {
+      "id": "ogl66294873",
+      "ocena": "okazja",
+      "nowa": false,
+      "miasto": "Sopot",
+      "dzielnica": "Dolny Sopot",
+      "metraz": 104.5,
+      "pokoje": 4,
+      "cena": 2199000,
+      "cena_poprzednia": null,
+      "cena_m2": 21044,
+      "odchylenie": -10.1,
+      "opis": "Do morza kwadrans spacerem przez park, przystanek tuż za rogiem.",
+      "uwagi": [
+        "blisko torów"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/sopot-dolny-sopot-ul-grunwaldzka-105-m-4-pokoje-ogl66294873.html"
+    },
+    {
+      "id": "ogl66207806",
+      "ocena": "ciekawa",
+      "nowa": true,
+      "miasto": "Gdańsk",
+      "dzielnica": "Jelitkowo",
+      "metraz": 99.9,
+      "pokoje": 4,
+      "cena": 1832000,
+      "cena_poprzednia": null,
+      "cena_m2": 18343,
+      "odchylenie": -4.5,
+      "opis": "Cicha, zielona okolica, okna na podwórze pełne starych drzew.",
+      "uwagi": [
+        "czynsz 1240 zł"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-jelitkowo-ul-baltycka-100-m-4-pokoje-ogl66207806.html"
+    },
+    {
+      "id": "ogl66185869",
+      "ocena": "ciekawa",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Przymorze Wielkie",
+      "metraz": 83.3,
+      "pokoje": null,
+      "cena": 1118000,
+      "cena_poprzednia": null,
+      "cena_m2": 13422,
+      "odchylenie": -3.4,
+      "opis": "Cicha, zielona okolica, okna na podwórze pełne starych drzew.",
+      "uwagi": null,
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-przymorze-wielkie-ul-obroncow-wybrzeza-83-m-3-pokoje-ogl66185869.html"
+    },
+    {
+      "id": "ogl66805052",
+      "ocena": "ciekawa",
+      "nowa": false,
+      "miasto": "Sopot",
+      "dzielnica": "Dolny Sopot",
+      "metraz": 45.2,
+      "pokoje": 1,
+      "cena": 1031000,
+      "cena_poprzednia": null,
+      "cena_m2": 22803,
+      "odchylenie": -2.6,
+      "opis": "Do morza kwadrans spacerem przez park, przystanek tuż za rogiem.",
+      "uwagi": [
+        "okna na północ"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/sopot-dolny-sopot-ul-grunwaldzka-45-m-1-pokoje-ogl66805052.html"
+    },
+    {
+      "id": "ogl66276978",
+      "ocena": "ciekawa",
+      "nowa": true,
+      "miasto": "Gdańsk",
+      "dzielnica": "Nowy Port",
+      "metraz": 61.5,
+      "pokoje": 2,
+      "cena": 654000,
+      "cena_poprzednia": null,
+      "cena_m2": 10632,
+      "odchylenie": -2.5,
+      "opis": "Do morza kwadrans spacerem przez park, przystanek tuż za rogiem.",
+      "uwagi": [
+        "współwłasność gruntu"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-nowy-port-ul-wyzwolenia-62-m-2-pokoje-ogl66276978.html"
+    },
+    {
+      "id": "ogl66883353",
+      "ocena": "ciekawa",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Siedlce",
+      "metraz": 57.7,
+      "pokoje": 2,
+      "cena": 710000,
+      "cena_poprzednia": null,
+      "cena_m2": 12313,
+      "odchylenie": -0.7,
+      "opis": "Mieszkanie trzymane w dobrym stanie, wszystko działa, można wejść i mieszkać.",
+      "uwagi": [
+        "przy ruchliwej ulicy"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-siedlce-ul-kartuska-58-m-2-pokoje-ogl66883353.html"
+    },
+    {
+      "id": "ogl66406410",
+      "ocena": "ciekawa",
+      "nowa": false,
+      "miasto": "Gdynia",
+      "dzielnica": "Dąbrowa",
+      "metraz": 64.9,
+      "pokoje": 2,
+      "cena": 768000,
+      "cena_poprzednia": null,
+      "cena_m2": 11836,
+      "odchylenie": -0.5,
+      "opis": "Układ do lekkiej zmiany: kuchnia otwiera się na salon bez burzenia ścian.",
+      "uwagi": [
+        "kamienica bez remontu"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-dabrowa-ul-mietowa-65-m-2-pokoje-ogl66406410.html"
+    },
+    {
+      "id": "ogl66413436",
+      "ocena": "ciekawa",
+      "nowa": false,
+      "miasto": "Sopot",
+      "dzielnica": "Dolny Sopot",
+      "metraz": 92.1,
+      "pokoje": 4,
+      "cena": 2149000,
+      "cena_poprzednia": null,
+      "cena_m2": 23335,
+      "odchylenie": -0.3,
+      "opis": "Kamienica po renowacji, wysokie sufity i oryginalne drzwi.",
+      "uwagi": null,
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/sopot-dolny-sopot-ul-chopina-92-m-4-pokoje-ogl66413436.html"
+    },
+    {
+      "id": "ogl66665167",
+      "ocena": "ciekawa",
+      "nowa": false,
+      "miasto": "Gdynia",
+      "dzielnica": "Karwiny",
+      "metraz": 67.8,
+      "pokoje": 3,
+      "cena": 866000,
+      "cena_poprzednia": null,
+      "cena_m2": 12778,
+      "odchylenie": null,
+      "opis": "Blisko targu i piekarni, cała codzienność w zasięgu nóg.",
+      "uwagi": [
+        "czynsz 980 zł"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-karwiny-ul-buraczana-68-m-3-pokoje-ogl66665167.html"
+    },
+    {
+      "id": "ogl66498760",
+      "ocena": "srednia",
+      "nowa": true,
+      "miasto": "Gdańsk",
+      "dzielnica": "Przymorze Wielkie",
+      "metraz": 40.5,
+      "pokoje": 1,
+      "cena": 554000,
+      "cena_poprzednia": null,
+      "cena_m2": 13667,
+      "odchylenie": -1.7,
+      "opis": "Okna wymienione, reszta do przemyślenia.",
+      "uwagi": [
+        "winda"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-przymorze-wielkie-ul-rzeczypospolitej-41-m-1-pokoje-ogl66498760.html"
+    },
+    {
+      "id": "ogl66084694",
+      "ocena": "srednia",
+      "nowa": null,
+      "miasto": "Gdańsk",
+      "dzielnica": "Chełm",
+      "metraz": 106.5,
+      "pokoje": 4,
+      "cena": 1238000,
+      "cena_poprzednia": null,
+      "cena_m2": 11620,
+      "odchylenie": -1.5,
+      "opis": "Blok z lat 70., winda sprawna, osiedle spokojne.",
+      "uwagi": null,
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-chelm-ul-witosa-107-m-4-pokoje-ogl66084694.html"
+    },
+    {
+      "id": "ogl66492392",
+      "ocena": "srednia",
+      "nowa": false,
+      "miasto": "Gdynia",
+      "dzielnica": "Dąbrowa",
+      "metraz": null,
+      "pokoje": 4,
+      "cena": 1151000,
+      "cena_poprzednia": null,
+      "cena_m2": null,
+      "odchylenie": -1.3,
+      "opis": "Okna wymienione, reszta do przemyślenia.",
+      "uwagi": [
+        "czynsz 980 zł",
+        "blisko torów"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-dabrowa-ul-paprykowa-98-m-4-pokoje-ogl66492392.html"
+    },
+    {
+      "id": "ogl66568903",
+      "ocena": "srednia",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Zaspa",
+      "metraz": 95.7,
+      "pokoje": 4,
+      "cena": 1248000,
+      "cena_poprzednia": null,
+      "cena_m2": 13041,
+      "odchylenie": -1.2,
+      "opis": "Do zamieszkania od ręki, choć w stylu poprzednich właścicieli.",
+      "uwagi": [
+        "garaż w cenie",
+        "bez windy"
+      ],
+      "url": "https://www.otodom.pl/pl/oferta/gdansk-zaspa-startowa-96m2-4-pokoje-rynek-wtorny-z-balkonem-i-miejscem-postojowym-w-kameralnej-inwestycji-blisko-morza-i-komunikacji-miejskiej-ID4wfbni?utm_source=trojmiasto-agregator&utm_medium=referral&utm_campaign=oferty-dnia-gda%C5%84sk-rynek-wtorny-96m2&utm_content=karta-oferty-ogl66568903-lista-wynikow-pozycja-2&utm_term=mieszkanie-zaspa-4-pokoje-do-1920-zl&srsltid=6bcbepsuwmah413rem2gAiO7d13fOsoBzfe76qAibgOlxxnAzumy8fef&sessionId=2d10a164-1de7326b2b42095a3bfcaac9ed3&searchId=040759d8bf8e3514c88-91fced--4-e9451b&position=10"
+    },
+    {
+      "id": "ogl66097223",
+      "ocena": "srednia",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Piecki-Migowo",
+      "metraz": 38.4,
+      "pokoje": 1,
+      "cena": 491000,
+      "cena_poprzednia": null,
+      "cena_m2": 12789,
+      "odchylenie": -0.9,
+      "opis": "Do zamieszkania od ręki, choć w stylu poprzednich właścicieli.",
+      "uwagi": [
+        "do remontu",
+        "taras 18 m²"
+      ],
+      "url": "https://www.otodom.pl/pl/oferta/gdansk-piecki-migowo-rakoczego-38m2-1-pokoje-rynek-wtorny-z-balkonem-i-miejscem-postojowym-w-kameralnej-inwestycji-blisko-morza-i-komunikacji-miejskiej-ID4sujmk?utm_source=trojmiasto-agregator&utm_medium=referral&utm_campaign=oferty-dnia-gda%C5%84sk-rynek-wtorny-38m2&utm_content=karta-oferty-ogl66097223-lista-wynikow-pozycja-7&utm_term=mieszkanie-piecki-migowo-1-pokoje-do-760-zl&srsltid=kpcz14gnlkkixcc1owh065mwg0gcnoqkvhy75f5d4fqlxtcBmtuxOp8w&sessionId=3e-3913-d4aa2ce1058f493e0-1f1be738af&searchId=08ccf2ee61-5663-e6a122ba7--e0a481df-&position=6"
+    },
+    {
+      "id": "ogl66984851",
+      "ocena": "srednia",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Żabianka",
+      "metraz": 67.2,
+      "pokoje": 3,
+      "cena": 976000,
+      "cena_poprzednia": null,
+      "cena_m2": 14527,
+      "odchylenie": -0.5,
+      "opis": "Rozkładowe, bez przechodnich pokoi, kuchnia osobno.",
+      "uwagi": null,
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-zabianka-ul-pomorska-67-m-3-pokoje-ogl66984851.html"
+    },
+    {
+      "id": "ogl66949519",
+      "ocena": "srednia",
+      "nowa": true,
+      "miasto": "Sopot",
+      "dzielnica": "Górny Sopot",
+      "metraz": 77.9,
+      "pokoje": 3,
+      "cena": 1460000,
+      "cena_poprzednia": null,
+      "cena_m2": 18737,
+      "odchylenie": 0.2,
+      "opis": "Rozkładowe, bez przechodnich pokoi, kuchnia osobno.",
+      "uwagi": [
+        "do remontu"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/sopot-gorny-sopot-ul-mazowiecka-78-m-3-pokoje-ogl66949519.html"
+    },
+    {
+      "id": "ogl66229417",
+      "ocena": "srednia",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Jelitkowo",
+      "metraz": null,
+      "pokoje": 1,
+      "cena": 773000,
+      "cena_poprzednia": null,
+      "cena_m2": null,
+      "odchylenie": 0.7,
+      "opis": "Okna wymienione, reszta do przemyślenia.",
+      "uwagi": [
+        "piwnica"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-jelitkowo-ul-baltycka-40-m-1-pokoje-ogl66229417.html"
+    },
+    {
+      "id": "ogl66542252",
+      "ocena": "srednia",
+      "nowa": true,
+      "miasto": "Gdynia",
+      "dzielnica": "Obłuże",
+      "metraz": 70.6,
+      "pokoje": 3,
+      "cena": 728000,
+      "cena_poprzednia": null,
+      "cena_m2": 10314,
+      "odchylenie": 1.1,
+      "opis": "Blok z lat 70., winda sprawna, osiedle spokojne.",
+      "uwagi": null,
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-obluze-ul-podgorska-71-m-3-pokoje-ogl66542252.html"
+    },
+    {
+      "id": "ogl66982960",
+      "ocena": "srednia",
+      "nowa": false,
+      "miasto": "Gdynia",
+      "dzielnica": "Witomino",
+      "metraz": 47.9,
+      "pokoje": 1,
+      "cena": 553000,
+      "cena_poprzednia": null,
+      "cena_m2": 11536,
+      "odchylenie": 1.2,
+      "opis": "Mieszkanie wymaga remontu, instalacje w większości wymienione.",
+      "uwagi": null,
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-witomino-ul-ii-morskiego-pulku-strzelcow-48-m-1-pokoje-ogl66982960.html"
+    },
+    {
+      "id": "ogl66266544",
+      "ocena": "srednia",
+      "nowa": null,
+      "miasto": "Gdańsk",
+      "dzielnica": "Osowa",
+      "metraz": 46.7,
+      "pokoje": 1,
+      "cena": 580000,
+      "cena_poprzednia": null,
+      "cena_m2": 12418,
+      "odchylenie": 1.8,
+      "opis": "Standardowy układ z wielkiej płyty, do odświeżenia, ale bez niespodzianek.",
+      "uwagi": [
+        "ostatnie piętro"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-osowa-ul-nowy-swiat-47-m-1-pokoje-ogl66266544.html"
+    },
+    {
+      "id": "ogl66375018",
+      "ocena": "srednia",
+      "nowa": true,
+      "miasto": "Sopot",
+      "dzielnica": "Kamienny Potok",
+      "metraz": 100,
+      "pokoje": 4,
+      "cena": null,
+      "cena_poprzednia": null,
+      "cena_m2": null,
+      "odchylenie": 2.5,
+      "opis": "Okna wymienione, reszta do przemyślenia.",
+      "uwagi": [
+        "ostatnie piętro",
+        "balkon 2 m²"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/sopot-kamienny-potok-ul-rzemieslnicza-100-m-4-pokoje-ogl66375018.html"
+    },
+    {
+      "id": "ogl66804594",
+      "ocena": "srednia",
+      "nowa": true,
+      "miasto": "Gdynia",
+      "dzielnica": "Witomino",
+      "metraz": 82.3,
+      "pokoje": 3,
+      "cena": 968000,
+      "cena_poprzednia": null,
+      "cena_m2": 11761,
+      "odchylenie": 3.2,
+      "opis": "Metraż zgodny z ceną, nic nie zachwyca i nic nie przeszkadza.",
+      "uwagi": [
+        "współwłasność gruntu"
+      ],
+      "url": "https://www.otodom.pl/pl/oferta/gdynia-witomino-ii-morskiego-pulku-strzelcow-82m2-3-pokoje-rynek-wtorny-z-balkonem-i-miejscem-postojowym-w-kameralnej-inwestycji-blisko-morza-i-komunikacji-miejskiej-ID4ht3wv?utm_source=trojmiasto-agregator&utm_medium=referral&utm_campaign=oferty-dnia-gdynia-rynek-wtorny-82m2&utm_content=karta-oferty-ogl66804594-lista-wynikow-pozycja-15&utm_term=mieszkanie-witomino-3-pokoje-do-1640-zl&srsltid=tub15ivddoie1gfdns1gtf0Orlx8p27mo44cnwkAm5omnzs2sovOrnfb&sessionId=3--0986a56ec8259194c6c32fa5-b0b00f7-&searchId=f3da30a0-32e0cdf7-560c4fdf-1740ac297&position=12"
+    },
+    {
+      "id": "ogl66640081",
+      "ocena": "srednia",
+      "nowa": null,
+      "miasto": "Gdynia",
+      "dzielnica": "Wielki Kack",
+      "metraz": 95.4,
+      "pokoje": null,
+      "cena": 1195000,
+      "cena_poprzednia": null,
+      "cena_m2": 12528,
+      "odchylenie": 3.5,
+      "opis": "Do zamieszkania od ręki, choć w stylu poprzednich właścicieli.",
+      "uwagi": null,
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-wielki-kack-ul-zrodlo-marii-95-m-4-pokoje-ogl66640081.html"
+    },
+    {
+      "id": "ogl66868870",
+      "ocena": "srednia",
+      "nowa": false,
+      "miasto": "Gdynia",
+      "dzielnica": "Obłuże",
+      "metraz": 57.5,
+      "pokoje": 2,
+      "cena": 607000,
+      "cena_poprzednia": null,
+      "cena_m2": 10554,
+      "odchylenie": 3.5,
+      "opis": "Metraż zgodny z ceną, nic nie zachwyca i nic nie przeszkadza.",
+      "uwagi": [
+        "przy ruchliwej ulicy",
+        "okna na północ"
+      ],
+      "url": "https://www.otodom.pl/pl/oferta/gdynia-obluze-bosmanska-58m2-2-pokoje-rynek-wtorny-z-balkonem-i-miejscem-postojowym-w-kameralnej-inwestycji-blisko-morza-i-komunikacji-miejskiej-ID4g982n?utm_source=trojmiasto-agregator&utm_medium=referral&utm_campaign=oferty-dnia-gdynia-rynek-wtorny-58m2&utm_content=karta-oferty-ogl66868870-lista-wynikow-pozycja-24&utm_term=mieszkanie-obluze-2-pokoje-do-1160-zl&srsltid=xfvBioBuf090mzz1v8sy3a0d4BragOqiyalOmyekqaaa0jx2suqO5ui7&sessionId=d1362e5fc5b4721008a3f0bb8783634c95bc&searchId=d8c337960a880d39092696b18e9a94b8fef1&position=32"
+    },
+    {
+      "id": "ogl66220060",
+      "ocena": "srednia",
+      "nowa": true,
+      "miasto": "Sopot",
+      "dzielnica": "Brodwino",
+      "metraz": 41.8,
+      "pokoje": 1,
+      "cena": 618000,
+      "cena_poprzednia": null,
+      "cena_m2": 14792,
+      "odchylenie": 4.2,
+      "opis": "Okna wymienione, reszta do przemyślenia.",
+      "uwagi": null,
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/sopot-brodwino-ul-kraszewskiego-42-m-1-pokoje-ogl66220060.html"
+    },
+    {
+      "id": "ogl66285068",
+      "ocena": "srednia",
+      "nowa": false,
+      "miasto": "Sopot",
+      "dzielnica": "Brodwino",
+      "metraz": 99.4,
+      "pokoje": 4,
+      "cena": 1475000,
+      "cena_poprzednia": null,
+      "cena_m2": 14840,
+      "odchylenie": 4.5,
+      "opis": "Rozkładowe, bez przechodnich pokoi, kuchnia osobno.",
+      "uwagi": [
+        "współwłasność gruntu",
+        "kamienica bez remontu"
+      ],
+      "url": "https://www.otodom.pl/pl/oferta/sopot-brodwino-cieszynskiego-99m2-4-pokoje-rynek-wtorny-z-balkonem-i-miejscem-postojowym-w-kameralnej-inwestycji-blisko-morza-i-komunikacji-miejskiej-ID4q7ei5?utm_source=trojmiasto-agregator&utm_medium=referral&utm_campaign=oferty-dnia-sopot-rynek-wtorny-99m2&utm_content=karta-oferty-ogl66285068-lista-wynikow-pozycja-24&utm_term=mieszkanie-brodwino-4-pokoje-do-1980-zl&srsltid=4adfAOmvluo3jAyj12x6fifuefp6zd2fok7o3hjpybyi50pkine8184b&sessionId=01878bb61e10a7f4fc2cf27a0e844e16e-c6&searchId=ab98bb08e244253b2fecd-aa1fff74ded417&position=21"
+    },
+    {
+      "id": "ogl66144068",
+      "ocena": "droga",
+      "nowa": true,
+      "miasto": "Gdynia",
+      "dzielnica": null,
+      "metraz": 77.4,
+      "pokoje": 3,
+      "cena": 1289000,
+      "cena_poprzednia": null,
+      "cena_m2": 16650,
+      "odchylenie": null,
+      "opis": "Cena zdecydowanie powyżej okolicy, w opisie nic tego nie tłumaczy.",
+      "uwagi": [
+        "balkon 2 m²"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-karwiny-ul-buraczana-77-m-3-pokoje-ogl66144068.html"
+    },
+    {
+      "id": "ogl66494941",
+      "ocena": "droga",
+      "nowa": true,
+      "miasto": "Gdańsk",
+      "dzielnica": "Żabianka",
+      "metraz": 59.3,
+      "pokoje": 2,
+      "cena": 976000,
+      "cena_poprzednia": null,
+      "cena_m2": 16465,
+      "odchylenie": 12.8,
+      "opis": null,
+      "uwagi": [
+        "piwnica"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-zabianka-ul-gdynska-59-m-2-pokoje-ogl66494941.html"
+    },
+    {
+      "id": "ogl66448984",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdynia",
+      "dzielnica": "Karwiny",
+      "metraz": 45.1,
+      "pokoje": 1,
+      "cena": 655000,
+      "cena_poprzednia": null,
+      "cena_m2": 14531,
+      "odchylenie": 14.4,
+      "opis": "Apartament z pełnym wyposażeniem, ale stawka za metr mocno wygórowana.",
+      "uwagi": [
+        "ostatnie piętro",
+        "miejsce postojowe za 45 000 zł"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-karwiny-ul-buraczana-45-m-1-pokoje-ogl66448984.html"
+    },
+    {
+      "id": "ogl66170845",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Oliwa",
+      "metraz": 61.3,
+      "pokoje": 2,
+      "cena": 1204000,
+      "cena_poprzednia": null,
+      "cena_m2": 19649,
+      "odchylenie": 17,
+      "opis": "Apartament z pełnym wyposażeniem, ale stawka za metr mocno wygórowana.",
+      "uwagi": [
+        "miejsce postojowe za 45 000 zł",
+        "przy ruchliwej ulicy"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-oliwa-ul-grunwaldzka-61-m-2-pokoje-ogl66170845.html"
+    },
+    {
+      "id": "ogl66669191",
+      "ocena": "droga",
+      "nowa": true,
+      "miasto": "Gdynia",
+      "dzielnica": "Śródmieście",
+      "metraz": 85.4,
+      "pokoje": 3,
+      "cena": 1662000,
+      "cena_poprzednia": null,
+      "cena_m2": 19465,
+      "odchylenie": 20.2,
+      "opis": "Nowy budynek z wysokim czynszem i ceną ponad medianę.",
+      "uwagi": [
+        "ogródek 40 m²"
+      ],
+      "url": "https://www.otodom.pl/pl/oferta/gdynia-srodmiescie-wladyslawa-iv-85m2-3-pokoje-rynek-wtorny-z-balkonem-i-miejscem-postojowym-w-kameralnej-inwestycji-blisko-morza-i-komunikacji-miejskiej-ID409x71?utm_source=trojmiasto-agregator&utm_medium=referral&utm_campaign=oferty-dnia-gdynia-rynek-wtorny-85m2&utm_content=karta-oferty-ogl66669191-lista-wynikow-pozycja-26&utm_term=mieszkanie-srodmiescie-3-pokoje-do-1700-zl&srsltid=gzs77orlmAle4pfms891lspalohqrf55kmfBBmhmxk3csdfa9cn18bwn&sessionId=d88ec8e697af53087470cb1b-25-670-0a75&searchId=1394f17-642644f-b2735cb33ba54e5a7f-8&position=17"
+    },
+    {
+      "id": "ogl66920621",
+      "ocena": "droga",
+      "nowa": true,
+      "miasto": "Gdynia",
+      "dzielnica": "Karwiny",
+      "metraz": 76,
+      "pokoje": 3,
+      "cena": 1209000,
+      "cena_poprzednia": null,
+      "cena_m2": 15903,
+      "odchylenie": 25.2,
+      "opis": "Ładne zdjęcia, cena jak za Sopot przy plaży.",
+      "uwagi": null,
+      "url": "https://www.otodom.pl/pl/oferta/gdynia-karwiny-buraczana-76m2-3-pokoje-rynek-wtorny-z-balkonem-i-miejscem-postojowym-w-kameralnej-inwestycji-blisko-morza-i-komunikacji-miejskiej-ID4nszg4?utm_source=trojmiasto-agregator&utm_medium=referral&utm_campaign=oferty-dnia-gdynia-rynek-wtorny-76m2&utm_content=karta-oferty-ogl66920621-lista-wynikow-pozycja-37&utm_term=mieszkanie-karwiny-3-pokoje-do-1520-zl&srsltid=e2mnmtbw83garp8ztOdwwomdf0kptOoty7160eff4mk4a8y7fip7yoie&sessionId=8827a-14b6f7f3617021c81e-5eb10f4dec7&searchId=633-946c3fab3d00fa4fc01e46-715--ea7a&position=18"
+    },
+    {
+      "id": "ogl66634900",
+      "ocena": "droga",
+      "nowa": false,
+      "miasto": "Gdańsk",
+      "dzielnica": "Jelitkowo",
+      "metraz": 44,
+      "pokoje": 1,
+      "cena": 1072000,
+      "cena_poprzednia": null,
+      "cena_m2": 24369,
+      "odchylenie": 26.9,
+      "opis": "Ładne zdjęcia, cena jak za Sopot przy plaży.",
+      "uwagi": [
+        "czynsz 1240 zł",
+        "ostatnie piętro"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-jelitkowo-ul-baltycka-44-m-1-pokoje-ogl66634900.html"
+    },
+    {
+      "id": "ogl66267138",
+      "ocena": "droga",
+      "nowa": true,
+      "miasto": "Gdańsk",
+      "dzielnica": "Ujeścisko-Łostowice",
+      "metraz": null,
+      "pokoje": 1,
+      "cena": 720000,
+      "cena_poprzednia": null,
+      "cena_m2": null,
+      "odchylenie": 31,
+      "opis": "Cena zdecydowanie powyżej okolicy, w opisie nic tego nie tłumaczy.",
+      "uwagi": [
+        "czynsz 980 zł",
+        "miejsce postojowe za 45 000 zł"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdansk-ujescisko-lostowice-ul-wielkopolska-47-m-1-pokoje-ogl66267138.html"
+    }
+  ]
+}

@@ -1,0 +1,190 @@
+<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>testy</title>
+<style>body{font:13px/1.5 monospace;margin:0;padding:10px;background:#fff;color:#111}
+#fr{border:1px solid #ccc}
+pre{white-space:pre-wrap}</style></head><body>
+<pre id="out">Testy strony. UWAGA: czyszczą zapisane ❤️, ukryte i obejrzane w tej przeglądarce.
+Żeby uruchomić, otwórz ten adres z dopiskiem  ?start=1</pre>
+<script type="module">
+const q = new URLSearchParams(location.search);
+if (!q.get('start')) throw new Error('testy nieuruchomione');
+const tylko = q.get('only') || '';
+const log = [];
+let fails = 0;
+const ok = (name, cond, extra = '') => {
+  log.push(`${cond ? 'PASS' : 'FAIL'} ${name}${extra ? ' :: ' + extra : ''}`);
+  if (!cond) fails++;
+  document.getElementById('out').textContent = log.join('\n');
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const wait = async (fn, ms = 3000) => {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { if (fn()) return true; await sleep(50); }
+  return false;
+};
+
+localStorage.clear();
+
+const fr = document.createElement('iframe');
+fr.id = 'fr'; fr.width = 1200; fr.height = 900; fr.src = 'index.html';
+document.body.append(fr);
+await new Promise((r) => fr.addEventListener('load', r, { once: true }));
+const w = fr.contentWindow, d = fr.contentDocument;
+const $ = (s) => d.querySelector(s);
+const $$ = (s) => [...d.querySelectorAll(s)];
+const kart = () => $$('#cards .card').length;
+
+await wait(() => kart() > 0);
+
+/* ---------------- test ochrony przed wstrzyknięciem ---------------- */
+if (tylko === 'xss') {
+  ok('xss: dzień testowy wczytany', $('#hero-when').textContent.includes('2099'), $('#hero-when').textContent);
+  ok('xss: tytuł dokumentu nietknięty', d.title === 'Mieszkania — Trójmiasto', d.title);
+  ok('xss: brak wstrzykniętego <img>', $$('#cards img').length === 0);
+  ok('xss: brak wstrzykniętego <script>', $$('#cards script').length === 0);
+  const desc = $$('#cards .card__desc').map((e) => e.textContent).join(' ');
+  ok('xss: znaczniki pokazane jako tekst', desc.includes('<img') || desc.includes('<b>'), desc.slice(0, 80));
+  const zle = $$('#cards .btn--open').filter((a) => a.getAttribute('aria-disabled') === 'true');
+  ok('xss: niebezpieczne adresy zablokowane', zle.length >= 2, `zablokowanych: ${zle.length}`);
+  ok('xss: żaden link nie jest javascript:/http:', $$('#cards .btn--open[href]').every((a) => a.getAttribute('href').startsWith('https://')));
+  document.getElementById('out').textContent = log.join('\n') + `\n\nBŁĘDÓW: ${fails}\nKONIEC`;
+  document.title = fails ? 'TESTY-FAIL' : 'TESTY-OK';
+} else {
+
+/* ---------------- dane i render ---------------- */
+const dane = await (await fetch('data/2026-12-28.json')).json();
+ok('wczytano najnowszy dzień', $('#f-dzien').value === '2026-12-28', $('#f-dzien').value);
+ok('podsumowanie na stronie', $('#hero-summary').textContent === dane.podsumowanie);
+ok('ostrzeżenie o danych przykładowych', !$('#hero-sample').hidden);
+
+const bezDrogich = dane.oferty.filter((o) => o.ocena !== 'droga').length;
+ok('domyślnie bez ofert „droga”', kart() === bezDrogich, `${kart()} vs ${bezDrogich}`);
+ok('licznik „Otwórz wszystkie”', $('#open-count').textContent === `(${bezDrogich})`, $('#open-count').textContent);
+
+/* ---------------- długie linki ---------------- */
+const najdluzszy = [...dane.oferty].sort((a, b) => b.url.length - a.url.length)[0];
+const karta = $(`#cards .card[data-id="${CSS.escape(najdluzszy.id)}"] .btn--open`);
+ok('najdłuższy link w DOM', !!karta, najdluzszy.id);
+ok(`link ${najdluzszy.url.length} znaków bez zmian`, karta && karta.getAttribute('href') === najdluzszy.url);
+ok('link ma ponad 500 znaków', najdluzszy.url.length > 500, String(najdluzszy.url.length));
+ok('wszystkie linki to https', $$('#cards .btn--open[href]').every((a) => a.getAttribute('href').startsWith('https://')));
+ok('linki otwierają nową kartę', $$('#cards .btn--open[href]').every((a) => a.target === '_blank' && a.rel.includes('noopener')));
+
+/* ---------------- filtry ---------------- */
+$('#f-ocena .chip[data-ocena="droga"]').click();
+await sleep(60);
+ok('chip „Droga” pokazuje wszystkie', kart() === dane.oferty.length, `${kart()} vs ${dane.oferty.length}`);
+$('#f-ocena .chip[data-ocena="droga"]').click();
+await sleep(60);
+
+const dz = $('#f-dzielnica').options[1].value;
+const ileDz = dane.oferty.filter((o) => `${o.miasto || ''}|${o.dzielnica || ''}` === dz && o.ocena !== 'droga').length;
+$('#f-dzielnica').value = dz; $('#f-dzielnica').dispatchEvent(new w.Event('change'));
+await sleep(80);
+ok('filtr dzielnicy', kart() === ileDz, `${kart()} vs ${ileDz} (${dz})`);
+$('#f-dzielnica').value = ''; $('#f-dzielnica').dispatchEvent(new w.Event('change'));
+await sleep(80);
+
+$('#f-nowe').click(); await sleep(80);
+const ileNowych = dane.oferty.filter((o) => o.nowa === true && o.ocena !== 'droga').length;
+ok('filtr „tylko nowe”', kart() === ileNowych, `${kart()} vs ${ileNowych}`);
+$('#f-nowe').click(); await sleep(80);
+
+$('#f-sort').value = 'cena-rosnaco'; $('#f-sort').dispatchEvent(new w.Event('change'));
+await sleep(80);
+const ceny = $$('#cards .card__price-now').map((e) => Number(e.textContent.replace(/[^0-9]/g, '')) || Infinity);
+ok('sortowanie po cenie rosnąco', ceny.every((v, i) => i === 0 || ceny[i - 1] <= v), ceny.slice(0, 5).join(','));
+$('#f-sort').value = 'm2-rosnaco'; $('#f-sort').dispatchEvent(new w.Event('change'));
+await sleep(80);
+const m2 = $$('#cards .card').map((c) => {
+  const li = [...c.querySelectorAll('.card__facts li')].find((x) => x.textContent.includes('za m²'));
+  return li ? Number(li.textContent.replace(/[^0-9]/g, '')) : Infinity;
+});
+ok('sortowanie po zł/m² rosnąco', m2.every((v, i) => i === 0 || m2[i - 1] <= v), m2.slice(0, 5).join(','));
+$('#f-sort').value = 'ocena'; $('#f-sort').dispatchEvent(new w.Event('change'));
+await sleep(80);
+ok('sortowanie po ocenie: spadek pierwszy', $('#cards .card .badge').textContent.includes('Spadek'));
+
+/* ---------------- ulubione, ukrywanie, cofanie ---------------- */
+const pierwsza = $('#cards .card');
+const idPierwszej = pierwsza.dataset.id;
+$('.card__like', pierwsza) || null;
+pierwsza.querySelector('.card__like').click();
+await sleep(250);
+ok('serce zaznaczone', pierwsza.querySelector('.card__like').getAttribute('aria-pressed') === 'true');
+ok('licznik ulubionych', $('#fav-count').textContent === '(1)', $('#fav-count').textContent);
+const zapis = JSON.parse(localStorage.getItem('mieszkania.v1') || '{}');
+ok('ulubione zapisane w localStorage', !!(zapis.ulubione && zapis.ulubione[idPierwszej]));
+
+const przed = kart();
+pierwsza.querySelector('.card__hide').click();
+await sleep(120);
+ok('ukrycie usuwa kartę z listy', kart() === przed - 1, `${kart()} vs ${przed - 1}`);
+ok('informacja o ukrytych', !$('#hidden-note').hidden);
+ok('toast z cofnięciem', !$('#toast').hidden && !$('#toast-undo').hidden);
+$('#toast-undo').click();
+await sleep(120);
+ok('cofnięcie przywraca kartę', kart() === przed, `${kart()} vs ${przed}`);
+
+/* ---------------- otwieranie wielu kart + blokada ---------------- */
+const wywolania = [];
+let limit = 3;
+w.open = (...args) => { wywolania.push(args); return wywolania.length <= limit ? { opener: {} } : null; };
+$('#btn-open-all').click();
+await sleep(200);
+ok('otwieranie: window.open wywołane', wywolania.length > 0, String(wywolania.length));
+ok('otwieranie: bez opcji "noopener"', wywolania.every((a) => a.length === 2 && a[1] === '_blank' && !String(a[2] ?? '').includes('noopener')));
+ok('otwieranie: adresy bez zmian', wywolania.every((a) => dane.oferty.some((o) => o.url === a[0])));
+ok('okno blokady widoczne', !$('#blocked').hidden);
+const zostalo = bezDrogich - limit;
+ok('przycisk „Otwórz pozostałe”', $('#blocked-retry').textContent === `Otwórz pozostałe (${zostalo})`, $('#blocked-retry').textContent);
+ok('instrukcja odblokowania', $('.sheet__how').textContent.includes('Blokuj wyskakujące okna'));
+
+limit = 99;
+const przedPonowieniem = wywolania.length;
+$('#blocked-retry').click();
+await sleep(200);
+ok('„Otwórz pozostałe” dootwierało resztę', wywolania.length === przedPonowieniem + zostalo, `${wywolania.length - przedPonowieniem} vs ${zostalo}`);
+ok('okno blokady zamknięte', $('#blocked').hidden);
+await sleep(100);
+ok('otwarte oferty są „obejrzane”', $$('#cards .card--seen').length >= zostalo, String($$('#cards .card--seen').length));
+
+/* ---------------- tryb „po kolei” ---------------- */
+$('#btn-deck').click();
+await sleep(300);
+ok('deck otwarty', !$('#deck').hidden);
+ok('licznik 1 / N', $('#deck-counter').textContent === `1 / ${bezDrogich}`, $('#deck-counter').textContent);
+const idSlajdu = $('#deck-track').children[0].dataset.id;
+const ofertaSlajdu = dane.oferty.find((o) => o.id === idSlajdu);
+ok('„Otwórz ofertę” ma pełny adres', $('#deck-open').getAttribute('href') === ofertaSlajdu.url);
+$('#deck-next').click();
+await sleep(500);
+ok('następna oferta', $('#deck-counter').textContent === `2 / ${bezDrogich}`, $('#deck-counter').textContent);
+$('#deck-like').click();
+await sleep(150);
+ok('serce w decku działa', $('#deck-like').getAttribute('aria-pressed') === 'true');
+const zapis2 = JSON.parse(localStorage.getItem('mieszkania.v1') || '{}');
+ok('pozycja w decku zapamiętana', !!(zapis2.deck && zapis2.deck.id), JSON.stringify(zapis2.deck));
+d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+await sleep(200);
+ok('Escape zamyka deck', $('#deck').hidden);
+
+/* ---------------- archiwum ---------------- */
+$('#f-dzien').value = '2026-12-27'; $('#f-dzien').dispatchEvent(new w.Event('change'));
+await wait(() => $('#f-dzien').value === '2026-12-27' && kart() > 0);
+await sleep(300);
+const dane27 = await (await fetch('data/2026-12-27.json')).json();
+const bezDrogich27 = dane27.oferty.filter((o) => o.ocena !== 'droga').length;
+ok('archiwum wczytane', kart() === bezDrogich27, `${kart()} vs ${bezDrogich27}`);
+
+/* ---------------- stan pusty ---------------- */
+for (const k of ['spadek', 'okazja', 'ciekawa', 'srednia']) $(`#f-ocena .chip[data-ocena="${k}"][aria-pressed="true"]`)?.click();
+await sleep(150);
+ok('stan „brak ofert”', !$('#state-empty').hidden && kart() === 0);
+$('#state-empty-reset').click();
+await sleep(150);
+ok('„Wyczyść filtry” przywraca listę', kart() > 0 && $('#state-empty').hidden);
+
+document.getElementById('out').textContent = log.join('\n') + `\n\nBŁĘDÓW: ${fails}\nKONIEC`;
+document.title = fails ? 'TESTY-FAIL' : 'TESTY-OK';
+}
+</script></body></html>
