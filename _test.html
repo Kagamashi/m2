@@ -75,13 +75,18 @@ async function nastawDzien(ctx, iso, slowo = SLOWO_DNIA[iso]) {
    ===================================================================== */
 async function grupaPodstawy() {
   naglowek('podstawy — dane z data/');
+  // Dane w data/ przybywają codziennie, więc testy tej grupy nie opierają się
+  // na żadnej konkretnej dacie ani liczbie ofert — biorą to, co akurat leży w katalogu.
+  const dni = await pobierz('data/index.json');
+  const najnowszy = dni[0];
   const ctx = await otworz('');
   const { w, d, $, $$, kart } = ctx;
-  const dane = await pobierz('data/2026-12-28.json');
+  const dane = await pobierz(`data/${najnowszy}.json`);
 
-  ok('wczytano najnowszy dzień', $('#f-dzien').value === '2026-12-28', $('#f-dzien').value);
+  ok('wczytano najnowszy dzień', $('#f-dzien').value === najnowszy, $('#f-dzien').value);
   ok('podsumowanie na stronie', $('#hero-summary').textContent === dane.podsumowanie);
-  ok('ostrzeżenie o danych przykładowych', !$('#hero-sample').hidden);
+  ok('adnotacja o danych przykładowych zgodna z podsumowaniem',
+    $('#hero-sample').hidden !== /DANE PRZYK[ŁL]ADOWE/i.test(dane.podsumowanie));
 
   const bezDrogich = dane.oferty.filter((o) => o.ocena !== 'droga').length;
   ok('domyślnie bez ofert „droga”', kart() === bezDrogich, `${kart()} vs ${bezDrogich}`);
@@ -92,7 +97,8 @@ async function grupaPodstawy() {
   const link = $(`#cards .card[data-id="${CSS.escape(najdluzszy.id)}"] .btn--open`);
   ok('najdłuższy link w DOM', !!link, najdluzszy.id);
   ok(`link ${najdluzszy.url.length} znaków bez zmian`, link && link.getAttribute('href') === najdluzszy.url);
-  ok('link ma ponad 500 znaków', najdluzszy.url.length > 500, String(najdluzszy.url.length));
+  ok('wszystkie linki w DOM bez zmian', $$('#cards .btn--open[href]').every((a) =>
+    dane.oferty.some((o) => o.url === a.getAttribute('href'))));
   ok('wszystkie linki to https', $$('#cards .btn--open[href]').every((a) => a.getAttribute('href').startsWith('https://')));
   ok('linki otwierają nową kartę', $$('#cards .btn--open[href]').every((a) => a.target === '_blank' && a.rel.includes('noopener')));
 
@@ -121,7 +127,11 @@ async function grupaPodstawy() {
   ok('sortowanie po zł/m² rosnąco', m2.every((v, i) => i === 0 || m2[i - 1] <= v), m2.slice(0, 5).join(','));
   $('#f-sort').value = 'ocena'; $('#f-sort').dispatchEvent(new w.Event('change'));
   await sleep(80);
-  ok('sortowanie po ocenie: spadek pierwszy', $('#cards .card .badge').textContent.includes('Spadek'));
+  const KOLEJNOSC = ['spadek', 'okazja', 'ciekawa', 'srednia'];
+  const NAZWY = { spadek: 'Spadek', okazja: 'Okazja', ciekawa: 'Ciekawa', srednia: 'Średnia' };
+  const najlepsza = KOLEJNOSC.find((k) => dane.oferty.some((o) => o.ocena === k));
+  ok('sortowanie po ocenie: najlepsza u góry',
+    $('#cards .card .badge').textContent.includes(NAZWY[najlepsza]), `${$('#cards .card .badge').textContent} / ${najlepsza}`);
 
   /* ulubione, ukrywanie, cofanie */
   const pierwsza = $('#cards .card');
@@ -189,11 +199,18 @@ async function grupaPodstawy() {
   await sleep(250);
   ok('Escape zamyka deck', $('#deck').hidden);
 
-  /* archiwum */
-  await nastawDzien(ctx, '2026-12-27', '27 grudnia');
-  const dane27 = await pobierz('data/2026-12-27.json');
-  const bezDrogich27 = dane27.oferty.filter((o) => o.ocena !== 'droga').length;
-  ok('archiwum wczytane', kart() === bezDrogich27, `${kart()} vs ${bezDrogich27}`);
+  /* archiwum — tylko gdy w data/ jest więcej niż jeden dzień */
+  if (dni.length > 1) {
+    const starszy = dni[1];
+    const dzienSlowo = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long' })
+      .format(new Date(`${starszy}T12:00:00`));
+    await nastawDzien(ctx, starszy, dzienSlowo);
+    const daneStarsze = await pobierz(`data/${starszy}.json`);
+    const bezDrogichStarsze = daneStarsze.oferty.filter((o) => o.ocena !== 'droga').length;
+    ok('archiwum wczytane', kart() === bezDrogichStarsze, `${kart()} vs ${bezDrogichStarsze}`);
+  } else {
+    ok('archiwum — pominięte (w data/ jest tylko jeden dzień)', true, dni.join(','));
+  }
 
   /* stan pusty */
   for (const k of ['spadek', 'okazja', 'ciekawa', 'srednia']) $(`#f-ocena .chip[data-ocena="${k}"][aria-pressed="true"]`)?.click();
