@@ -146,19 +146,10 @@ Skrypt **nie otwiera żadnych adresów** — sprawdza je tylko tekstowo.
 
 ## Dane przykładowe
 
-W repozytorium leżą dwa dni danych przykładowych (15 i 40 ofert). Są wyraźnie oznaczone:
-ich `podsumowanie` zaczyna się od `DANE PRZYKŁADOWE`, a strona pokazuje wtedy dodatkową
-adnotację pod nagłówkiem. Zawierają braki pól, bardzo długie linki Otodomu i spadki cen,
-żeby dało się sprawdzić, jak strona sobie z nimi radzi.
-
-Pierwszy prawdziwy dzień po prostu je zastąpi (albo dojdzie obok — wtedy skasuj przykłady
-i usuń ich daty z `index.json`).
-
-Gdyby trzeba było wygenerować je ponownie:
-
-```sh
-node scripts/make-sample-data.mjs
-```
+Dane przykładowe zostały usunięte — w `data/` leżą prawdziwe oferty. Generator
+(`scripts/make-sample-data.mjs`) zostaje do testów wyglądu: zapisuje przykładowe dni
+z podsumowaniem zaczynającym się od `DANE PRZYKŁADOWE` (strona dodaje wtedy adnotację
+pod nagłówkiem). Przed publikacją skasuj je z `data/` i z `index.json`.
 
 ---
 
