@@ -1,6 +1,6 @@
 {
  "data": "2026-12-29",
- "podsumowanie": "Jedna nowa oferta: 5 pokoi we Wrzeszczu Górnym, 133 m², cena ok. 32% poniżej mediany (spółdzielcze prawo własności, do weryfikacji); poza tym zestawienie z ostatnich dni bez zmian cen.",
+ "podsumowanie": "Jedna nowa oferta z alertów (Wrzeszcz Górny, 133 m², ok. 32% poniżej mediany, spółdzielcze prawo własności) oraz 60 ofert z jednorazowego przeglądu list Otodomu i Adresowa; razem 83 ofert w kryteriach.",
  "oferty": [
   {
    "id": "oto-86.1-4-piecki-migowo",
@@ -21,6 +21,44 @@
    ],
    "url": "https://clicks.alerts.otodom.pl/f/a/J_qmn9d7QVoHApfum6TVwg~~/AAAHahA~/dIs-z0bxhZ7Z7Z9_ABZvuX0J1eOdGRJiF2eHy1fCrzv7vtGSqhjx0h-NgBLSw94tGpqHlAYgUnv86XMFauPIV_cun8WKIOZzh7J4LPl7OEd8KdVr9cMugQ1_q3qTcvVrpbNpf01tDvLWi6Y0zoSDHQl8BBqPdwhUsMDw_oHVcBBZzWG5CRElBq1PCQOO2msH2PCdDFIRT43mYbNoJbO8IhFgw7AMxtde5BXV3JMJ765NKKcSxiohuwyFThosonXdPLwQNjI4riLoVt1aGPd4SnVSpxoACslzv36HjHsbn0W2r7fq_OOs4YPQBeBnGT9XHryqOP46BBFaZZR1KHO8GJjlyd7MmbbTdsZiOIwtpmwS9-EBXzmp0xGr_hY07fI0I8DFXj8jDffGSPH2XgXaxA~~",
    "pierwszy_raz": "2026-12-21"
+  },
+  {
+   "id": "oto-110.0-4-wrzeszcz-gorny-id4cdil",
+   "ocena": "okazja",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Górny",
+   "metraz": 110,
+   "pokoje": 4,
+   "cena": 1050000,
+   "cena_poprzednia": null,
+   "cena_m2": 9545,
+   "odchylenie": -42.2,
+   "opis": "Kuchnia i łazienka do odświeżenia.",
+   "uwagi": [
+    "cena bardzo niska, stan do weryfikacji"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/przestronne-mieszkanie-do-wlasnej-aranzacji-gdansk-wrzeszcz-ID4CDIL"
+  },
+  {
+   "id": "oto-123.0-4-wrzeszcz-gorny-id4dwu1",
+   "ocena": "okazja",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Górny",
+   "metraz": 123,
+   "pokoje": 4,
+   "cena": 1350000,
+   "cena_poprzednia": null,
+   "cena_m2": 10976,
+   "odchylenie": -33.5,
+   "opis": "Kamienica.",
+   "uwagi": [
+    "do remontu"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/4-pokoje-123-m-kamienica-w-centrum-wrzeszcza-ID4DWu1"
   },
   {
    "id": "oto-133.3-5-wrzeszcz-gorny",
@@ -65,6 +103,156 @@
    "pierwszy_raz": "2026-12-28"
   },
   {
+   "id": "oto-96.3-6-wrzeszcz-gorny-id4d8ce",
+   "ocena": "okazja",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Górny",
+   "metraz": 96.3,
+   "pokoje": 6,
+   "cena": 1149000,
+   "cena_poprzednia": null,
+   "cena_m2": 11931,
+   "odchylenie": -27.7,
+   "opis": "6 pokoje, 96.3 m².",
+   "uwagi": [
+    "stan do weryfikacji"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/96m2-potencjal-w-super-lokalizacji-6-pokoi-ID4D8ce"
+  },
+  {
+   "id": "oto-82.0-4-wrzeszcz-dolny-id4d8sp",
+   "ocena": "okazja",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Dolny",
+   "metraz": 82,
+   "pokoje": 4,
+   "cena": 999990,
+   "cena_poprzednia": null,
+   "cena_m2": 12195,
+   "odchylenie": -23.8,
+   "opis": "Dwa poziomy, użytkowa 82 m², całkowita 96,21 m², do własnej aranżacji.",
+   "uwagi": [
+    "2 poziomy"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/4-pokoje-zadbana-kamienica-wrzeszcz-dolny-taras-ID4D8sp"
+  },
+  {
+   "id": "oto-83.3-4-orlowo-id4zvg0",
+   "ocena": "okazja",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Orłowo",
+   "metraz": 83.3,
+   "pokoje": 4,
+   "cena": 1339000,
+   "cena_poprzednia": null,
+   "cena_m2": 16074,
+   "odchylenie": -23.5,
+   "opis": "Po generalnym remoncie.",
+   "uwagi": [
+    "reklamowane pod inwestycję, sprawdzić układ"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/4-pokojowa-nieruchomosc-pod-inwestycje-orlowo-ID4zvG0"
+  },
+  {
+   "id": "oto-80.8-5-wrzeszcz-dolny-id4e8hx",
+   "ocena": "okazja",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Dolny",
+   "metraz": 80.8,
+   "pokoje": 5,
+   "cena": 999000,
+   "cena_poprzednia": null,
+   "cena_m2": 12364,
+   "odchylenie": -22.7,
+   "opis": "Dwa poziomy, skosy.",
+   "uwagi": [
+    "2 poziomy"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/dwupoziomowe-5-pokoi-klimatyczna-kamienica-parking-ID4E8HX"
+  },
+  {
+   "id": "oto-96.6-4-wrzeszcz-gorny-id4bwnx",
+   "ocena": "okazja",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Górny",
+   "metraz": 96.57,
+   "pokoje": 4,
+   "cena": 1249000,
+   "cena_poprzednia": null,
+   "cena_m2": 12934,
+   "odchylenie": -21.6,
+   "opis": "Po generalnym remoncie.",
+   "uwagi": [
+    "portal podaje też Matarnię, sprawdzić adres"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/apartament-z-charakterem-w-sercu-wrzeszcza-96-m-ID4BwNX"
+  },
+  {
+   "id": "oto-95.6-4-redlowo-id4du7u",
+   "ocena": "okazja",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Redłowo",
+   "metraz": 95.63,
+   "pokoje": 4,
+   "cena": 1600000,
+   "cena_poprzednia": null,
+   "cena_m2": 16731,
+   "odchylenie": -16.3,
+   "opis": "Winda, do odświeżenia.",
+   "uwagi": [],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/95-63-m-4-pokoje-gdynia-redlowo-winda-ID4DU7u"
+  },
+  {
+   "id": "oto-96.2-4-wrzeszcz-gorny-id4ahoz",
+   "ocena": "okazja",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Górny",
+   "metraz": 96.2,
+   "pokoje": 4,
+   "cena": 1350000,
+   "cena_poprzednia": null,
+   "cena_m2": 14033,
+   "odchylenie": -15,
+   "opis": "Kamienica.",
+   "uwagi": [
+    "do remontu"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/1-mieszkanie-na-pietro-wysoki-sufit-dwustronne-ID4AhoZ"
+  },
+  {
+   "id": "oto-97.8-4-karwiny-id4et1l",
+   "ocena": "okazja",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Karwiny",
+   "metraz": 97.8,
+   "pokoje": 4,
+   "cena": 999000,
+   "cena_poprzednia": null,
+   "cena_m2": 10215,
+   "odchylenie": -14.9,
+   "opis": "Dwa poziomy, prywatna, garaż.",
+   "uwagi": [
+    "2 poziomy"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/bezposrednio-mieszkanie-na-skraju-tpk-garaz-balkony-piwnica-ID4Et1L"
+  },
+  {
    "id": "oto-87.3-5-wrzeszcz-dolny",
    "ocena": "okazja",
    "nowa": false,
@@ -83,6 +271,25 @@
    ],
    "url": "https://clicks.alerts.otodom.pl/f/a/lbSDZQEiMGXkscV6a5M_tg~~/AAAHahA~/CnCbZ_tTUbYNuMvYubSHyqGjKA0GIrmpTOlsDC74FPkCKg2bNTmpdZzAahy_iooUETL6j0orvKwcCa8cJNBhNCe9nNQT1XKRLxNkNmBHDsxJcy-LRLVDtG3UguWmp54KxQnk6v6GVEvV7j0pPLu6Y3ePlcsRpuXYBsVJFVvigps_Cn-qBairfjtDQpv6NX1_23oRyVYXvznk9caewF9ghTehD7jslmlU7LmXA76jEm5gIa7hHIfzw8c7nwMJYZ2s8tXiGsWcC52sFu2F3ZpmLgQam9HoOZW-shL-xPCpSfSeK1H7N2rbij0cfWumOWKHVMJeAx5Un8tZHKGecBqBMLZeq8K74nCDBjeg4q8QGSubzdTd32Urzk4I-TudV6p1MK_yZfDEIi00tgvVa6096sCkEd4-p0XMr8Z8ugnPzi4~",
    "pierwszy_raz": "2026-12-05"
+  },
+  {
+   "id": "oto-79.8-4-wrzeszcz-gorny-id4vmkz",
+   "ocena": "ciekawa",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Górny",
+   "metraz": 79.8,
+   "pokoje": 4,
+   "cena": 739000,
+   "cena_poprzednia": null,
+   "cena_m2": 9261,
+   "odchylenie": -43.9,
+   "opis": "Kamienica, reklamowane też inwestycyjnie.",
+   "uwagi": [
+    "cena bardzo niska, stan do weryfikacji"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/mieszkanie-w-kamienicy-gdansk-wrzeszcz-ID4vMkz"
   },
   {
    "id": "ogl66611781",
@@ -105,6 +312,26 @@
    ],
    "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/5-pokoi-poludniowy-ogrod-promocja-do-konca-roku-bezczynszowe-ogl66611781.html",
    "pierwszy_raz": "2026-12-24"
+  },
+  {
+   "id": "oto-137.0-6-wielki-kack-id4afwo",
+   "ocena": "ciekawa",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Wielki Kack",
+   "metraz": 137,
+   "pokoje": 6,
+   "cena": 1199000,
+   "cena_poprzednia": null,
+   "cena_m2": 8752,
+   "odchylenie": -32.7,
+   "opis": "Dwa poziomy, prywatna, użytkowa 137 m², całkowita 173 m².",
+   "uwagi": [
+    "2 poziomy",
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/137-m-uzytkowej-2-wejscia-potencjal-2-mieszkan-173-m-calk-ID4AFWo"
   },
   {
    "id": "ogl66613231",
@@ -135,6 +362,49 @@
    ]
   },
   {
+   "id": "oto-118.5-5-aniolki-id4dtgc",
+   "ocena": "ciekawa",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Aniołki",
+   "metraz": 118.5,
+   "pokoje": 5,
+   "cena": 1299000,
+   "cena_poprzednia": null,
+   "cena_m2": 10962,
+   "odchylenie": -26.9,
+   "opis": "Dwa poziomy.",
+   "uwagi": [
+    "2 poziomy",
+    "mediana niepewna",
+    "do remontu"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/dwupoziomowe-mieszkanie-118-5-m-4-sypialnie-gdansk-aniolki-ID4DTGc"
+  },
+  {
+   "id": "oto-136.0-5-strzyza-id4do8m",
+   "ocena": "ciekawa",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Strzyża",
+   "metraz": 136,
+   "pokoje": 5,
+   "cena": 1500000,
+   "cena_poprzednia": null,
+   "cena_m2": 11029,
+   "odchylenie": -26.5,
+   "opis": "Ogródek.",
+   "uwagi": [
+    "parter",
+    "parter",
+    "do całkowitego remontu",
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/5-pokoi-z-ogrodkiem-wrzeszcz-strzyza-duzy-potencjal-ID4DO8M"
+  },
+  {
    "id": "ogl66611138",
    "ocena": "ciekawa",
    "nowa": false,
@@ -156,6 +426,64 @@
    "pierwszy_raz": "2026-12-22"
   },
   {
+   "id": "oto-82.2-4-wielki-kack-id4cvmo",
+   "ocena": "ciekawa",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Wielki Kack",
+   "metraz": 82.15,
+   "pokoje": 4,
+   "cena": 849930,
+   "cena_poprzednia": null,
+   "cena_m2": 10346,
+   "odchylenie": -20.4,
+   "opis": "Nowa inwestycja (odbiór 2027), miejsce naziemne w cenie.",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/nowa-inwestycja-4-przestronne-pokoje-dla-rodziny-ID4Cvmo"
+  },
+  {
+   "id": "oto-92.7-4-przymorze-male-id4abal",
+   "ocena": "ciekawa",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Przymorze Małe",
+   "metraz": 92.7,
+   "pokoje": 4,
+   "cena": 1190000,
+   "cena_poprzednia": null,
+   "cena_m2": 12837,
+   "odchylenie": -19.8,
+   "opis": "Dwa poziomy, piętro domu z poddaszem i ogrodem, remont 2014.",
+   "uwagi": [
+    "2 poziomy",
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/klimatyczne-dwupoziomowe-mieszkanie-z-ogrodem-ID4ABAL"
+  },
+  {
+   "id": "oto-82.9-4-wielki-kack-id4cvmn",
+   "ocena": "ciekawa",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Wielki Kack",
+   "metraz": 82.86,
+   "pokoje": 4,
+   "cena": 878316,
+   "cena_poprzednia": null,
+   "cena_m2": 10600,
+   "odchylenie": -18.5,
+   "opis": "Nowa inwestycja (odbiór 2027), 2 łazienki.",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/4-przestronne-pokoje-dla-rodziny-z-dziecmi-2-laz-ID4Cvmn"
+  },
+  {
    "id": "oto-88.0-4-wielki-kack",
    "ocena": "ciekawa",
    "nowa": false,
@@ -174,6 +502,47 @@
    ],
    "url": "https://clicks.alerts.otodom.pl/f/a/LLIscYsESJ7b6tYz9w_zIQ~~/AAAHahA~/MsZDkwC4G2Hm8OVd6sUayVgnV-Kwx4q0yDGidyvhVqVL_rYHoyAnRvmAyrV6U1HAuQGGIxUJKwkTw0xzZa1RbnxNI7gfv2HiuEYB0etZTmOHyTd87pMcN4T763U-BCWWB2Vv09QdOVXDATGdtficYwfwHbNgfg7t06CKn2sHBYKvK-BbudD5f0lSnmQI8RF9e064Wn37W5qFVJewUIen4wm5OLlIKoYjGybeMoPpWx3yb7LiO549CanZ6eeZ_kg6_7S2972rfg_KWGVbu3M706x3rnGDItokj_-rrV8D2Mu9p3FpyOIaXkiQi9ZkEKaGQoLQUvqZmzh9hWHkPh6j7ZrYsOUO_lRBEsCgCW0PiPePRL37KXCKkVPgntb4zU6F2i6u5PuUlrzRp4XG4EpP7D-lkGCB6DopxYwzH8Y_TMI~",
    "pierwszy_raz": "2026-12-28"
+  },
+  {
+   "id": "oto-106.7-4-oliwa-id4df1j",
+   "ocena": "ciekawa",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Oliwa",
+   "metraz": 106.66,
+   "pokoje": 4,
+   "cena": 1599000,
+   "cena_poprzednia": null,
+   "cena_m2": 14992,
+   "odchylenie": -16.7,
+   "opis": "Po remoncie.",
+   "uwagi": [
+    "parter",
+    "parter",
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/oliwa-4-pok-super-lokalizacja-2-duze-piwnice-ID4DF1J"
+  },
+  {
+   "id": "oto-147.8-6-siedlce-id4elod",
+   "ocena": "ciekawa",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Siedlce",
+   "metraz": 147.8,
+   "pokoje": 6,
+   "cena": 1540000,
+   "cena_poprzednia": null,
+   "cena_m2": 10419,
+   "odchylenie": -16.6,
+   "opis": "Dwa poziomy.",
+   "uwagi": [
+    "2 poziomy",
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/komfortowe-mieszkanie-z-dusza-ID4Elod"
   },
   {
    "id": "oto-78.2-5-wrzeszcz-gorny",
@@ -213,6 +582,45 @@
    ],
    "url": "https://clicks.alerts.otodom.pl/f/a/0TUFveGumsHi_4W8R7XN6A~~/AAAHahA~/NctGpmZQJHHrCmZTi1H8DwoIlzVWEFyVd-lw9uju6tJa4cwfMrt5uyegHqdbyqnmvSVvT592Liu3FtaRBw8-YKf1CsIazeBTQx3SpE0w723Z1mMz-VYtVihsfaTZa7R3sZ51yYFl-iJ1tXzGzSAtVudF8BH3GAf7sC0gAhUE5SwFpsPRvGXtIaRaeDYnbWcBj9as_GGpPdDdxsB6I8FtSaDd0wb4pyJZiMPOsbgUju9ocQ7iL49ypy1gqSUqyqRVM9Yy3TAZRlKikqv2Z404J_YqvqwsVYkKiN0YOoRuP0TzhXsXR_m18jyshDl7yMOovG84raeinOkWugmIXXHg0fjm05aJNSP1DeW1lxQH46JePVmSeRlEYEO3yZWTNRi4h292YfoB2prH8Z1m8xhlHA~~",
    "pierwszy_raz": "2026-12-28"
+  },
+  {
+   "id": "oto-102.5-4-wielki-kack-id4dr09",
+   "ocena": "ciekawa",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Wielki Kack",
+   "metraz": 102.5,
+   "pokoje": 4,
+   "cena": 1150000,
+   "cena_poprzednia": null,
+   "cena_m2": 11220,
+   "odchylenie": -13.7,
+   "opis": "Balkon.",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/przestronne-mieszkanie-4-pokojowe-z-duzym-balkonem-ID4DR09"
+  },
+  {
+   "id": "oto-96.0-4-dzialki-lesne-id4lctf",
+   "ocena": "ciekawa",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Działki Leśne",
+   "metraz": 96,
+   "pokoje": 4,
+   "cena": 999000,
+   "cena_poprzednia": null,
+   "cena_m2": 10406,
+   "odchylenie": -13.3,
+   "opis": "Winda, 2 balkony.",
+   "uwagi": [
+    "mediana niepewna",
+    "ogłoszenie od 2023, sprawdzić aktualność"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/4-pokoje-blisko-skm-ID4lcTf"
   },
   {
    "id": "ogl66611564",
@@ -257,6 +665,46 @@
    "pierwszy_raz": "2026-12-25"
   },
   {
+   "id": "oto-84.3-4-wielki-kack-id4cvc0",
+   "ocena": "ciekawa",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Wielki Kack",
+   "metraz": 84.3,
+   "pokoje": 4,
+   "cena": 999000,
+   "cena_poprzednia": null,
+   "cena_m2": 11851,
+   "odchylenie": -8.8,
+   "opis": "Dwa poziomy, tytuł podaje 80,7 m².",
+   "uwagi": [
+    "2 poziomy",
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/dwupoziomowe-80-7-m-4-pokoje-fikakowo-balkon-ID4Cvc0"
+  },
+  {
+   "id": "oto-79.8-4-wielki-kack-id4e5qi",
+   "ocena": "ciekawa",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Wielki Kack",
+   "metraz": 79.8,
+   "pokoje": 4,
+   "cena": 949000,
+   "cena_poprzednia": null,
+   "cena_m2": 11892,
+   "odchylenie": -8.5,
+   "opis": "Dwa poziomy.",
+   "uwagi": [
+    "2 poziomy",
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/4-pokoje-dwa-poziomy-fikakowo-gdynia-ID4E5qi"
+  },
+  {
    "id": "oto-84.0-4-oliwa",
    "ocena": "ciekawa",
    "nowa": false,
@@ -276,6 +724,131 @@
    ],
    "url": "https://clicks.alerts.otodom.pl/f/a/1VWBrxk5PNd1i3qxkx_Z5A~~/AAAHahA~/ClxWEwJsMhqjmqSEO1_xh5Zwwa208ouJEbdQAYzDs-btErGXLlU2G2LRAsbmsM3E8zJdNSJFFuzL32DMHSJJovDJ99DGVh02sd0oQWDQIgSijsL4G_sNS0mvuMQJkpkXWMFStRd8JIvezVmYPOlLSrY8PFwNdjFsQrRW5c_pYlXinNklgSWAM0wV4fWCsl2pJDdorO6P7e3d5X3i-JQeXGGjLUq5waxZeiEupf_7qoo_I8EtxZPammBqkdqPUCCq3c-gyvVgOI6M0s2U-aCWQuabJatBv8vaU2zJ49MSyZ-ypn5bf1SIzx33RfLDafXgJcglKNMm3sDqvlvbssG2USC1LHgtcVGubT-MN2opFKMfdRGE59LxkZMm_DC71_W-L8VNrnnnAY7mIGe2vPMY13VyjQu1GAjonRmdAD3vHvI~",
    "pierwszy_raz": "2026-12-24"
+  },
+  {
+   "id": "oto-80.5-4-dzialki-lesne-id4acwl",
+   "ocena": "ciekawa",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Działki Leśne",
+   "metraz": 80.49,
+   "pokoje": 4,
+   "cena": 898000,
+   "cena_poprzednia": null,
+   "cena_m2": 11157,
+   "odchylenie": -7,
+   "opis": "4 pokoje, 80.49 m².",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/gdynia-centrum-przestronne-4-pokoje-w-doskonalej-lokalizacji-ID4AcWL"
+  },
+  {
+   "id": "108.0-4-maly-kack-adr-s1k7x0",
+   "ocena": "ciekawa",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Mały Kack",
+   "metraz": 108,
+   "pokoje": 4,
+   "cena": 1450000,
+   "cena_poprzednia": null,
+   "cena_m2": 13426,
+   "odchylenie": -4.1,
+   "opis": "2. piętro.",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://adresowo.pl/o/mieszkanie-gdynia-maly-kack-ul-lipowa-4-pokojowe-s1k7x0"
+  },
+  {
+   "id": "oto-110.7-4-wrzeszcz-gorny-id4egbg",
+   "ocena": "srednia",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Górny",
+   "metraz": 110.72,
+   "pokoje": 4,
+   "cena": 1650000,
+   "cena_poprzednia": null,
+   "cena_m2": 14902,
+   "odchylenie": -9.7,
+   "opis": "4 pokoje, 110.72 m².",
+   "uwagi": [],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/4-pokoje-balkon-2-piwnice-gdansk-wrzeszcz-gorny-ID4EgBg"
+  },
+  {
+   "id": "oto-78.0-4-piecki-migowo-id4dhij",
+   "ocena": "srednia",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Piecki-Migowo",
+   "metraz": 78,
+   "pokoje": 4,
+   "cena": 969000,
+   "cena_poprzednia": null,
+   "cena_m2": 12423,
+   "odchylenie": -8,
+   "opis": "4 pokoje, 78 m².",
+   "uwagi": [
+    "do remontu"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/mieszkanie-4-pok-na-morenie-do-wlasnej-aranzacji-ID4DhIj"
+  },
+  {
+   "id": "oto-92.2-4-orlowo-id4egc1",
+   "ocena": "srednia",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Orłowo",
+   "metraz": 92.2,
+   "pokoje": 4,
+   "cena": 1790000,
+   "cena_poprzednia": null,
+   "cena_m2": 19414,
+   "odchylenie": -7.6,
+   "opis": "4 pokoje, 92.2 m².",
+   "uwagi": [],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/gdynia-orlowo-350-m-od-morza-ID4EgC1"
+  },
+  {
+   "id": "oto-93.6-4-redlowo-id4waac",
+   "ocena": "srednia",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Redłowo",
+   "metraz": 93.58,
+   "pokoje": 4,
+   "cena": 1733722,
+   "cena_poprzednia": null,
+   "cena_m2": 18527,
+   "odchylenie": -7.4,
+   "opis": "Stan deweloperski.",
+   "uwagi": [],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/4-pokoje-93-58-m2-2-loggie-redlowo-ID4wAAC"
+  },
+  {
+   "id": "oto-113.1-4-wrzeszcz-gorny-id4dsdm",
+   "ocena": "srednia",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Górny",
+   "metraz": 113.1,
+   "pokoje": 4,
+   "cena": 1753000,
+   "cena_poprzednia": null,
+   "cena_m2": 15500,
+   "odchylenie": -6.1,
+   "opis": "Kamienica.",
+   "uwagi": [],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/przestronne-4-pokoje-113-m-zadbana-kamienica-ID4Dsdm"
   },
   {
    "id": "oto-85.0-4-wrzeszcz-gorny",
@@ -317,6 +890,44 @@
    "pierwszy_raz": "2026-12-28"
   },
   {
+   "id": "oto-102.6-5-dzialki-lesne-id4xmqu",
+   "ocena": "srednia",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Działki Leśne",
+   "metraz": 102.6,
+   "pokoje": 5,
+   "cena": 1200000,
+   "cena_poprzednia": null,
+   "cena_m2": 11696,
+   "odchylenie": -2.5,
+   "opis": "Kamienica.",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/mieszkanie-w-kamienicy-ID4xmqU"
+  },
+  {
+   "id": "oto-103.2-4-siedlce-id4e0jo",
+   "ocena": "srednia",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Siedlce",
+   "metraz": 103.2,
+   "pokoje": 4,
+   "cena": 1269000,
+   "cena_poprzednia": null,
+   "cena_m2": 12297,
+   "odchylenie": -1.6,
+   "opis": "Winda.",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/balkon-winda-tuz-przy-centrum-gdanska-ID4E0Jo"
+  },
+  {
    "id": "ogl66613119",
    "ocena": "srednia",
    "nowa": false,
@@ -336,6 +947,191 @@
    ],
    "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/idealny-apartament-na-ostatnim-5-pietrze-bezposred-ogl66613119.html",
    "pierwszy_raz": "2026-12-28"
+  },
+  {
+   "id": "oto-83.0-4-oliwa-id4dddy",
+   "ocena": "srednia",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Oliwa",
+   "metraz": 82.96,
+   "pokoje": 4,
+   "cena": 1490000,
+   "cena_poprzednia": null,
+   "cena_m2": 17960,
+   "odchylenie": -0.2,
+   "opis": "Kamienica.",
+   "uwagi": [
+    "parter",
+    "parter",
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/4-pokoje-83m-odrestaurowana-kamienica-oliwa-ID4DDDY"
+  },
+  {
+   "id": "oto-96.8-4-vii-dwor-id4d2ak",
+   "ocena": "srednia",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "VII Dwór",
+   "metraz": 96.83,
+   "pokoje": 4,
+   "cena": 1450000,
+   "cena_poprzednia": null,
+   "cena_m2": 14975,
+   "odchylenie": -0.2,
+   "opis": "4 pokoje, 96.83 m².",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/okazja-pietro-kamienicy-w-oliwie-ID4D2Ak"
+  },
+  {
+   "id": "82.0-4-oliwa-adr-v4y0z5",
+   "ocena": "srednia",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Oliwa",
+   "metraz": 82,
+   "pokoje": 4,
+   "cena": 1483000,
+   "cena_poprzednia": null,
+   "cena_m2": 18019,
+   "odchylenie": 0.1,
+   "opis": "Prywatna, 1. piętro.",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://adresowo.pl/o/mieszkanie-gdansk-oliwa-ul-wita-stwosza-4-pokojowe-v4y0z5"
+  },
+  {
+   "id": "oto-80.0-4-piecki-migowo-id4dgns",
+   "ocena": "srednia",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Piecki-Migowo",
+   "metraz": 80,
+   "pokoje": 4,
+   "cena": 1090000,
+   "cena_poprzednia": null,
+   "cena_m2": 13625,
+   "odchylenie": 0.9,
+   "opis": "4 pokoje, 80 m².",
+   "uwagi": [],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/80-m-10-pietro-widok-na-zatoke-morena-ID4DGns"
+  },
+  {
+   "id": "oto-78.3-4-piecki-migowo-id4e0o4",
+   "ocena": "srednia",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Piecki-Migowo",
+   "metraz": 78.3,
+   "pokoje": 4,
+   "cena": 1089000,
+   "cena_poprzednia": null,
+   "cena_m2": 13908,
+   "odchylenie": 3,
+   "opis": "Winda.",
+   "uwagi": [],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/winda-78m2-4-pokoje-szkola-morena-piecki-migowo-ID4E0O4"
+  },
+  {
+   "id": "oto-92.5-4-siedlce-id4cybl",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Siedlce",
+   "metraz": 92.46,
+   "pokoje": 4,
+   "cena": 1199000,
+   "cena_poprzednia": null,
+   "cena_m2": 12968,
+   "odchylenie": 3.7,
+   "opis": "Użytkowa 92,46 m², po podłodze 112 m².",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/przestronne-4-pokojowe-mieszkanie-2-balkony-ID4CYBL"
+  },
+  {
+   "id": "oto-90.3-4-wielki-kack-id4dxmf",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Wielki Kack",
+   "metraz": 90.33,
+   "pokoje": 4,
+   "cena": 1250000,
+   "cena_poprzednia": null,
+   "cena_m2": 13838,
+   "odchylenie": 6.4,
+   "opis": "Dwa poziomy.",
+   "uwagi": [
+    "2 poziomy",
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/dwupoziomowe-sloneczne-mieszkanie-w-gdyni-ID4DXmf"
+  },
+  {
+   "id": "oto-86.2-4-piecki-migowo-id4c9za",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Piecki-Migowo",
+   "metraz": 86.2,
+   "pokoje": 4,
+   "cena": 1250000,
+   "cena_poprzednia": null,
+   "cena_m2": 14501,
+   "odchylenie": 7.4,
+   "opis": "4 pokoje, 86.2 m².",
+   "uwagi": [],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/4-pokojowe-mieszkanie-dla-rodziny-2-balkony-ID4C9ZA"
+  },
+  {
+   "id": "oto-114.9-4-piecki-migowo-id4dexg",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Piecki-Migowo",
+   "metraz": 114.92,
+   "pokoje": 4,
+   "cena": 1695644,
+   "cena_poprzednia": null,
+   "cena_m2": 14755,
+   "odchylenie": 9.3,
+   "opis": "Pierwotny.",
+   "uwagi": [],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/4-pokojowe-mieszkanie-114m2-balkon-bez-prowizji-ID4DexG"
+  },
+  {
+   "id": "oto-98.2-4-przymorze-wielkie-id4xdlc",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Przymorze Wielkie",
+   "metraz": 98.24,
+   "pokoje": 4,
+   "cena": 1789540,
+   "cena_poprzednia": null,
+   "cena_m2": 18216,
+   "odchylenie": 13.9,
+   "opis": "Pierwotny.",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/bulvar-apartments-mieszkanie-4-pok-c-2-02-ID4xdlc"
   },
   {
    "id": "oto-90.1-4-maly-kack",
@@ -359,6 +1155,213 @@
    "pierwszy_raz": "2026-12-28"
   },
   {
+   "id": "oto-92.0-4-przymorze-wielkie-id4dr74",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Przymorze Wielkie",
+   "metraz": 92,
+   "pokoje": 4,
+   "cena": 1699000,
+   "cena_poprzednia": null,
+   "cena_m2": 18467,
+   "odchylenie": 15.4,
+   "opis": "4 pokoje, 92 m².",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/mieszkanie-4-pok-w-apartamentowcu-na-przymorzu-w-ID4DR74"
+  },
+  {
+   "id": "oto-103.5-5-siedlce-id4dgis",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Siedlce",
+   "metraz": 103.5,
+   "pokoje": 5,
+   "cena": 1499000,
+   "cena_poprzednia": null,
+   "cena_m2": 14483,
+   "odchylenie": 15.9,
+   "opis": "Ogród.",
+   "uwagi": [
+    "parter",
+    "parter",
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/5-pokoi-103-m-z-ogrodem-i-salonem-3-75m-ID4DgIs"
+  },
+  {
+   "id": "oto-93.0-4-wrzeszcz-gorny-id4ekf2",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Górny",
+   "metraz": 93,
+   "pokoje": 4,
+   "cena": 1785000,
+   "cena_poprzednia": null,
+   "cena_m2": 19194,
+   "odchylenie": 16.3,
+   "opis": "4 pokoje, 93 m².",
+   "uwagi": [],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/niezwykly-apartament-dla-konesera-z-tarasem-ID4Ekf2"
+  },
+  {
+   "id": "oto-94.0-4-wielki-kack-id4b1wm",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Wielki Kack",
+   "metraz": 94,
+   "pokoje": 4,
+   "cena": 1429000,
+   "cena_poprzednia": null,
+   "cena_m2": 15202,
+   "odchylenie": 16.9,
+   "opis": "4 pokoje, 94 m².",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/wspanialy-apartament-4-pokojowy-pieknym-widokiem-ID4B1wM"
+  },
+  {
+   "id": "oto-91.7-4-maly-kack-id4ymyo",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Mały Kack",
+   "metraz": 91.7,
+   "pokoje": 4,
+   "cena": 1550000,
+   "cena_poprzednia": null,
+   "cena_m2": 16903,
+   "odchylenie": 20.7,
+   "opis": "4 pokoje, 91.7 m².",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/przestronne-mieszkanie-idealne-dla-rodziny-ID4yMYO"
+  },
+  {
+   "id": "oto-83.6-4-przymorze-male-id4doxc",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Przymorze Małe",
+   "metraz": 83.61,
+   "pokoje": 4,
+   "cena": 1634000,
+   "cena_poprzednia": null,
+   "cena_m2": 19543,
+   "odchylenie": 22.1,
+   "opis": "Garaż.",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/albatross-towers-4-pokoje-wysokie-wnetrza-hala-garazowa-ID4DOXC"
+  },
+  {
+   "id": "oto-92.8-4-wzgorze-sw.-maksymiliana-id4ctny",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Wzgórze Św. Maksymiliana",
+   "metraz": 92.81,
+   "pokoje": 4,
+   "cena": 1476000,
+   "cena_poprzednia": null,
+   "cena_m2": 15903,
+   "odchylenie": 22.3,
+   "opis": "4 pokoje, 92.81 m².",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/4-pokoje-i-92-m2-i-dobra-lokalizacja-ID4CTny"
+  },
+  {
+   "id": "oto-84.4-5-strzyza-id4t9qs",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Strzyża",
+   "metraz": 84.41,
+   "pokoje": 5,
+   "cena": 1550000,
+   "cena_poprzednia": null,
+   "cena_m2": 18363,
+   "odchylenie": 22.4,
+   "opis": "Dwa poziomy.",
+   "uwagi": [
+    "2 poziomy",
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/klimatyczne-mieszkanie-we-wrzeszczu-ID4t9qS"
+  },
+  {
+   "id": "oto-89.8-4-piecki-migowo-id4apeq",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Piecki-Migowo",
+   "metraz": 89.83,
+   "pokoje": 4,
+   "cena": 1500261,
+   "cena_poprzednia": null,
+   "cena_m2": 16701,
+   "odchylenie": 23.7,
+   "opis": "Pierwotny.",
+   "uwagi": [],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/nowoczesne-mieszkanie-w-centrum-migowa-ID4APeq"
+  },
+  {
+   "id": "oto-101.1-4-piecki-migowo-id4drwx",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Piecki-Migowo",
+   "metraz": 101.1,
+   "pokoje": 4,
+   "cena": 1690000,
+   "cena_poprzednia": null,
+   "cena_m2": 16716,
+   "odchylenie": 23.8,
+   "opis": "4 pokoje, 101.1 m².",
+   "uwagi": [],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/4-pokoje-101-m-alfa-park-gdansk-morena-ID4DrWx"
+  },
+  {
+   "id": "oto-100.0-4-grabowek-id4diaz",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Grabówek",
+   "metraz": 100,
+   "pokoje": 4,
+   "cena": 1240000,
+   "cena_poprzednia": null,
+   "cena_m2": 12400,
+   "odchylenie": 24,
+   "opis": "Dwa poziomy.",
+   "uwagi": [
+    "2 poziomy",
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/100-m-dwa-poziomy-dwa-balkony-las-za-oknem-gdynia-grabowek-ID4DIAZ"
+  },
+  {
    "id": "oto-99.0-5-piecki-migowo",
    "ocena": "droga",
    "nowa": false,
@@ -376,6 +1379,61 @@
    ],
    "url": "https://clicks.alerts.otodom.pl/f/a/sPwp-a4DzXzkyxsiMdrdJQ~~/AAAHahA~/xZu1UB4cmVcXovE0Fi8gq_YIn88Epm3S43bzixiGjmlNogljSKkvQGX1KJfVk6wEGRHdpLRqntJzowCsARwtPPQRWb_6nQ-R8rV_DxsYPPtrjtbJT-QBYx-OtBV1stfojMmdOUmFCrAp_xyQJOiEFv5JBcXchytv7k0qOX5itBrQxqozEM2sy7oRcTF9lTiFg4cYyijB2acba8qFrC_5YzSGoizTniFVH6M6Njln-XdTiVGoykQIQIONK5Fb-rUlC2kl6J_2m3gg3M2sFaUMUrhsnmIBofUeC8YU8jBQXsJxjwe1bufGovmBki32va8oCv-ofzQhm_wOt9jopIyIEU_fAjbtvP7sf4G_nFTTw-Il7ZECxuEb0bBbVxj9hK_hZ4SxAfndvtGK_mOLqf0kUY-RPKuA9eWonqjacmIKrCg~",
    "pierwszy_raz": "2026-12-24"
+  },
+  {
+   "id": "oto-81.1-4-piecki-migowo-id4e90x",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Piecki-Migowo",
+   "metraz": 81.08,
+   "pokoje": 4,
+   "cena": 1384715,
+   "cena_poprzednia": null,
+   "cena_m2": 17078,
+   "odchylenie": 26.5,
+   "opis": "Pierwotny.",
+   "uwagi": [],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/4-pokojowe-mieszkanie-81m2-bez-prowizji-ID4E90x"
+  },
+  {
+   "id": "79.0-4-piecki-migowo-adr-z8i6q2",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Piecki-Migowo",
+   "metraz": 79,
+   "pokoje": 4,
+   "cena": 1350000,
+   "cena_poprzednia": null,
+   "cena_m2": 17089,
+   "odchylenie": 26.6,
+   "opis": "Prywatna, 5. piętro.",
+   "uwagi": [],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://adresowo.pl/o/mieszkanie-gdansk-morena-ul-magellana-4-pokojowe-z8i6q2"
+  },
+  {
+   "id": "oto-91.7-4-maly-kack-id4e8sv",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Mały Kack",
+   "metraz": 91.7,
+   "pokoje": 4,
+   "cena": 1650000,
+   "cena_poprzednia": null,
+   "cena_m2": 17993,
+   "odchylenie": 28.5,
+   "opis": "4 pokoje, 91.7 m².",
+   "uwagi": [
+    "parter",
+    "parter",
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/gdynia-maly-kack-apartamenty-na-polanie-4-pokoje-ID4E8SV"
   },
   {
    "id": "oto-85.0-4-piecki-migowo-1510000",
@@ -435,6 +1493,25 @@
    "pierwszy_raz": "2026-12-26"
   },
   {
+   "id": "oto-80.0-4-przymorze-wielkie-id4db8k",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Przymorze Wielkie",
+   "metraz": 80.04,
+   "pokoje": 4,
+   "cena": 1750000,
+   "cena_poprzednia": null,
+   "cena_m2": 21864,
+   "odchylenie": 36.7,
+   "opis": "4 pokoje, 80.04 m².",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/jagiellonska-premium-2-duze-loggie-blisko-morza-ID4Db8k"
+  },
+  {
    "id": "oto-83.0-4-zaspa-rozstaje",
    "ocena": "droga",
    "nowa": false,
@@ -455,6 +1532,23 @@
    "pierwszy_raz": "2026-12-28"
   },
   {
+   "id": "oto-87.6-4-piecki-migowo-id4ap8r",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Piecki-Migowo",
+   "metraz": 87.59,
+   "pokoje": 4,
+   "cena": 1670491,
+   "cena_poprzednia": null,
+   "cena_m2": 19072,
+   "odchylenie": 41.3,
+   "opis": "Pierwotny.",
+   "uwagi": [],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/nowoczesne-mieszkanie-w-centrum-migowa-ID4AP8R"
+  },
+  {
    "id": "oto-80.3-4-tysiaclecia",
    "ocena": "droga",
    "nowa": false,
@@ -472,6 +1566,45 @@
    ],
    "url": "https://clicks.alerts.otodom.pl/f/a/gTFKs1bqNZShTiA6byG7LA~~/AAAHahA~/pDOKl1w3-eiKbFP5fCgM_CMYatx3ZzFgu6vM2Xnc4oj5yTJRvkUL_XSy2iiNDQYyoF5qaPCnvNh6fk_VZBTucMHzlHR7yeW6x9tr9gNLfQmUnXBEaQreWmxee3zkqWFkgOdUW_lTGHYXE-iknpAxApXaxksaAyitxCV0TUu4giYO5e75ysjotrlmZkg-58To89LGwrtLOX-8IaUU2HQlq3IMxAyFIZawTYL9oyOWMfOtdDfuw_X_PS0NAIC-GPqpp479Ij6fS13Cx03E8gTvqEC9LschJBb2yNukzme6RTDmIU2VuL4VJVsGX8YREIWDUNBgBYUGmRcdihESCONWnQa8i7ZZhKbr5bfJBqUZ5-bmEGmtFPNiYrPfqoYAQprjt4xVPPd9MIqmQwhdnSeTc7aRzEBZutheUhAkdqVlifg~",
    "pierwszy_raz": "2026-12-15"
+  },
+  {
+   "id": "oto-87.0-4-grabowek-id4d0wg",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Grabówek",
+   "metraz": 86.95,
+   "pokoje": 4,
+   "cena": 1320000,
+   "cena_poprzednia": null,
+   "cena_m2": 15181,
+   "odchylenie": 51.8,
+   "opis": "Garaż.",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/ul-komandorska-gdynia-86-95-m-2-miejsca-w-hali-ID4D0wg"
+  },
+  {
+   "id": "oto-99.2-4-grabowek-id4eo9v",
+   "ocena": "droga",
+   "nowa": true,
+   "miasto": "Gdynia",
+   "dzielnica": "Grabówek",
+   "metraz": 99.2,
+   "pokoje": 4,
+   "cena": 1517000,
+   "cena_poprzednia": null,
+   "cena_m2": 15292,
+   "odchylenie": 52.9,
+   "opis": "Dwa poziomy.",
+   "uwagi": [
+    "2 poziomy",
+    "mediana niepewna"
+   ],
+   "pierwszy_raz": "2026-12-29",
+   "url": "https://www.otodom.pl/pl/oferta/apartament-blisko-lasu-z-widokiem-na-morze-i-dodatkowym-studio-ID4Eo9V"
   }
  ]
 }
