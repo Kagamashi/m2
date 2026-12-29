@@ -1,0 +1,477 @@
+{
+ "data": "2026-12-29",
+ "podsumowanie": "Jedna nowa oferta: 5 pokoi we Wrzeszczu Górnym, 133 m², cena ok. 32% poniżej mediany (spółdzielcze prawo własności, do weryfikacji); poza tym zestawienie z ostatnich dni bez zmian cen.",
+ "oferty": [
+  {
+   "id": "oto-86.1-4-piecki-migowo",
+   "ocena": "spadek",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": "Piecki-Migowo",
+   "metraz": 86.12,
+   "pokoje": 4,
+   "cena": 1450949,
+   "cena_poprzednia": 1500244,
+   "cena_m2": 16848,
+   "odchylenie": 24.8,
+   "opis": "Deweloperski lokal Allcon z balkonem; cena spadła o ok. 3%, ale wciąż dużo nad medianą.",
+   "uwagi": [
+    "pierwotny",
+    "możliwe, że to inny lokal tego dewelopera"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/J_qmn9d7QVoHApfum6TVwg~~/AAAHahA~/dIs-z0bxhZ7Z7Z9_ABZvuX0J1eOdGRJiF2eHy1fCrzv7vtGSqhjx0h-NgBLSw94tGpqHlAYgUnv86XMFauPIV_cun8WKIOZzh7J4LPl7OEd8KdVr9cMugQ1_q3qTcvVrpbNpf01tDvLWi6Y0zoSDHQl8BBqPdwhUsMDw_oHVcBBZzWG5CRElBq1PCQOO2msH2PCdDFIRT43mYbNoJbO8IhFgw7AMxtde5BXV3JMJ765NKKcSxiohuwyFThosonXdPLwQNjI4riLoVt1aGPd4SnVSpxoACslzv36HjHsbn0W2r7fq_OOs4YPQBeBnGT9XHryqOP46BBFaZZR1KHO8GJjlyd7MmbbTdsZiOIwtpmwS9-EBXzmp0xGr_hY07fI0I8DFXj8jDffGSPH2XgXaxA~~",
+   "pierwszy_raz": "2026-12-21"
+  },
+  {
+   "id": "oto-133.3-5-wrzeszcz-gorny",
+   "ocena": "okazja",
+   "nowa": true,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Górny",
+   "metraz": 133.3,
+   "pokoje": 5,
+   "cena": 1490000,
+   "cena_poprzednia": null,
+   "cena_m2": 11178,
+   "odchylenie": -32.3,
+   "opis": "Dwupoziomowy apartament z kominkiem, spółdzielcze prawo własności, ul. Zabytkowa.",
+   "uwagi": [
+    "2 poziomy",
+    "spółdzielcze prawo własności",
+    "cena wyraźnie niska — zweryfikować"
+   ],
+   "pierwszy_raz": "2026-12-28",
+   "url": "https://clicks.alerts.otodom.pl/f/a/sv5SqdwFdXfUxTS_rk53qA~~/AAAHahA~/-O9i9AoCCiTzmC76XzxKCMlkd6oa8ft4jW1Et4je7YjV2iq-QMiZ8y3o_Z2ZcxTccl7xATUT5DeCWYnDC9loLLZSqoYFs1hZp5VpR8UhyT0SiTuYOaAIW3hYwXC9qxbSrmcKCB_skR-zKS29wN4RdbOQmoXbd8JnutedtNReRH6PwkHOMNbg1DpeBLIX_lU_VFEuYJVLOGezSrFrEnO4ShPThtbf7ck122o7Wm5pkkIgst2Pjl-5VSMwfD6xIJMZhgFUvhgyq5XKOcsC9VjE1xUo0T_ewlMDGq5BD7zrh8qkeQ-8u-Z33KtilOHqX9hFhKGg7cxmkqMcSERVBtaOnUEwr_P9dpbTBa3cvxjSI0RSUnRhzyDuOsaI7PNB-Dd_az1ol8VUOF-5hEbcemksSPhSygypAawAO9H9Q-8z7tC8YMbBA-iy3JXaPFCdR55m"
+  },
+  {
+   "id": "oto-87.2-5-wrzeszcz-gorny",
+   "ocena": "okazja",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Górny",
+   "metraz": 87.17,
+   "pokoje": 5,
+   "cena": 979000,
+   "cena_poprzednia": null,
+   "cena_m2": 11231,
+   "odchylenie": -31.9,
+   "opis": "Kamienica we Wrzeszczu, 5 pokoi; „ogromny potencjał” sugeruje remont.",
+   "uwagi": [
+    "kamienica",
+    "stan do sprawdzenia",
+    "cena wyraźnie niska — zweryfikować"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/l1H0r7lvxpNl25luZuAIFQ~~/AAAHahA~/HHJWFd4USoz7YPaqPCTRRy366F0dK--WkTIC56Hp6CwTX4iJ2KJoFmR_W4uebJ87oqAHug5RKuMT0F1JsBEXjALBrKmxrjrO3Acml-FEth4XrwR9tWf47gmYW8zlNg7Jjahf-yFDqMBz3deoSyfvoPh41l-Xun7lWHSKLvzz_tdv0jPiLQmDqSxhm9A8qgsZe_o4Zh7W6xAyPRK9ilQ7jmyGGCmL4Xr6IGgXE1aJyjc2eueaQ-OPG3tQlR0Q7ETeWPNDi9V9w36uvyzzA7A6daVPyqY22kLzUyYKMKI0_5Q1nvhPcKHZ_gfgtiX7vPLZGhGVXYmXUwQJQLF3V8MykrNlXb7OTabcyrN1aovTU_4uOjlxJx8vYTuG92KJWfwih0TOvBLYoQDqvEzpZ7a8PBdCvNjTo2cAqnHbeysfavQ~",
+   "pierwszy_raz": "2026-12-28"
+  },
+  {
+   "id": "oto-87.3-5-wrzeszcz-dolny",
+   "ocena": "okazja",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Dolny",
+   "metraz": 87.3,
+   "pokoje": 5,
+   "cena": 1200000,
+   "cena_poprzednia": null,
+   "cena_m2": 13746,
+   "odchylenie": -14.1,
+   "opis": "5 pokoi w centrum Wrzeszcza, balkon i miejsce parkingowe.",
+   "uwagi": [
+    "parking",
+    "balkon"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/lbSDZQEiMGXkscV6a5M_tg~~/AAAHahA~/CnCbZ_tTUbYNuMvYubSHyqGjKA0GIrmpTOlsDC74FPkCKg2bNTmpdZzAahy_iooUETL6j0orvKwcCa8cJNBhNCe9nNQT1XKRLxNkNmBHDsxJcy-LRLVDtG3UguWmp54KxQnk6v6GVEvV7j0pPLu6Y3ePlcsRpuXYBsVJFVvigps_Cn-qBairfjtDQpv6NX1_23oRyVYXvznk9caewF9ghTehD7jslmlU7LmXA76jEm5gIa7hHIfzw8c7nwMJYZ2s8tXiGsWcC52sFu2F3ZpmLgQam9HoOZW-shL-xPCpSfSeK1H7N2rbij0cfWumOWKHVMJeAx5Un8tZHKGecBqBMLZeq8K74nCDBjeg4q8QGSubzdTd32Urzk4I-TudV6p1MK_yZfDEIi00tgvVa6096sCkEd4-p0XMr8Z8ugnPzi4~",
+   "pierwszy_raz": "2026-12-05"
+  },
+  {
+   "id": "ogl66611781",
+   "ocena": "ciekawa",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": null,
+   "metraz": 103.0,
+   "pokoje": 5,
+   "cena": 888400,
+   "cena_poprzednia": null,
+   "cena_m2": 8625,
+   "odchylenie": -35.2,
+   "opis": "Pięć pokoi z ogrodem; wygląda raczej na zabudowę dwurodzinną niż blok.",
+   "uwagi": [
+    "ogród",
+    "bezczynszowe",
+    "lokalizacja do sprawdzenia",
+    "cena do weryfikacji"
+   ],
+   "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/5-pokoi-poludniowy-ogrod-promocja-do-konca-roku-bezczynszowe-ogl66611781.html",
+   "pierwszy_raz": "2026-12-24"
+  },
+  {
+   "id": "ogl66613231",
+   "ocena": "ciekawa",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": null,
+   "metraz": 90.99,
+   "pokoje": 5,
+   "cena": 870000,
+   "cena_poprzednia": null,
+   "cena_m2": 9561,
+   "odchylenie": -28.1,
+   "opis": "Trzy poziomy, cztery sypialnie, osobna kuchnia i hala garażowa.",
+   "uwagi": [
+    "3 poziomy",
+    "garaż",
+    "osobna kuchnia",
+    "lokalizacja do sprawdzenia",
+    "ogłoszenie odnowione pod nowym numerem"
+   ],
+   "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/3-poziomowe-mieszkanie-4-sypialnie-osobna-kuchnia-garderoba-hala-garazowa-ogl66613231.html",
+   "pierwszy_raz": "2026-12-15",
+   "poprzednie_id": [
+    "ogl66610195",
+    "ogl66611165",
+    "ogl66612505"
+   ]
+  },
+  {
+   "id": "ogl66611138",
+   "ocena": "ciekawa",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": "Siedlce",
+   "metraz": 120.0,
+   "pokoje": 4,
+   "cena": 1179000,
+   "cena_poprzednia": null,
+   "cena_m2": 9825,
+   "odchylenie": -21.4,
+   "opis": "Przestronne, słoneczne mieszkanie z miejscem w hali garażowej.",
+   "uwagi": [
+    "garaż",
+    "mediana niepewna",
+    "do negocjacji"
+   ],
+   "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/do-negocjacji-przestronne-i-sloneczne-mieszkanie-z-miejscem-w-hali-ogl66611138.html",
+   "pierwszy_raz": "2026-12-22"
+  },
+  {
+   "id": "oto-88.0-4-wielki-kack",
+   "ocena": "ciekawa",
+   "nowa": false,
+   "miasto": "Gdynia",
+   "dzielnica": "Wielki Kack",
+   "metraz": 88.01,
+   "pokoje": 4,
+   "cena": 939000,
+   "cena_poprzednia": null,
+   "cena_m2": 10669,
+   "odchylenie": -17.9,
+   "opis": "Cztery pokoje i dwie łazienki, „przestrzeń jak w domu”.",
+   "uwagi": [
+    "2 łazienki",
+    "mediana niepewna"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/LLIscYsESJ7b6tYz9w_zIQ~~/AAAHahA~/MsZDkwC4G2Hm8OVd6sUayVgnV-Kwx4q0yDGidyvhVqVL_rYHoyAnRvmAyrV6U1HAuQGGIxUJKwkTw0xzZa1RbnxNI7gfv2HiuEYB0etZTmOHyTd87pMcN4T763U-BCWWB2Vv09QdOVXDATGdtficYwfwHbNgfg7t06CKn2sHBYKvK-BbudD5f0lSnmQI8RF9e064Wn37W5qFVJewUIen4wm5OLlIKoYjGybeMoPpWx3yb7LiO549CanZ6eeZ_kg6_7S2972rfg_KWGVbu3M706x3rnGDItokj_-rrV8D2Mu9p3FpyOIaXkiQi9ZkEKaGQoLQUvqZmzh9hWHkPh6j7ZrYsOUO_lRBEsCgCW0PiPePRL37KXCKkVPgntb4zU6F2i6u5PuUlrzRp4XG4EpP7D-lkGCB6DopxYwzH8Y_TMI~",
+   "pierwszy_raz": "2026-12-28"
+  },
+  {
+   "id": "oto-78.2-5-wrzeszcz-gorny",
+   "ocena": "ciekawa",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Górny",
+   "metraz": 78.2,
+   "pokoje": 5,
+   "cena": 1099000,
+   "cena_poprzednia": null,
+   "cena_m2": 14054,
+   "odchylenie": -14.8,
+   "opis": "Pięć pokoi we Wrzeszczu na ok. 78 m², sprzedawane jako inwestycyjne.",
+   "uwagi": [
+    "stan do weryfikacji"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/jiHvZ_UNDdbHDFgjldsGbQ~~/AAAHahA~/lNBvCyrdNl4gMjdx1SnUz6_CeStCBhsS0sSFnpjuSDS7iHGehSgDrND9cDf2_9VSy4810oQWC1t3J_rx2BXRpZqwuneMiBDSlhJXvDngKOXL0w8WpvxHo8MBMKEhJu9fa7ltbGc9LD3iQ-kLaZGu3x5yaPliXgGRf3zrZ95o7_hI6bSmUcCo2htp5vMynCqfgyMZGpvnw8eBIJnbOXK7JsESz71ylBm16R-2_G0CypAoXgN2l_wbxZoHJaUyiZpFGskEbX97uzmFaBeCDTqvsjvRRvSe4k8uF3JWx10uoJ6DA8g3B8colh-ht_vr58FAgtgUYxp4D3ea8bZlwRqFpnQLMaNAH7ZQ9H2LH10EoEZHrTQ_PnuoEaSkZfUOHI5x3f3XfB8vY3ydPApsFV2LoTOOYxTmAQwGtRmdoRjQ4nk~",
+   "pierwszy_raz": "2026-12-28"
+  },
+  {
+   "id": "oto-82.0-4-oliwa",
+   "ocena": "ciekawa",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": "Oliwa",
+   "metraz": 82.0,
+   "pokoje": 4,
+   "cena": 1258445,
+   "cena_poprzednia": null,
+   "cena_m2": 15347,
+   "odchylenie": -14.7,
+   "opis": "Oliwa, cztery pokoje z balkonem.",
+   "uwagi": [
+    "balkon",
+    "mediana niepewna"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/0TUFveGumsHi_4W8R7XN6A~~/AAAHahA~/NctGpmZQJHHrCmZTi1H8DwoIlzVWEFyVd-lw9uju6tJa4cwfMrt5uyegHqdbyqnmvSVvT592Liu3FtaRBw8-YKf1CsIazeBTQx3SpE0w723Z1mMz-VYtVihsfaTZa7R3sZ51yYFl-iJ1tXzGzSAtVudF8BH3GAf7sC0gAhUE5SwFpsPRvGXtIaRaeDYnbWcBj9as_GGpPdDdxsB6I8FtSaDd0wb4pyJZiMPOsbgUju9ocQ7iL49ypy1gqSUqyqRVM9Yy3TAZRlKikqv2Z404J_YqvqwsVYkKiN0YOoRuP0TzhXsXR_m18jyshDl7yMOovG84raeinOkWugmIXXHg0fjm05aJNSP1DeW1lxQH46JePVmSeRlEYEO3yZWTNRi4h292YfoB2prH8Z1m8xhlHA~~",
+   "pierwszy_raz": "2026-12-28"
+  },
+  {
+   "id": "ogl66611564",
+   "ocena": "ciekawa",
+   "nowa": false,
+   "miasto": "Gdynia",
+   "dzielnica": "Grabówek",
+   "metraz": 89.6,
+   "pokoje": 4,
+   "cena": 779000,
+   "cena_poprzednia": null,
+   "cena_m2": 8694,
+   "odchylenie": -13.1,
+   "opis": "Grabówek, 1. piętro, cena bardzo niska jak na ten metraż.",
+   "uwagi": [
+    "1. piętro",
+    "mediana niepewna",
+    "cena i stan do weryfikacji"
+   ],
+   "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-grabowek-4-pokoje-1-pietro-ogl66611564.html",
+   "pierwszy_raz": "2026-12-23"
+  },
+  {
+   "id": "ogl66612154",
+   "ocena": "ciekawa",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": null,
+   "metraz": 92.0,
+   "pokoje": 5,
+   "cena": 1090000,
+   "cena_poprzednia": null,
+   "cena_m2": 11848,
+   "odchylenie": -10.9,
+   "opis": "Dwupoziomowe po remoncie na zamkniętym osiedlu, od właściciela.",
+   "uwagi": [
+    "2 poziomy",
+    "po remoncie",
+    "lokalizacja do sprawdzenia"
+   ],
+   "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/dwupoziomowe-5-pokoi-po-remoncie-zamkniete-osi-ogl66612154.html",
+   "pierwszy_raz": "2026-12-25"
+  },
+  {
+   "id": "oto-84.0-4-oliwa",
+   "ocena": "ciekawa",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": "Oliwa",
+   "metraz": 84.0,
+   "pokoje": 4,
+   "cena": 1390000,
+   "cena_poprzednia": null,
+   "cena_m2": 16548,
+   "odchylenie": -8.1,
+   "opis": "Klimatyczna kamienica w Oliwie.",
+   "uwagi": [
+    "kamienica",
+    "mediana niepewna",
+    "stan do weryfikacji"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/1VWBrxk5PNd1i3qxkx_Z5A~~/AAAHahA~/ClxWEwJsMhqjmqSEO1_xh5Zwwa208ouJEbdQAYzDs-btErGXLlU2G2LRAsbmsM3E8zJdNSJFFuzL32DMHSJJovDJ99DGVh02sd0oQWDQIgSijsL4G_sNS0mvuMQJkpkXWMFStRd8JIvezVmYPOlLSrY8PFwNdjFsQrRW5c_pYlXinNklgSWAM0wV4fWCsl2pJDdorO6P7e3d5X3i-JQeXGGjLUq5waxZeiEupf_7qoo_I8EtxZPammBqkdqPUCCq3c-gyvVgOI6M0s2U-aCWQuabJatBv8vaU2zJ49MSyZ-ypn5bf1SIzx33RfLDafXgJcglKNMm3sDqvlvbssG2USC1LHgtcVGubT-MN2opFKMfdRGE59LxkZMm_DC71_W-L8VNrnnnAY7mIGe2vPMY13VyjQu1GAjonRmdAD3vHvI~",
+   "pierwszy_raz": "2026-12-24"
+  },
+  {
+   "id": "oto-85.0-4-wrzeszcz-gorny",
+   "ocena": "srednia",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Górny",
+   "metraz": 85.0,
+   "pokoje": 4,
+   "cena": 1350000,
+   "cena_poprzednia": null,
+   "cena_m2": 15882,
+   "odchylenie": -3.7,
+   "opis": "Wrzeszcz, kamienica, cena niemal w medianie.",
+   "uwagi": [
+    "kamienica",
+    "stan do weryfikacji"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/HafhiclXvwXYVveiX9kV6Q~~/AAAHahA~/AnliG8S0xSQd03yEK51bICS4vtmKTRJuVDDsT0Rygj0pr9kvwthKq_TlvFN2YxLME4IC5tQrAQrwVMNA-YSwSVHieUbOdAlphaPqj76HKRCnap9C9GeSvCRn02KDQ0X2-9Lkd26ZCldHvnwEKqwfgDH3XlrYNY6fdlHaEy6B3o01o4flJr4_bQWQ_o7hVhN90mkZz-G2a97bUEJ2XhnvKw7j_hkyP9woGAc9W-yOPbDCHE_l_Y4UNV_NZ89nPdYjX7z35aF6vJOK40MDsEAlJpUtc9mDhjdTvmq_xD_lHcl-ISTabwinp68y2R6VpHLBqB65zSD-rTSrNn1KsLT0ueLiDS6DZuJH7X4_jWRFqpYQTDIRNO8GqInrx-Z6gY3r4GUjQs1Lo5guTkyETmhtmQ~~",
+   "pierwszy_raz": "2026-12-24"
+  },
+  {
+   "id": "oto-106.0-4-wrzeszcz-gorny",
+   "ocena": "srednia",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": "Wrzeszcz Górny",
+   "metraz": 106.0,
+   "pokoje": 4,
+   "cena": 1690000,
+   "cena_poprzednia": null,
+   "cena_m2": 15943,
+   "odchylenie": -3.4,
+   "opis": "Duży apartament w odrestaurowanej kamienicy w centrum Wrzeszcza.",
+   "uwagi": [
+    "kamienica po renowacji"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/OrO6A-7Vh00_Bi2I3baA5w~~/AAAHahA~/ikmVi0nOsSt2GN39tX3qw4p_fT7CistfxpRVHvcl75ryzmc3TQkJbxlGKb7aObxyilielm0Zxu1VsbBAaPNYLnfy0T7mVdMdJPdnomlT24YbwwwscMzKyyj-HIxY_Wq3w4byY2UAxY9sPH0oloMph6vgYZ5N0XDAnXsCKF_Ka3wlNE6TG4H4noWFQIU5OLBBdYiULoZx2U6GxpI5Nl9xf9gkwLqVPd5wwvSs6FkeXPfXLraYMNVVQFs7517XQsiLW6eVedH6zwAqwuooKo3VfnR6kAfo82G-CQnKWFYckzzRqd_Iu80sOy7chRI8WdP1MUJT6KweHaX11-P-FWA7ItnFK_P-BmhQh6dFnjpVhzkP2b1HAOAtRjhK-RM2ej8QB_qUUIkjB37AwffO9WV2bN1e39I7_UpDLxqYdrBAVb5CzHRdvIXNwBoFqRcjzM5m",
+   "pierwszy_raz": "2026-12-28"
+  },
+  {
+   "id": "ogl66613119",
+   "ocena": "srednia",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": null,
+   "metraz": 81.82,
+   "pokoje": 4,
+   "cena": 1084000,
+   "cena_poprzednia": null,
+   "cena_m2": 13249,
+   "odchylenie": -0.4,
+   "opis": "Deweloperski apartament na ostatnim piętrze, bez prowizji.",
+   "uwagi": [
+    "pierwotny",
+    "ostatnie piętro",
+    "lokalizacja do sprawdzenia"
+   ],
+   "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/idealny-apartament-na-ostatnim-5-pietrze-bezposred-ogl66613119.html",
+   "pierwszy_raz": "2026-12-28"
+  },
+  {
+   "id": "oto-90.1-4-maly-kack",
+   "ocena": "droga",
+   "nowa": false,
+   "miasto": "Gdynia",
+   "dzielnica": "Mały Kack",
+   "metraz": 90.1,
+   "pokoje": 4,
+   "cena": 1449000,
+   "cena_poprzednia": null,
+   "cena_m2": 16082,
+   "odchylenie": 14.9,
+   "opis": "Cena wyraźnie nad medianą dzielnicy.",
+   "uwagi": [
+    "garaż/postojowe",
+    "taras/ogród",
+    "mediana niepewna"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/-abpcA352FXUmO3Nb__ySg~~/AAAHahA~/jGHZAsNcF7E49tBaUp2g4HbkrD4QRzaZiOqKif_zpx_x6EOHPblIAcMfnMJ-VzNKQRPmmoi0f1allRlwHUss0JEizzCnXWbRKt2SIAdJqn6a1ODienfA0Bbo1S40PGkKF6PZQ2GLkHxbY-B-vjPvhCLEYae7lz8pDv_wcBZliyaMyiyXqq8vc99EqLwkLJxbWLqCkXklyK1yc0EsFKaeicHsVtNWo8S_8RXye6Qn19EoIAFmAIuOhn8F8yRoU1Qf0pWr-OH_6krERKenzAkCD-Q7Jh9vxI8B8Hjpy8lizZo58leWdez7snNqTuQeBkVb8lw-nS2ZgmLAhSfJgeIklqGQ3-B9uv9emPlNP1cc00TaQivcqzPUC46i3nZDd1XnEyj-HmS6yLJXmkHNtplXRZAGMUdhXXrZ1Yk7TI0yXyw~",
+   "pierwszy_raz": "2026-12-28"
+  },
+  {
+   "id": "oto-99.0-5-piecki-migowo",
+   "ocena": "droga",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": "Piecki-Migowo",
+   "metraz": 99.02,
+   "pokoje": 5,
+   "cena": 1682349,
+   "cena_poprzednia": null,
+   "cena_m2": 16990,
+   "odchylenie": 25.9,
+   "opis": "Deweloperskie, cena wyraźnie nad medianą Moreny.",
+   "uwagi": [
+    "pierwotny"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/sPwp-a4DzXzkyxsiMdrdJQ~~/AAAHahA~/xZu1UB4cmVcXovE0Fi8gq_YIn88Epm3S43bzixiGjmlNogljSKkvQGX1KJfVk6wEGRHdpLRqntJzowCsARwtPPQRWb_6nQ-R8rV_DxsYPPtrjtbJT-QBYx-OtBV1stfojMmdOUmFCrAp_xyQJOiEFv5JBcXchytv7k0qOX5itBrQxqozEM2sy7oRcTF9lTiFg4cYyijB2acba8qFrC_5YzSGoizTniFVH6M6Njln-XdTiVGoykQIQIONK5Fb-rUlC2kl6J_2m3gg3M2sFaUMUrhsnmIBofUeC8YU8jBQXsJxjwe1bufGovmBki32va8oCv-ofzQhm_wOt9jopIyIEU_fAjbtvP7sf4G_nFTTw-Il7ZECxuEb0bBbVxj9hK_hZ4SxAfndvtGK_mOLqf0kUY-RPKuA9eWonqjacmIKrCg~",
+   "pierwszy_raz": "2026-12-24"
+  },
+  {
+   "id": "oto-85.0-4-piecki-migowo-1510000",
+   "ocena": "droga",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": "Piecki-Migowo",
+   "metraz": 85.0,
+   "pokoje": 4,
+   "cena": 1510000,
+   "cena_poprzednia": null,
+   "cena_m2": 17765,
+   "odchylenie": 31.6,
+   "opis": "Deweloperskie, cena wyraźnie nad medianą Moreny.",
+   "uwagi": [
+    "pierwotny"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/eXU71K-DIt5eMMWTzO7GxA~~/AAAHahA~/kzYfVuAVDYZyR0I0f7IP3Ubn_XdVejPyYoQ6NAgYNYYYY6vbM885HY_PFXAx839oDVKQLEgPQoUghw8PYP1jr0mURVm0DUDGJKZ6QUFAQ6J4f2ozTmgzJo0sLQpZiuharEf6gjl7t3N_537nP2sXzA4KKcOm9e0hAnyLH0lAul-rfy0rJdrLCbKws_MIRnzkeBztZzrLIszrvGrsNuM_DjFREkmMKs1pdIXy69Zta4UovNphAUJm46hOOcyIV1XQIBq4r88RLaTPQZrIBsnwww0_1XPphm-2WSevp6uxP7s-rK1herTwTFUwgx3camHch4ucD5nwdRNM5oYX34oZStvHcH0P_71LMO9UuwCj24jshYhvN-tz-wJ1vN3ETj3ElNsR8MXTwPyE9j_sQEcLdhbJqsTR7wJXblRirBuSYhI~",
+   "pierwszy_raz": "2026-12-26"
+  },
+  {
+   "id": "oto-86.1-4-piecki-migowo-1550004",
+   "ocena": "droga",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": "Piecki-Migowo",
+   "metraz": 86.12,
+   "pokoje": 4,
+   "cena": 1550004,
+   "cena_poprzednia": null,
+   "cena_m2": 17998,
+   "odchylenie": 33.3,
+   "opis": "Deweloperskie, cena wyraźnie nad medianą Moreny.",
+   "uwagi": [
+    "pierwotny"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/B0Vc2C4mr1z6EyFPelpv5A~~/AAAHahA~/xfeIWc_fx94oSw2IkVMwcoilOQ2F36cGxkO-PH1zkOmbaSempZ7pLU83ijzkOYzk7HXcMs87EAjP9-LQp5VawTI9-FrfEN5IbfEhf5eFsa135vuIpvYUu4SgZrHDlNaP6LmBSHPdO1M1-DOofLKaIuElQCFL__39KKEeEIn6S51qlfd2J-fxAG2ml251BDH6RRISuRdu68FuiHhre5O4USrQfbw_h0SaKfisWWBbAiDZQR85uzWwVI5jl5gTro4qx5fPWCMSitLsBlGqf7JWhVM_1L0NHWIjIOfbJm6qlHZyzk8Z4bN9VjjgDQmLxGivNhJc5h-2AasHiasn41eGWaJG6zZjEgqZOYlaSuEXJ918Cs-J9u9SFHDFevpKhi1_TDE6LFH1QQaM6qSGIpHV3pmtawy_ui2bGB8K0MfUHCQ~",
+   "pierwszy_raz": "2026-12-28"
+  },
+  {
+   "id": "oto-85.0-4-piecki-migowo-1565005",
+   "ocena": "droga",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": "Piecki-Migowo",
+   "metraz": 84.99,
+   "pokoje": 4,
+   "cena": 1565005,
+   "cena_poprzednia": null,
+   "cena_m2": 18414,
+   "odchylenie": 36.4,
+   "opis": "Deweloperskie, cena wyraźnie nad medianą Moreny.",
+   "uwagi": [
+    "pierwotny"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/c2VWb8wbi9Z_HfXGqpmRCQ~~/AAAHahA~/Dq_1RInWT4dATqNMud7PLOLg9o5hD5OhtlZ8ubWDjsf-0Zyd7Ty4b8RkvAYXG_npA_ItCp9PllJywbD5UomCXAvm6LFRMXYFsc2lDz6c-Mwl6NeLqTRWx3pC-EXTUECuBa1_V7vYFcnRAIEt8cYv83d2nd8dH1RjIwBTuzIyZAa-edPssMIGCODo0AsCaD46nOOsMl5bLzgFZ-26zb5XWXxlGNtb01dA_Prt9mqRSFxg9LzzILJp0D1VGAfmbLPzyZD7M21AOL6zzoZ5TtoQT3yXBOkM75DMbWR0c7QWHxBbdFKcCfnNd5iTSRIAgzbSsNgy8yXhzRWpamOlLC8bmq-jhz319wR8o6wDAJ7TgbZV24Cv9JubBcGkoknL8i1caz2yon8fs0o_28OOf8fapiEaueDlSDjuxQ1wektxIH4~",
+   "pierwszy_raz": "2026-12-26"
+  },
+  {
+   "id": "oto-83.0-4-zaspa-rozstaje",
+   "ocena": "droga",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": "Zaspa-Rozstaje",
+   "metraz": 83.0,
+   "pokoje": 4,
+   "cena": 1599000,
+   "cena_poprzednia": null,
+   "cena_m2": 19265,
+   "odchylenie": 37.6,
+   "opis": "Cena wyraźnie nad medianą dzielnicy.",
+   "uwagi": [
+    "pierwotny",
+    "dzielnica do doprecyzowania"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/sl0v90lCH5xlrTKl4TlCnw~~/AAAHahA~/vIz4vHre4vXIthE19gVLvTWzGyuJdz9fxP83kfmNpTyvklJjZm7K-0gW54T1zXovZ6NCpy1TS6hY_9KKG8Ji9xiZUR6Z9di8fJwAR8-FeMpMT6-tCUfXaF-KBAnpjIZzEub1LfNnrhDEzx0_0Sjo-_0J5wKMefrJUYpSD6Bf6gDU5Bi8pcLCSl2oN2Y5bHTTgAacBd_jKMt_yxtA9nRwpfelk1sIeuU8xPA-oxD-yxeoRUgnu6JAGu_X05fccxZD6EDCOv8WedhnfNczYoWSl6TGJ_9tW40hC2XrY77lWQlJIsj4iikV0eHFt1lkrlJ55lnDgzBzhmn0vjDWZCBp59ph_58ZSw_Um5JncIcFB2XNMRRfeiSWIBqykAO1NnoB9ZaDcN52WiQs1YDr8n8E4R1dJ7MTjs-RVALxdvs2Is8~",
+   "pierwszy_raz": "2026-12-28"
+  },
+  {
+   "id": "oto-80.3-4-tysiaclecia",
+   "ocena": "droga",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": "Tysiąclecia",
+   "metraz": 80.33,
+   "pokoje": 4,
+   "cena": 1599000,
+   "cena_poprzednia": null,
+   "cena_m2": 19905,
+   "odchylenie": 42.2,
+   "opis": "Cena wyraźnie nad medianą dzielnicy.",
+   "uwagi": [
+    "mediana niepewna"
+   ],
+   "url": "https://clicks.alerts.otodom.pl/f/a/gTFKs1bqNZShTiA6byG7LA~~/AAAHahA~/pDOKl1w3-eiKbFP5fCgM_CMYatx3ZzFgu6vM2Xnc4oj5yTJRvkUL_XSy2iiNDQYyoF5qaPCnvNh6fk_VZBTucMHzlHR7yeW6x9tr9gNLfQmUnXBEaQreWmxee3zkqWFkgOdUW_lTGHYXE-iknpAxApXaxksaAyitxCV0TUu4giYO5e75ysjotrlmZkg-58To89LGwrtLOX-8IaUU2HQlq3IMxAyFIZawTYL9oyOWMfOtdDfuw_X_PS0NAIC-GPqpp479Ij6fS13Cx03E8gTvqEC9LschJBb2yNukzme6RTDmIU2VuL4VJVsGX8YREIWDUNBgBYUGmRcdihESCONWnQa8i7ZZhKbr5bfJBqUZ5-bmEGmtFPNiYrPfqoYAQprjt4xVPPd9MIqmQwhdnSeTc7aRzEBZutheUhAkdqVlifg~",
+   "pierwszy_raz": "2026-12-15"
+  }
+ ]
+}
