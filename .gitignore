@@ -1,1 +1,12 @@
 .DS_Store
+
+# Narzędzia do testów reguł Firestore — sama strona ich nie potrzebuje
+# i nie ma żadnego kroku budowania. Instalacja: npm install
+node_modules/
+package-lock.json
+
+# Katalogi robocze emulatora Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

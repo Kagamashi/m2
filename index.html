@@ -18,7 +18,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 <a class="skip-link" href="#oferty">Przejdź do listy ofert</a>
@@ -137,6 +137,12 @@
     <button type="button" class="icon-btn icon-btn--theme" id="btn-theme" aria-label="Zmień motyw" title="Motyw">
       <span class="icon-btn__glyph" id="theme-glyph" aria-hidden="true">◐</span>
     </button>
+    <button type="button" class="icon-btn icon-btn--konto" id="btn-konto" aria-label="Wspólna lista — logowanie" title="Wspólna lista">
+      <span class="icon-btn__glyph" id="konto-glyph" aria-hidden="true">👤</span>
+    </button>
+    <p class="sync" id="sync" hidden role="status" aria-live="polite">
+      <span class="sync__dot" aria-hidden="true"></span><span id="sync-text"></span>
+    </p>
   </div>
 </header>
 
@@ -171,6 +177,10 @@
         <label class="field">
           <span class="field__label">Pokoje</span>
           <select id="f-pokoje" class="select"><option value="">Dowolnie</option></select>
+        </label>
+        <label class="field field--status" id="field-status" hidden>
+          <span class="field__label">Status</span>
+          <select id="f-status" class="select"><option value="">Dowolny</option></select>
         </label>
         <label class="field field--sort">
           <span class="field__label">Sortowanie</span>
@@ -262,7 +272,7 @@
 
 <footer class="footer">
   <p class="footer__legend" id="footer-legend"></p>
-  <p class="footer__note">Zaznaczenia zapisują się tylko w tej przeglądarce, na tym urządzeniu.</p>
+  <p class="footer__note" id="footer-note">Zaznaczenia zapisują się tylko w tej przeglądarce, na tym urządzeniu.</p>
 </footer>
 
 <!-- dolny pasek na telefonie -->
@@ -322,6 +332,52 @@
   </div>
 </div>
 
+<!-- ───────────────────────── okno: wspólna lista ───────────────────────── -->
+<div class="sheet-backdrop" id="konto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="konto-title">
+    <h2 class="sheet__title" id="konto-title">Wspólna lista</h2>
+
+    <!-- przed zalogowaniem -->
+    <div id="konto-out">
+      <p class="sheet__text">
+        Po zalogowaniu ukryte oferty, statusy i notatki widzicie oboje, a serduszka
+        i otwarte oferty chodzą za Wami po wszystkich urządzeniach. Bez logowania
+        strona działa jak dotąd — wszystko zostaje w tej przeglądarce.
+      </p>
+      <form class="form" id="konto-form">
+        <label class="field">
+          <span class="field__label">E-mail</span>
+          <input type="email" class="input" id="konto-email" autocomplete="username" required>
+        </label>
+        <label class="field">
+          <span class="field__label">Hasło</span>
+          <input type="password" class="input" id="konto-haslo" autocomplete="current-password" required>
+        </label>
+        <p class="form__error" id="konto-blad" hidden role="alert"></p>
+        <div class="sheet__actions">
+          <button type="submit" class="btn btn--primary" id="konto-submit">Zaloguj</button>
+          <button type="button" class="btn btn--ghost" id="konto-close">Zamknij</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- po zalogowaniu -->
+    <div id="konto-in" hidden>
+      <p class="sheet__text" id="konto-kto"></p>
+      <label class="field">
+        <span class="field__label">Jak Cię podpisywać? Imię albo emoji — zapisane tylko w bazie</span>
+        <input type="text" class="input" id="konto-nazwa" maxlength="24" autocomplete="off" placeholder="np. 🦊">
+      </label>
+      <p class="sheet__text sheet__text--muted" id="konto-sync"></p>
+      <div class="sheet__actions">
+        <button type="button" class="btn btn--primary" id="konto-zapisz">Zapisz podpis</button>
+        <button type="button" class="btn btn--ghost" id="konto-wyloguj">Wyloguj z tego urządzenia</button>
+        <button type="button" class="btn btn--ghost" id="konto-close-in">Zamknij</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden role="status" aria-live="polite">
   <span class="toast__text" id="toast-text"></span>
   <button type="button" class="toast__btn" id="toast-undo">Cofnij</button>
@@ -335,6 +391,9 @@
       <span class="chip chip--since" hidden></span>
       <span class="chip chip--back" hidden>🔻 Cena spadła</span>
       <span class="chip chip--open" hidden>Otwarta</span>
+      <span class="chip chip--oboje" hidden>💞 Podoba się Wam obojgu</span>
+      <span class="chip chip--oni" hidden></span>
+      <span class="chip chip--status" hidden></span>
       <button type="button" class="icon-btn icon-btn--like card__like" aria-pressed="false" aria-label="Podoba się">♥</button>
     </div>
     <p class="card__place"></p>
@@ -355,6 +414,16 @@
     </div>
     <p class="card__desc"></p>
     <ul class="card__notes"></ul>
+    <div class="card__shared" hidden>
+      <label class="shared__field">
+        <span class="shared__label">Status</span>
+        <select class="select select--small card__status"></select>
+      </label>
+      <label class="shared__field shared__field--note">
+        <span class="shared__label">Notatka</span>
+        <input type="text" class="input card__note" placeholder="np. zadzwonić po 18" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
     <div class="card__meta" hidden>
       <p class="card__meta-seen"></p>
       <p class="card__meta-price"></p>
@@ -366,6 +435,6 @@
   </article>
 </template>
 
-<script type="module" src="js/app.js?v=2"></script>
+<script type="module" src="js/app.js?v=3"></script>
 </body>
 </html>

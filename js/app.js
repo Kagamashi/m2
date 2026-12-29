@@ -21,6 +21,18 @@ const RANGA = Object.fromEntries(KOLEJNOSC.map((k, i) => [k, i]));
 /** Ukryta oferta wraca na listę, gdy stanieje o tyle od chwili ukrycia. */
 const PROG_POWROTU = 0.01;   // 1%
 
+/* ---------- statusy wspólne (etap 2) ---------- */
+const STATUSY = {
+  'do-sprawdzenia': { nazwa: 'Do sprawdzenia', ikona: '🔍' },
+  'zadzwonic':      { nazwa: 'Zadzwonić',      ikona: '📞' },
+  'umowione':       { nazwa: 'Umówione',       ikona: '📅' },
+  'na-zywo':        { nazwa: 'Obejrzane na żywo', ikona: '👀' },
+  'odrzucone':      { nazwa: 'Odrzucone',      ikona: '✖️' },
+};
+const STATUSY_KLUCZE = Object.keys(STATUSY);
+const DLUGOSC_NOTATKI = 140;
+const DLUGOSC_NAZWY = 24;
+
 /* ---------- formatowanie ---------- */
 const fmtCena = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN', maximumFractionDigits: 0 });
 const fmtLiczba = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0, useGrouping: true });
@@ -104,6 +116,7 @@ const FILTRY_DOMYSLNE = () => ({
   dzielnice: [],
   pokoje: '',
   nowe: false,
+  status: '',        // '' = dowolny, 'brak' = bez statusu, inaczej klucz ze słownika
   sort: 'ocena',
 });
 
@@ -117,6 +130,7 @@ const pustaPamiec = () => ({
   motyw: 'auto',
   filtry: FILTRY_DOMYSLNE(),
   deck: null,
+  chmura: false,  // czy na tym urządzeniu ktoś był zalogowany — żeby wrócić tam samemu
 });
 
 /** Przyjmuje zarówno stary zapis (liczba = znacznik czasu), jak i nowy obiekt. */
@@ -143,10 +157,20 @@ function mapaWpisow(zrodlo) {
   return out;
 }
 
-function mapaTekstow(zrodlo) {
+/** Statusy przepuszczamy tylko ze słownika — nic innego nie ma prawa tu trafić. */
+function mapaStatusow(zrodlo) {
   const out = {};
   if (!zrodlo || typeof zrodlo !== 'object') return out;
-  for (const [id, v] of Object.entries(zrodlo)) if (typeof v === 'string' && v.trim()) out[id] = v;
+  for (const [id, v] of Object.entries(zrodlo)) if (STATUSY[v]) out[id] = v;
+  return out;
+}
+
+function mapaNotatek(zrodlo) {
+  const out = {};
+  if (!zrodlo || typeof zrodlo !== 'object') return out;
+  for (const [id, v] of Object.entries(zrodlo)) {
+    if (typeof v === 'string' && v.trim()) out[id] = v.trim().slice(0, DLUGOSC_NOTATKI);
+  }
   return out;
 }
 
@@ -164,6 +188,7 @@ function filtryZZapisu(z) {
   if (Array.isArray(z.dzielnice)) f.dzielnice = z.dzielnice.filter((d) => typeof d === 'string');
   else if (typeof z.dzielnica === 'string' && z.dzielnica) f.dzielnice = [z.dzielnica];  // zapis sprzed podziału
   if (typeof z.pokoje === 'string') f.pokoje = z.pokoje;
+  if (z.status === 'brak' || STATUSY[z.status]) f.status = z.status;
   f.nowe = z.nowe === true;
   if (typeof z.sort === 'string') f.sort = z.sort;
   return f;
@@ -189,11 +214,12 @@ function wczytajPamiec() {
   // „obejrzane” ze starego zapisu świadomie nie stają się „otwartymi”:
   // zapalały się od samego przewinięcia, więc nic nie mówią o otwarciu ogłoszenia.
   p.otwarte = nowy ? mapaLiczb(z.otwarte) : {};
-  p.status = mapaTekstow(z.status);
-  p.notatki = mapaTekstow(z.notatki);
+  p.status = mapaStatusow(z.status);
+  p.notatki = mapaNotatek(z.notatki);
   p.motyw = ['auto', 'jasny', 'ciemny'].includes(z.motyw) ? z.motyw : 'auto';
   p.filtry = filtryZZapisu(z.filtry);
   p.deck = z.deck && typeof z.deck === 'object' ? z.deck : null;
+  p.chmura = z.chmura === true;
   return p;
 }
 
@@ -217,6 +243,41 @@ window.addEventListener('pagehide', zapiszTeraz);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') zapiszTeraz(); });
 
 /* =========================================================================
+   MOST DO WSPÓLNEJ BAZY
+   Bez logowania wszystkie te wywołania są puste i strona działa jak dawniej.
+   Po zalogowaniu każda zmiana w pamięci urządzenia jedzie też do bazy.
+   ========================================================================= */
+const most = {
+  chmura: null,
+  zalogowany() { return Boolean(most.chmura && most.chmura.uid); },
+
+  /** Ukrycia, statusy i notatki są wspólne dla obojga. */
+  wspolne(pole, id) {
+    if (!most.zalogowany()) return;
+    const v = pamiec[pole][id];
+    most.chmura.zapiszWspolne(pole, id, v === undefined ? null : v);
+  },
+
+  /** Serduszka i „otwarte” należą do jednej osoby, ale chodzą za nią po urządzeniach. */
+  osobiste(pole, id) {
+    if (!most.zalogowany()) return;
+    const v = pamiec[pole][id];
+    most.chmura.zapiszOsobiste(pole, id, v === undefined ? null : v);
+  },
+
+  /** Po przeniesieniu znaczników ze starych id trzeba odświeżyć w bazie i jedno, i drugie. */
+  wiele(pola, idy) {
+    if (!most.zalogowany()) return;
+    for (const pole of pola) {
+      for (const id of idy) {
+        if (pole === 'ulubione' || pole === 'otwarte') most.osobiste(pole, id);
+        else most.wspolne(pole, id);
+      }
+    }
+  },
+};
+
+/* =========================================================================
    STAN APLIKACJI
    ========================================================================= */
 const stan = {
@@ -231,6 +292,13 @@ const stan = {
   deckLista: [],
   deckIndex: 0,
   cofnij: null,
+
+  /* ---- wspólna baza (etap 2) ---- */
+  uid: null,                // nasze konto albo null, gdy nie jesteśmy zalogowani
+  nazwy: {},                // uid -> nazwa albo emoji, trzymane wyłącznie w bazie
+  ulubioneInnych: {},       // id -> wpis — serduszka drugiej osoby
+  sync: null,               // null | 'zapisano' | 'czekam' | 'offline'
+  bladChmury: null,
 };
 
 /* =========================================================================
@@ -443,13 +511,17 @@ async function zapewnijArchiwum() {
 /** Starsze serduszka i ukrycia nie mają kopii danych — odszukujemy je w archiwum. */
 function uzupelnijStareWpisy() {
   let zmiana = false;
-  for (const mapa of [pamiec.ulubione, pamiec.ukryte]) {
-    for (const [id, wpis] of Object.entries(mapa)) {
+  for (const pole of ['ulubione', 'ukryte']) {
+    for (const [id, wpis] of Object.entries(pamiec[pole])) {
       if (wpis.kopia && wpis.cena !== null) continue;
       const w = wersjaNaDzien(id, dzisISO(wpis.ts));
       if (!w) continue;
-      if (!wpis.kopia) { wpis.kopia = kopiaOferty(w.oferta); zmiana = true; }
-      if (wpis.cena === null && typeof w.oferta.cena === 'number') { wpis.cena = w.oferta.cena; zmiana = true; }
+      let ten = false;
+      if (!wpis.kopia) { wpis.kopia = kopiaOferty(w.oferta); ten = true; }
+      if (wpis.cena === null && typeof w.oferta.cena === 'number') { wpis.cena = w.oferta.cena; ten = true; }
+      if (!ten) continue;
+      zmiana = true;
+      if (pole === 'ulubione') most.osobiste('ulubione', id); else most.wspolne('ukryte', id);
     }
   }
   if (zmiana) zapisz();
@@ -458,19 +530,31 @@ function uzupelnijStareWpisy() {
 /** Oferta wystawiona pod nowym id przejmuje serduszko, ukrycie, status i notatkę ze starego. */
 function przeniesZPoprzednich(oferty) {
   let zmiana = false;
+  const ruszone = { ulubione: new Set(), ukryte: new Set(), otwarte: new Set(), status: new Set(), notatki: new Set() };
+
   for (const o of oferty) {
     if (!o.poprzednie_id.length) continue;
     for (const stary of o.poprzednie_id) {
-      for (const mapa of [pamiec.ulubione, pamiec.ukryte, pamiec.otwarte, pamiec.status, pamiec.notatki]) {
+      for (const pole of ['ulubione', 'ukryte', 'otwarte', 'status', 'notatki']) {
+        const mapa = pamiec[pole];
         if (!(stary in mapa)) continue;
-        if (mapa === pamiec.otwarte) { delete mapa[stary]; zmiana = true; continue; }  // nowe ogłoszenie = jeszcze nieotwarte
-        if (!(o.id in mapa)) mapa[o.id] = mapa[stary];
-        delete mapa[stary];
+        if (pole === 'otwarte') {               // nowe ogłoszenie = jeszcze nieotwarte
+          delete mapa[stary];
+        } else {
+          if (!(o.id in mapa)) { mapa[o.id] = mapa[stary]; ruszone[pole].add(o.id); }
+          delete mapa[stary];
+        }
+        ruszone[pole].add(stary);
         zmiana = true;
       }
     }
   }
-  if (zmiana) zapisz();
+
+  if (!zmiana) return;
+  zapisz();
+  for (const [pole, idy] of Object.entries(ruszone)) {
+    if (idy.size) most.wiele([pole], [...idy]);
+  }
 }
 
 /* =========================================================================
@@ -490,8 +574,46 @@ function wracaPoSpadku(o) {
 /** Czy chować ją z listy dnia? Ukryta — tak, chyba że wróciła po spadku ceny. */
 function czySchowana(o) { return Boolean(wpisUkrycia(o)) && !wracaPoSpadku(o); }
 
-function ileUlubionych() { return Object.keys(pamiec.ulubione).length; }
+function ileUlubionych() { return Object.keys(wszystkieUlubione()).length; }
 function ileUkrytych() { return Object.keys(pamiec.ukryte).length; }
+
+/* ---------- stan wspólny: status i notatka ---------- */
+const idOferty = (o) => (typeof o === 'string' ? o : o.id);
+function statusOferty(o) { return pamiec.status[idOferty(o)] || ''; }
+function notatkaOferty(o) { return pamiec.notatki[idOferty(o)] || ''; }
+
+function ustawStatus(o, klucz) {
+  const id = idOferty(o);
+  if (STATUSY[klucz]) pamiec.status[id] = klucz; else delete pamiec.status[id];
+  zapisz();
+  most.wspolne('status', id);
+}
+
+function ustawNotatke(o, tekst) {
+  const id = idOferty(o);
+  const t = String(tekst || '').trim().slice(0, DLUGOSC_NOTATKI);
+  if (t) pamiec.notatki[id] = t; else delete pamiec.notatki[id];
+  zapisz();
+  most.wspolne('notatki', id);
+}
+
+/* ---------- serduszka drugiej osoby ---------- */
+function lubiaInni(o) { return Boolean(stan.ulubioneInnych[idOferty(o)]); }
+function lubiaOboje(o) { return czyUlubiona(o) && lubiaInni(o); }
+
+/** Suma serduszek obojga — przy wylogowaniu to po prostu nasze własne. */
+function wszystkieUlubione() {
+  if (!stan.uid) return pamiec.ulubione;
+  return { ...stan.ulubioneInnych, ...pamiec.ulubione };
+}
+
+/** Nazwa drugiej osoby — pokazywana przy jej serduszkach. */
+function nazwaInnych() {
+  for (const [u, n] of Object.entries(stan.nazwy)) {
+    if (u !== stan.uid && n) return n;
+  }
+  return 'druga osoba';
+}
 
 /* =========================================================================
    FILTROWANIE I SORTOWANIE (widok dnia)
@@ -506,7 +628,15 @@ function filtrujBezOceny(o, { pomijajDzielnice = false } = {}) {
     if (p === 5 ? !(o.pokoje >= 5) : o.pokoje !== p) return false;
   }
   if (f.nowe && !o.nowa) return false;
+  if (!pasujeStatus(o)) return false;
   return true;
+}
+
+/** Filtr po wspólnym statusie — działa tylko po zalogowaniu, bo wcześniej statusów nie ma. */
+function pasujeStatus(o) {
+  if (!f.status || !stan.uid) return true;
+  const s = statusOferty(o);
+  return f.status === 'brak' ? !s : s === f.status;
 }
 
 function filtruj(o) {
@@ -570,10 +700,29 @@ function pozycjaZeZnacznika(id, wpis, etykietaZmiany) {
 }
 
 function pozycjeUlubionych() {
-  return Object.entries(pamiec.ulubione)
-    .sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0))
-    .map(([id, wpis]) => pozycjaZeZnacznika(id, wpis, 'Od polubienia'))
-    .filter(Boolean);
+  // Po zalogowaniu widzimy też serduszka drugiej osoby. Punktem odniesienia
+  // dla zmiany ceny jest nasz własny wpis, a gdy go nie ma — jej.
+  const zebrane = new Map();
+  for (const [id, wpis] of Object.entries(pamiec.ulubione)) {
+    zebrane.set(id, { wpis, ja: true, oni: false });
+  }
+  if (stan.uid) {
+    for (const [id, wpis] of Object.entries(stan.ulubioneInnych)) {
+      const b = zebrane.get(id);
+      if (b) b.oni = true;
+      else zebrane.set(id, { wpis, ja: false, oni: true });
+    }
+  }
+
+  return [...zebrane.entries()]
+    .sort((a, b) => (b[1].wpis.ts || 0) - (a[1].wpis.ts || 0))
+    .map(([id, { wpis, ja, oni }]) => {
+      const p = pozycjaZeZnacznika(id, wpis, 'Od polubienia');
+      if (p) p.meta.kto = { ja, oni };
+      return p;
+    })
+    .filter(Boolean)
+    .filter((p) => pasujeStatus(p.o));
 }
 
 function pozycjeUkrytych() {
@@ -584,7 +733,8 @@ function pozycjeUkrytych() {
       if (p) p.meta.wraca = wracaPoSpadku(p.o);
       return p;
     })
-    .filter(Boolean);
+    .filter(Boolean)
+    .filter((p) => pasujeStatus(p.o));
 }
 
 /** Lista pozycji {o, meta} dla aktualnego widoku. */
@@ -813,6 +963,7 @@ function rysujPokoje() {
 function synchronizujFiltry() {
   $('#f-sort').value = f.sort;
   $('#f-nowe').setAttribute('aria-pressed', String(f.nowe));
+  rysujFiltrStatusu();
 
   const aktywne = liczbaAktywnychFiltrow();
   const licznik = $('#filters-count');
@@ -828,6 +979,7 @@ function liczbaAktywnychFiltrow() {
   if (f.dzielnice.length) n++;
   if (f.pokoje) n++;
   if (f.nowe) n++;
+  if (f.status && stan.uid) n++;
   if (f.sort !== dom.sort) n++;
   return n;
 }
@@ -872,6 +1024,10 @@ function budujKarte(o, { wDecku = false, meta = null } = {}) {
   like.setAttribute('aria-label', lubi ? 'Usuń z ulubionych' : 'Podoba się');
   like.textContent = lubi ? '♥' : '♡';
   like.addEventListener('click', () => przelaczUlubione(o));
+
+  rysujSerduszkaObojga(el, o);
+  rysujChipStatusu(el, o);
+  rysujWspolne(el, o);
 
   const miejsce = [o.miasto, o.dzielnica].filter(Boolean).join(' · ');
   $('.card__place', el).textContent = miejsce;
@@ -966,6 +1122,89 @@ function budujKarte(o, { wDecku = false, meta = null } = {}) {
 
   return el;
 }
+
+/** Wyróżnienie „podoba się Wam obojgu” i serduszko samej drugiej osoby. */
+function rysujSerduszkaObojga(el, o) {
+  const oboje = lubiaOboje(o);
+  $('.chip--oboje', el).hidden = !oboje;
+  el.classList.toggle('card--oboje', oboje);
+
+  const chip = $('.chip--oni', el);
+  if (oboje || !stan.uid || !lubiaInni(o)) { chip.hidden = true; return; }
+  chip.hidden = false;
+  const serce = document.createElement('span');
+  serce.setAttribute('aria-hidden', 'true');
+  serce.textContent = '❤️ ';
+  const nazwa = document.createElement('span');
+  nazwa.textContent = nazwaInnych();       // podpis wpisany przez człowieka — zawsze przez textContent
+  chip.replaceChildren(serce, nazwa);
+  chip.title = 'Polubione przez drugą osobę';
+}
+
+/** Mała plakietka ze wspólnym statusem — widać ją też w widoku dnia. */
+function rysujChipStatusu(el, o) {
+  const chip = $('.chip--status', el);
+  const klucz = stan.uid ? statusOferty(o) : '';
+  if (!klucz) { chip.hidden = true; chip.textContent = ''; return; }
+  chip.hidden = false;
+  chip.textContent = `${STATUSY[klucz].ikona} ${STATUSY[klucz].nazwa}`;
+  chip.dataset.status = klucz;
+}
+
+/** Wspólny status i notatka — tylko po zalogowaniu, bo bez bazy nie mają sensu. */
+function rysujWspolne(el, o) {
+  const box = $('.card__shared', el);
+  if (!stan.uid) { box.hidden = true; return; }
+  box.hidden = false;
+
+  const wybor = $('.card__status', el);
+  wybor.replaceChildren(opcja('', 'Bez statusu'));
+  for (const [k, s] of Object.entries(STATUSY)) wybor.append(opcja(k, `${s.ikona} ${s.nazwa}`));
+  wybor.value = statusOferty(o);
+  wybor.addEventListener('change', () => {
+    ustawStatus(o, wybor.value);
+    if (f.status) odswiezWidok();            // filtr może wyrzucić kartę z listy
+    else { rysujChipStatusu(el, o); rysujLiczniki(); }
+  });
+
+  const pole = $('.card__note', el);
+  pole.maxLength = DLUGOSC_NOTATKI;
+  pole.value = notatkaOferty(o);             // .value nigdy nie parsuje HTML-a
+  pole.setAttribute('aria-label', 'Notatka widoczna dla Was obojga');
+  pole.addEventListener('input', () => planNotatki(o, pole.value));
+  pole.addEventListener('blur', () => zapiszNotatkeTeraz());
+}
+
+function opcja(wartosc, tekst) {
+  const o = document.createElement('option');
+  o.value = wartosc;
+  o.textContent = tekst;
+  return o;
+}
+
+/* Notatka zapisuje się po krótkiej przerwie w pisaniu, żeby nie bombardować
+   bazy literka po literce — ale nigdy nie ginie: wypychamy ją przy utracie
+   skupienia i przy wychodzeniu ze strony. */
+let notatkaTimer = null;
+let notatkaCzeka = null;
+function planNotatki(o, tekst) {
+  notatkaCzeka = { o, tekst };
+  clearTimeout(notatkaTimer);
+  notatkaTimer = setTimeout(zapiszNotatkeTeraz, 400);
+}
+function zapiszNotatkeTeraz() {
+  clearTimeout(notatkaTimer);
+  notatkaTimer = null;
+  if (!notatkaCzeka) return;
+  const { o, tekst } = notatkaCzeka;
+  notatkaCzeka = null;
+  ustawNotatke(o, tekst);
+  zapiszTeraz();   // bez tego notatka zapisana przy wychodzeniu zginęłaby w opóźnieniu
+}
+window.addEventListener('pagehide', zapiszNotatkeTeraz);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') zapiszNotatkeTeraz();
+});
 
 /** Podpis przycisku ukrywania zależy od tego, w jakim stanie jest oferta. */
 function etykietaUkrycia(o) {
@@ -1205,6 +1444,7 @@ function przelaczUlubione(o) {
       delete pamiec.ulubione[id];
     }
     zapisz();
+    most.osobiste('ulubione', id);
     if (stan.widok !== 'dzien' || !aktualizujSerduszko(id)) odswiezWidok();
     else { rysujLiczniki(); rysujPrzelacznikWidokow(); }
     odswiezDeck();
@@ -1226,6 +1466,7 @@ function przelaczUkrycie(o, { poCichu = false } = {}) {
   const zastosuj = (wpis) => {
     if (wpis) pamiec.ukryte[id] = wpis; else delete pamiec.ukryte[id];
     zapisz();
+    most.wspolne('ukryte', id);
     if (!poCichu) { odswiezWidok(); odswiezDeck(); }
   };
 
@@ -1249,6 +1490,7 @@ function oznaczOtwarta(id, { odswiez = true, natychmiast = true } = {}) {
   pamiec.otwarte[id] = Date.now();
   if (natychmiast) zapiszTeraz();   // przejście do ogłoszenia nie może zgubić zapisu
   else zapisz();
+  most.osobiste('otwarte', id);
   if (odswiez) {
     const karta = $(`.card[data-id="${CSS.escape(id)}"]`, $('#cards'));
     if (karta) {
@@ -1683,9 +1925,283 @@ window.addEventListener('pageshow', (e) => {
 });
 
 /* =========================================================================
+   WSPÓLNA LISTA — logowanie i synchronizacja
+   ========================================================================= */
+const OPISY_SYNC = {
+  zapisano: { krotko: 'zapisano', pelny: 'Wszystko zapisane we wspólnej bazie.' },
+  czekam:   { krotko: 'czekam',   pelny: 'Zmiany czekają w kolejce i wyruszą, gdy wróci połączenie.' },
+  offline:  { krotko: 'bez sieci', pelny: 'Pracujecie bez sieci. Zmiany zapisują się na urządzeniu i dogonią bazę później.' },
+};
+
+const mojPodpis = () => (stan.uid && stan.nazwy[stan.uid]) || '';
+
+/** Jeden znak na przycisk: emoji w całości, imię — pierwszą literą. */
+function znakPodpisu() {
+  const n = mojPodpis();
+  if (!n) return '👤';
+  const znaki = [...n];
+  return znaki.length === 1 ? n : znaki[0].toUpperCase();
+}
+
+function rysujKonto() {
+  const zalogowany = Boolean(stan.uid);
+  const btn = $('#btn-konto');
+  $('#konto-glyph').textContent = zalogowany ? znakPodpisu() : '👤';
+  btn.classList.toggle('icon-btn--on', zalogowany);
+  btn.setAttribute('aria-label', zalogowany ? 'Wspólna lista — zalogowano' : 'Wspólna lista — zaloguj się');
+  btn.title = zalogowany ? 'Wspólna lista' : 'Wspólna lista — zaloguj się';
+
+  $('#konto-out').hidden = zalogowany;
+  $('#konto-in').hidden = !zalogowany;
+
+  if (zalogowany) {
+    const kto = $('#konto-kto');
+    kto.replaceChildren();
+    kto.append(document.createTextNode('Jesteś zalogowany jako '));
+    const ja = document.createElement('b');
+    ja.textContent = mojPodpis() || 'bez podpisu';   // podpis od człowieka — przez textContent
+    kto.append(ja);
+    const inni = nazwaInnych();
+    if (inni !== 'druga osoba') {
+      kto.append(document.createTextNode('. Druga osoba podpisuje się jako '));
+      const b = document.createElement('b');
+      b.textContent = inni;
+      kto.append(b);
+    }
+    kto.append(document.createTextNode('.'));
+    const pole = $('#konto-nazwa');
+    if (document.activeElement !== pole) pole.value = mojPodpis();
+  }
+
+  $('#footer-note').textContent = zalogowany
+    ? 'Ukryte oferty, statusy i notatki macie wspólne. Serduszka i otwarte oferty są osobne, ale widoczne na wszystkich Waszych urządzeniach.'
+    : 'Zaznaczenia zapisują się tylko w tej przeglądarce, na tym urządzeniu.';
+
+  rysujSync();
+}
+
+function rysujSync() {
+  const el = $('#sync');
+  const opis = stan.uid && stan.sync ? OPISY_SYNC[stan.sync] : null;
+  el.hidden = !opis;
+  $('#konto-sync').textContent = opis ? opis.pelny : '';
+  if (!opis) return;
+  el.dataset.stan = stan.sync;
+  $('#sync-text').textContent = opis.krotko;
+  el.title = opis.pelny;
+}
+
+function rysujFiltrStatusu() {
+  const pole = $('#field-status');
+  const sel = $('#f-status');
+  pole.hidden = !stan.uid;
+  if (!stan.uid) {
+    if (f.status) { f.status = ''; zapisz(); }
+    sel.value = '';
+    return;
+  }
+  if (sel.options.length <= 1) {
+    sel.replaceChildren(opcja('', 'Dowolny'), opcja('brak', 'Bez statusu'));
+    for (const [k, s] of Object.entries(STATUSY)) sel.append(opcja(k, `${s.ikona} ${s.nazwa}`));
+  }
+  sel.value = f.status;
+}
+
+/* ---------- okno konta ---------- */
+function otworzKonto() {
+  $('#konto-blad').hidden = true;
+  rysujKonto();
+  $('#konto').hidden = false;
+  const cel = stan.uid ? $('#konto-nazwa') : $('#konto-email');
+  setTimeout(() => cel.focus(), 30);
+}
+function zamknijKonto() { $('#konto').hidden = true; }
+
+/* ---------- odbieranie danych z bazy ---------- */
+let kopiaPrzedScaleniem = null;
+let scalono = false;
+let czekamNaScalenie = null;
+const widziane = { wspolne: false, osoby: false };
+
+/** Migawka tego, co urządzenie miało u siebie tuż przed pierwszym zalogowaniem. */
+function kopiaStanu() {
+  return JSON.parse(JSON.stringify({
+    ulubione: pamiec.ulubione,
+    ukryte: pamiec.ukryte,
+    otwarte: pamiec.otwarte,
+    status: pamiec.status,
+    notatki: pamiec.notatki,
+  }));
+}
+
+/** Przerysowanie, które nie wyrzuca kursora z notatki pisanej właśnie na karcie. */
+function zachowujacSkupienie(rysuj) {
+  const akt = document.activeElement;
+  const karta = akt && akt.closest ? akt.closest('.card') : null;
+  const id = karta && akt.classList.contains('card__note') ? karta.dataset.id : null;
+  const pozycja = id ? akt.selectionStart : null;
+
+  rysuj();
+
+  if (!id) return;
+  const nowe = $(`.card[data-id="${CSS.escape(id)}"] .card__note`, $('#cards'));
+  if (!nowe) return;
+  nowe.focus();
+  if (pozycja !== null) { try { nowe.setSelectionRange(pozycja, pozycja); } catch { /* nieistotne */ } }
+}
+
+/** Baza jest źródłem prawdy po zalogowaniu — przepisujemy ją do pamięci urządzenia. */
+function lustro(zdalne) {
+  pamiec.ukryte = mapaWpisow(zdalne.wspolne.ukryte);
+  pamiec.status = mapaStatusow(zdalne.wspolne.status);
+  pamiec.notatki = mapaNotatek(zdalne.wspolne.notatki);
+
+  const moja = zdalne.osoby[stan.uid] || {};
+  pamiec.ulubione = mapaWpisow(moja.ulubione);
+  pamiec.otwarte = mapaLiczb(moja.otwarte);
+
+  stan.nazwy = {};
+  stan.ulubioneInnych = {};
+  for (const [u, dane] of Object.entries(zdalne.osoby)) {
+    if (dane.nazwa) stan.nazwy[u] = String(dane.nazwa).slice(0, DLUGOSC_NAZWY);
+    if (u === stan.uid) continue;
+    Object.assign(stan.ulubioneInnych, mapaWpisow(dane.ulubione));
+  }
+
+  zapisz();
+  rysujKonto();
+  zachowujacSkupienie(() => { odswiezWidok(); odswiezDeck(); });
+}
+
+function naStan(zdalne, zrodlo) {
+  widziane[zrodlo] = true;
+  if (!widziane.wspolne || !widziane.osoby) return;
+
+  if (!scalono) {
+    scalono = true;
+    const cokolwiekZapisano = most.chmura.scal(kopiaPrzedScaleniem);
+    kopiaPrzedScaleniem = null;
+    if (cokolwiekZapisano) {
+      // Zapis z pamięci podręcznej wróci zaraz kolejną migawką — ale gdyby
+      // z jakiegoś powodu nie wrócił, i tak pokażemy to, co mamy.
+      czekamNaScalenie = setTimeout(() => { czekamNaScalenie = null; lustro(most.chmura.zdalne); }, 1500);
+      return;
+    }
+  }
+  if (czekamNaScalenie) { clearTimeout(czekamNaScalenie); czekamNaScalenie = null; }
+  lustro(zdalne);
+}
+
+function naLogowanie(uid) {
+  stan.uid = uid;
+  if (uid) {
+    kopiaPrzedScaleniem = kopiaStanu();
+    scalono = false;
+    widziane.wspolne = false;
+    widziane.osoby = false;
+    pamiec.chmura = true;
+  } else {
+    stan.nazwy = {};
+    stan.ulubioneInnych = {};
+    stan.sync = null;
+    pamiec.chmura = false;
+  }
+  zapiszTeraz();
+  rysujKonto();
+  odswiezWidok();
+  odswiezDeck();
+}
+
+function naSync(s) { stan.sync = s; rysujSync(); }
+
+function naBlad(tekst) {
+  stan.bladChmury = tekst;
+  pokazToast(tekst, null);
+}
+
+/* ---------- połączenie ---------- */
+let polaczenie = null;
+async function zapewnijChmure() {
+  if (polaczenie) return polaczenie;
+  polaczenie = (async () => {
+    const { utworzChmure } = await import('./chmura.js');
+    most.chmura = utworzChmure({ naStan, naLogowanie, naSync, naBlad });
+    await most.chmura.polacz();
+    return most.chmura;
+  })();
+  try {
+    return await polaczenie;
+  } catch (e) {
+    polaczenie = null;
+    most.chmura = null;
+    throw e;
+  }
+}
+
+$('#btn-konto').addEventListener('click', async () => {
+  otworzKonto();
+  try { await zapewnijChmure(); } catch { /* formularz i tak spróbuje jeszcze raz */ }
+});
+$('#konto-close').addEventListener('click', zamknijKonto);
+$('#konto-close-in').addEventListener('click', zamknijKonto);
+$('#konto').addEventListener('click', (e) => { if (e.target === $('#konto')) zamknijKonto(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#konto').hidden) zamknijKonto(); });
+
+$('#konto-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('#konto-submit');
+  const blad = $('#konto-blad');
+  blad.hidden = true;
+  btn.disabled = true;
+  btn.textContent = 'Loguję…';
+  try {
+    const chmura = await zapewnijChmure();
+    const wynik = await chmura.zaloguj($('#konto-email').value.trim(), $('#konto-haslo').value);
+    if (wynik.ok) {
+      $('#konto-haslo').value = '';
+      zamknijKonto();
+      pokazToast('Zalogowano — lista jest teraz wspólna', null);
+    } else {
+      blad.textContent = wynik.blad;
+      blad.hidden = false;
+    }
+  } catch {
+    blad.textContent = 'Nie udało się połączyć z bazą. Sprawdź internet.';
+    blad.hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Zaloguj';
+  }
+});
+
+$('#konto-zapisz').addEventListener('click', () => {
+  if (!most.zalogowany()) return;
+  const nazwa = $('#konto-nazwa').value.trim().slice(0, DLUGOSC_NAZWY);
+  most.chmura.ustawNazwe(nazwa);
+  pokazToast(nazwa ? 'Zapisano podpis' : 'Usunięto podpis', null);
+});
+
+$('#konto-wyloguj').addEventListener('click', async () => {
+  if (!most.chmura) return;
+  await most.chmura.wyloguj();
+  zamknijKonto();
+  pokazToast('Wylogowano. Zaznaczenia zostają na tym urządzeniu.', null);
+});
+
+$('#f-status').addEventListener('change', (e) => { f.status = e.target.value; zapisz(); odswiezWidok(); });
+
+/* =========================================================================
    START
    ========================================================================= */
 // ?motyw=jasny|ciemny|auto — wymuszenie motywu adresem (przydatne przy testach)
 const motywZAdresu = new URLSearchParams(location.search).get('motyw');
 ustawMotyw(['jasny', 'ciemny', 'auto'].includes(motywZAdresu) ? motywZAdresu : pamiec.motyw);
+rysujKonto();
 wczytajWszystko();
+
+// Jeżeli na tym urządzeniu ktoś się już logował, wracamy do wspólnej listy
+// sami, bez pytania — logowanie ma być raz na urządzenie. Gdy nic z tego nie
+// wyjdzie, strona zostaje przy pamięci przeglądarki i nic nie traci.
+if (pamiec.chmura) {
+  zapewnijChmure().catch(() => { /* bez sieci po prostu działamy lokalnie */ });
+}

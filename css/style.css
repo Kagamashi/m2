@@ -553,7 +553,7 @@ html[data-theme="dark"] .chip--view[aria-pressed="true"] { color: var(--ink); }
   background: var(--tint-soft, var(--bg-sunk)); color: var(--tint, var(--ink-2));
   font-size: .78rem; font-weight: 700; letter-spacing: .01em;
 }
-.chip--new, .chip--open, .chip--since, .chip--back {
+.chip--new, .chip--open, .chip--since, .chip--back, .chip--oboje, .chip--oni, .chip--status {
   padding: .18rem .55rem; min-height: 0; font-size: .74rem; font-weight: 600;
   cursor: default; background: var(--bg-sunk); color: var(--ink-3); border-color: transparent;
 }
@@ -861,6 +861,87 @@ html[data-theme="dark"] .bottombar__main { color: #04161c; }
   .hero__eyebrow, .hero__title, .hero__summary, .hero__sample { grid-column: 1; }
   .hero__stats { grid-column: 2; grid-row: 1 / span 4; flex-direction: column; align-items: flex-end; margin-top: .2rem; }
 }
+
+/* =========================================================================
+   WSPÓLNA LISTA (etap 2)
+   ========================================================================= */
+
+/* ---------- serduszka obojga i status na karcie ---------- */
+.chip--oboje { background: var(--coral-soft); color: var(--coral); }
+.chip--oni   { background: var(--plum-soft); color: var(--plum); }
+.chip--status { background: var(--sea-soft); color: var(--sea); }
+.chip--status[data-status="odrzucone"] { background: var(--slate-soft); color: var(--slate); }
+.chip--status[data-status="umowione"], .chip--status[data-status="na-zywo"] {
+  background: var(--moss-soft); color: var(--moss);
+}
+
+/* Oferta, która podoba się obojgu, dostaje cieplejszą obwódkę — widać ją
+   z daleka na liście, ale nie krzyczy. */
+.card--oboje { border-color: color-mix(in srgb, var(--coral) 42%, transparent); }
+.card--oboje::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--coral) 26%, transparent);
+}
+
+/* ---------- status i notatka na karcie ---------- */
+.card__shared {
+  display: grid; grid-template-columns: auto 1fr; gap: .4rem .6rem; align-items: center;
+  padding: .55rem .65rem; border-radius: var(--radius-sm);
+  background: var(--bg-sunk);
+}
+.shared__field { display: contents; }
+.shared__label {
+  font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--ink-3); white-space: nowrap;
+}
+.select--small { min-height: 36px; padding: .3rem 1.9rem .3rem .6rem; font-size: .84rem; }
+.input {
+  width: 100%; min-height: 36px; padding: .35rem .6rem;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--bg-raised); color: var(--ink);
+  font: inherit; font-size: .88rem;
+}
+.input::placeholder { color: var(--ink-3); }
+.input:focus-visible, .select:focus-visible { outline: 2px solid var(--sea); outline-offset: 1px; }
+.card__shared .input { min-width: 0; }
+
+@media (max-width: 420px) {
+  .card__shared { grid-template-columns: 1fr; gap: .25rem; }
+  .shared__field--note { margin-top: .3rem; }
+}
+
+/* ---------- przycisk konta i wskaźnik zapisu ---------- */
+.icon-btn--on { border-color: var(--sea); background: var(--sea-soft); color: var(--sea); }
+.sync {
+  display: inline-flex; align-items: center; gap: .3rem;
+  font-size: .72rem; font-weight: 600; color: var(--ink-3);
+  white-space: nowrap;
+}
+.sync__dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--moss); flex: 0 0 auto;
+}
+.sync[data-stan="czekam"] .sync__dot { background: var(--sun); animation: puls 1.4s ease-in-out infinite; }
+.sync[data-stan="offline"] .sync__dot { background: var(--ink-3); }
+.sync[data-stan="czekam"], .sync[data-stan="offline"] { color: var(--ink-2); }
+@keyframes puls { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* Na wąskim ekranie zostaje sama kropka — pasek nad nagłówkiem jest ciasny. */
+@media (max-width: 560px) {
+  .sync #sync-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* ---------- okno logowania ---------- */
+.form { margin-top: .9rem; display: flex; flex-direction: column; gap: .7rem; }
+.form .field { display: flex; flex-direction: column; gap: .3rem; }
+.form__error {
+  padding: .5rem .7rem; border-radius: var(--radius-sm);
+  background: var(--coral-soft); color: var(--coral);
+  font-size: .86rem; font-weight: 600;
+}
+.sheet__text--muted { font-size: .82rem; color: var(--ink-3); }
+#konto-in .field { display: flex; flex-direction: column; gap: .3rem; margin-top: .9rem; }
 
 /* ---------- mniej ruchu ---------- */
 @media (prefers-reduced-motion: reduce) {

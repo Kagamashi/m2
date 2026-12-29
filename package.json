@@ -1,0 +1,16 @@
+{
+  "name": "mieszkania-testy",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Tylko narzędzia do testów. Sama strona to czysty HTML/CSS/JS bez kroku budowania — nic stąd nie trafia na GitHub Pages.",
+  "scripts": {
+    "dane": "node scripts/check-data.mjs",
+    "reguly": "firebase emulators:exec --only firestore \"node scripts/test-reguly.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.5.1",
+    "firebase-tools": "^14.0.0"
+  }
+}

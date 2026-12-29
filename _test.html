@@ -574,9 +574,49 @@ async function grupaXss() {
 }
 
 /* =====================================================================
+   GRUPA: ETAP 2 BEZ LOGOWANIA
+   Pełne testy wspólnej listy chodzą na emulatorach (scripts/test-chmura.mjs).
+   Tutaj pilnujemy tylko tego, że strona bez logowania wygląda i działa
+   dokładnie jak przedtem — żadnych pustych pól ani martwych filtrów.
+   ===================================================================== */
+async function grupaEtap2() {
+  naglowek('etap 2 · strona bez logowania');
+  const { d, $, $$ } = await otworz(TD);
+
+  ok('karty nie pokazują statusu ani notatki',
+    $$('#cards .card__shared').length > 0 && $$('#cards .card__shared').every((e) => e.hidden));
+  ok('filtr statusu jest schowany', $('#field-status').hidden);
+  ok('wskaźnik synchronizacji jest schowany', $('#sync').hidden);
+  ok('przycisk konta nie udaje zalogowanego', !$('#btn-konto').classList.contains('icon-btn--on'));
+  ok('stopka mówi o zapisie na urządzeniu',
+    $('#footer-note').textContent.includes('tylko w tej przeglądarce'), $('#footer-note').textContent);
+  ok('nie ma plakietek od drugiej osoby',
+    $$('#cards .chip--oboje, #cards .chip--oni, #cards .chip--status').every((e) => e.hidden));
+
+  // kliknięcie w konto ma otworzyć okno logowania, a nie wywalić stronę
+  $('#btn-konto').click();
+  ok('okno logowania się otwiera', !$('#konto').hidden);
+  ok('okno pokazuje formularz, nie panel zalogowanego', !$('#konto-out').hidden && $('#konto-in').hidden);
+  $('#konto-close').click();
+  ok('okno logowania się zamyka', $('#konto').hidden);
+
+  // serduszka i ukrywanie nadal działają lokalnie
+  const pierwsza = $('#cards .card');
+  const id = pierwsza.dataset.id;
+  pierwsza.querySelector('.card__like').click();
+  const zapisane = await wait(() => {
+    const z = JSON.parse(localStorage.getItem('mieszkania.v2') || '{}');
+    return Boolean(z.ulubione && z.ulubione[id]);
+  });
+  ok('serduszko bez logowania zapisuje się lokalnie', zapisane);
+  const zapis = JSON.parse(localStorage.getItem('mieszkania.v2') || '{}');
+  ok('bez logowania nie zapisujemy śladu po chmurze', zapis.chmura !== true, String(zapis.chmura));
+}
+
+/* =====================================================================
    START
    ===================================================================== */
-const grupy = [['podstawy', grupaPodstawy], ['etap1', grupaEtap1], ['xss', grupaXss]];
+const grupy = [['podstawy', grupaPodstawy], ['etap1', grupaEtap1], ['etap2', grupaEtap2], ['xss', grupaXss]];
 for (const [nazwa, fn] of grupy) {
   if (tylko && tylko !== nazwa) continue;
   try { await fn(); }
