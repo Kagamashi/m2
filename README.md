@@ -139,6 +139,11 @@ budujemy z nich tekstowych ścieżek pól — idą jako zwykłe klucze obiektu p
 - Konta zakłada się ręcznie w konsoli, a **rejestracja nowych jest wyłączona**
   (Authentication → Settings → User actions → *Enable create (sign-up)*).
 - **Haseł ani adresów e-mail nie ma w repozytorium** i nie powinno być.
+- Kopia listy ukrytych ofert (`/agent/ukryte`: id → cena z chwili ukrycia) służy
+  codziennemu zadaniu, które pomija ukryte oferty w mailach. Zapisuje ją strona
+  (każde zalogowane konto, po zmianie potwierdzonej przez serwer), a czyta osobne
+  konto „agent”, które poza tym dokumentem nie ma do niczego dostępu. Jego UID
+  (nie sekret) stoi w `firestore.rules` w funkcji `uidAgenta()`.
 
 Wgranie reguł po zmianie:
 

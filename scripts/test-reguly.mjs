@@ -17,6 +17,7 @@ import { doc, getDoc, setDoc, collection, getDocs } from 'firebase/firestore';
 
 const UID_A = 'eYRYQppfH6RQffqfEjR4RVslTWv2';
 const UID_B = 'G2DimlVM0Acco8ToKHoaId0HeE42';
+const UID_AGENT = 'lKZcYwsf1rfSgOrd2SWAg1Fhkan2';
 const UID_OBCY = 'ktosZupelnieInny00000000000';
 
 let bledy = 0;
@@ -48,12 +49,14 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(db, 'osoby', UID_A), { nazwa: 'A', ulubione: {}, otwarte: {} });
   await setDoc(doc(db, 'osoby', UID_B), { nazwa: 'B', ulubione: {}, otwarte: {} });
   await setDoc(doc(db, 'tajne', 'cokolwiek'), { x: 1 });
+  await setDoc(doc(db, 'agent', 'ukryte'), { ukryte: { 'ogl1': 1000000 }, ts: 1 });
 });
 
 const gosc = env.unauthenticatedContext().firestore();
 const obcy = env.authenticatedContext(UID_OBCY).firestore();
 const a = env.authenticatedContext(UID_A).firestore();
 const b = env.authenticatedContext(UID_B).firestore();
+const agent = env.authenticatedContext(UID_AGENT).firestore();
 
 console.log('\n── bez logowania ──');
 await sprawdz('nie odczyta wspólnego stanu', assertFails(getDoc(doc(gosc, 'wspolne', 'stan'))));
@@ -79,6 +82,16 @@ console.log('\n── drugie konto ──');
 await sprawdz('odczyta wspólny stan', assertSucceeds(getDoc(doc(b, 'wspolne', 'stan'))));
 await sprawdz('zapisze własny profil', assertSucceeds(setDoc(doc(b, 'osoby', UID_B), { ulubione: { 'oto-1.0-x': { ts: 1, cena: 500000, kopia: null } } }, { merge: true })));
 await sprawdz('NIE zapisze w profilu pierwszej osoby', assertFails(setDoc(doc(b, 'osoby', UID_A), { nazwa: 'podmiana' }, { merge: true })));
+
+console.log('\n── konto agenta (tylko lista ukrytych) ──');
+await sprawdz('odczyta listę ukrytych', assertSucceeds(getDoc(doc(agent, 'agent', 'ukryte'))));
+await sprawdz('NIE zapisze listy ukrytych', assertFails(setDoc(doc(agent, 'agent', 'ukryte'), { ukryte: {} })));
+await sprawdz('NIE odczyta wspólnego stanu (statusy, notatki)', assertFails(getDoc(doc(agent, 'wspolne', 'stan'))));
+await sprawdz('NIE odczyta profilu domownika', assertFails(getDoc(doc(agent, 'osoby', UID_A))));
+await sprawdz('NIE zapisze wspólnego stanu', assertFails(setDoc(doc(agent, 'wspolne', 'stan'), { status: {} }, { merge: true })));
+await sprawdz('obce konto NIE odczyta listy ukrytych', assertFails(getDoc(doc(obcy, 'agent', 'ukryte'))));
+await sprawdz('gość NIE odczyta listy ukrytych', assertFails(getDoc(doc(gosc, 'agent', 'ukryte'))));
+await sprawdz('domownik zapisze listę ukrytych', assertSucceeds(setDoc(doc(a, 'agent', 'ukryte'), { ukryte: { 'ogl2': 900000 }, ts: 2 })));
 
 console.log('\n── ścieżki spoza układu ──');
 await sprawdz('domownik nie sięgnie do nieopisanej kolekcji', assertFails(getDoc(doc(a, 'tajne', 'cokolwiek'))));
