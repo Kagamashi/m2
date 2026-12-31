@@ -11,6 +11,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Do czasu podmiany znacznika poniżej reguła nikogo nie wpuszcza.
+    function uidAgenta() {
+      return 'WSTAW_UID_AGENTA';
+    }
+
     function domownik() {
       return request.auth != null && request.auth.uid in [
         'eYRYQppfH6RQffqfEjR4RVslTWv2',
@@ -29,6 +34,16 @@ service cloud.firestore {
     match /osoby/{uid} {
       allow read: if domownik();
       allow write: if domownik() && request.auth.uid == uid;
+    }
+
+    // Kopia samej listy ukrytych ofert (id i cena z chwili ukrycia) dla
+    // codziennego zadania, które filtruje maile. Zapisują domownicy (robi to
+    // strona), a odczytać może też osobne konto „agent” — wyłącznie ten jeden
+    // dokument; statusów, notatek ani serduszek nie widzi i niczego nie zapisze.
+    // UID konta agenta (nie jest sekretem) uzupełnia się po założeniu konta.
+    match /agent/{dokument} {
+      allow read: if domownik() || (request.auth != null && request.auth.uid == uidAgenta());
+      allow write: if domownik();
     }
 
     // Wszystko inne pozostaje zabronione — Firestore domyślnie odmawia

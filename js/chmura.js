@@ -12,6 +12,9 @@
 
      /wspolne/stan   { ukryte: {id: wpis}, status: {id: tekst}, notatki: {id: tekst} }
      /osoby/{uid}    { nazwa, ulubione: {id: wpis}, otwarte: {id: znacznik} }
+     /agent/ukryte   { ukryte: {id: cena}, ts }  — kopia samej listy ukrytych,
+                     dla codziennego zadania, które filtruje maile (czyta ją
+                     osobne konto tylko do odczytu; statusów i notatek nie widzi)
 
    Identyfikatory ofert zawierają kropki („oto-86.1-4-piecki-migowo”), więc
    nigdzie nie budujemy z nich tekstowych ścieżek pól — zapisujemy je jako
@@ -89,6 +92,7 @@ export function utworzChmure({ naStan, naLogowanie, naSync, naBlad }) {
     osoby: {},             // uid -> { nazwa, ulubione, otwarte }
   };
   const oczekujace = { wspolne: false, osoby: false };
+  let ostatnieLustro = null;   // co ostatnio wysłaliśmy do /agent/ukryte
 
   function raportSync() {
     const czeka = oczekujace.wspolne || oczekujace.osoby;
@@ -152,6 +156,7 @@ export function utworzChmure({ naStan, naLogowanie, naSync, naBlad }) {
           notatki: d.notatki && typeof d.notatki === 'object' ? d.notatki : {},
         };
         oczekujace.wspolne = snap.metadata.hasPendingWrites;
+        if (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites) lustroDlaAgenta();
         raportSync();
         naStan(zdalne, 'wspolne');
       },
@@ -180,6 +185,28 @@ export function utworzChmure({ naStan, naLogowanie, naSync, naBlad }) {
     ));
   }
 
+  /**
+   * Kopiuje listę ukrytych (samo id i cenę z chwili ukrycia) do osobnego
+   * dokumentu, który czyta codzienne zadanie. Robi to każda zalogowana osoba
+   * po każdej zmianie potwierdzonej przez serwer; zapis jest identyczny u obu,
+   * więc kolejność nie ma znaczenia. Pierwsze wczytanie po wdrożeniu uzupełnia
+   * też to, co ukryto wcześniej. Błędu nie pokazujemy: to dodatek, a przed
+   * opublikowaniem reguł baza i tak odmówi.
+   */
+  function lustroDlaAgenta() {
+    if (!sdk || !uid) return;
+    const mapa = {};
+    for (const [id, w] of Object.entries(zdalne.wspolne.ukryte)) {
+      mapa[id] = w && typeof w.cena === 'number' ? w.cena : null;
+    }
+    const klucz = JSON.stringify(Object.entries(mapa).sort());
+    if (klucz === ostatnieLustro) return;
+    ostatnieLustro = klucz;
+    const { db, s } = sdk;
+    s.setDoc(s.doc(db, 'agent', 'ukryte'), { ukryte: mapa, ts: Date.now() })
+      .catch(() => { ostatnieLustro = null; });
+  }
+
   function bladOdczytu(e) {
     if (e && e.code === 'permission-denied') {
       return 'To konto nie ma dostępu do wspólnej bazy.';
@@ -194,6 +221,7 @@ export function utworzChmure({ naStan, naLogowanie, naSync, naBlad }) {
     zdalne.osoby = {};
     oczekujace.wspolne = false;
     oczekujace.osoby = false;
+    ostatnieLustro = null;
   }
 
   /* ---------- zapisy ----------
