@@ -17,8 +17,7 @@ import { doc, getDoc, setDoc, collection, getDocs } from 'firebase/firestore';
 
 const UID_A = 'eYRYQppfH6RQffqfEjR4RVslTWv2';
 const UID_B = 'G2DimlVM0Acco8ToKHoaId0HeE42';
-// Testy wstawiają UID agenta w miejsce znacznika, tak jak zrobi to wdrożenie.
-const UID_AGENT = 'agentTestowy000000000000000';
+const UID_AGENT = 'lKZcYwsf1rfSgOrd2SWAg1Fhkan2';
 const UID_OBCY = 'ktosZupelnieInny00000000000';
 
 let bledy = 0;
@@ -38,7 +37,7 @@ const env = await initializeTestEnvironment({
   firestore: {
     host: '127.0.0.1',
     port: 8080,
-    rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8').replaceAll('WSTAW_UID_AGENTA', UID_AGENT),
+    rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'),
   },
 });
 
