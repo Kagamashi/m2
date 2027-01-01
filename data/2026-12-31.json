@@ -2652,5 +2652,28 @@
       "pierwszy_raz": "2026-12-31",
       "cena_poprzednia": null
     }
+  ],
+  "zniknely": [
+    {
+      "id": "ogl66611564",
+      "ocena": "ciekawa",
+      "nowa": false,
+      "miasto": "Gdynia",
+      "dzielnica": "Grabówek",
+      "metraz": 89.6,
+      "pokoje": 4,
+      "cena": 779000,
+      "cena_poprzednia": null,
+      "cena_m2": 8694,
+      "odchylenie": -13.1,
+      "opis": "Grabówek, 1. piętro, cena bardzo niska jak na ten metraż.",
+      "uwagi": [
+        "1. piętro",
+        "mediana niepewna",
+        "cena i stan do weryfikacji"
+      ],
+      "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-wtorny/gdynia-grabowek-4-pokoje-1-pietro-ogl66611564.html",
+      "pierwszy_raz": "2026-12-23"
+    }
   ]
 }

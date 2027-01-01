@@ -2693,5 +2693,29 @@
    "pierwszy_raz": "2027-01-01",
    "url": "https://gdynia.nieruchomosci-online.pl/mieszkanie,m4,z-aneksem-kuchennym/27219439.html"
   }
+ ],
+ "zniknely": [
+  {
+   "id": "ogl66611781",
+   "ocena": "ciekawa",
+   "nowa": false,
+   "miasto": "Gdańsk",
+   "dzielnica": null,
+   "metraz": 103.0,
+   "pokoje": 5,
+   "cena": 888400,
+   "cena_poprzednia": null,
+   "cena_m2": 8625,
+   "odchylenie": -35.2,
+   "opis": "Pięć pokoi z ogrodem; wygląda raczej na zabudowę dwurodzinną niż blok.",
+   "uwagi": [
+    "ogród",
+    "bezczynszowe",
+    "lokalizacja do sprawdzenia",
+    "cena do weryfikacji"
+   ],
+   "url": "https://ogloszenia.trojmiasto.pl/nieruchomosci-sprzedam-rynek-pierwotny/5-pokoi-poludniowy-ogrod-promocja-do-konca-roku-bezczynszowe-ogl66611781.html",
+   "pierwszy_raz": "2026-12-24"
+  }
  ]
 }

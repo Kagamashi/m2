@@ -115,7 +115,6 @@ const FILTRY_DOMYSLNE = () => ({
   oceny: ['spadek', 'okazja', 'ciekawa', 'srednia'], // „droga” domyślnie wyłączona
   dzielnice: [],
   pokoje: '',
-  nowe: false,
   status: '',        // '' = dowolny, 'brak' = bez statusu, inaczej klucz ze słownika
   sort: 'ocena',
 });
@@ -189,7 +188,6 @@ function filtryZZapisu(z) {
   else if (typeof z.dzielnica === 'string' && z.dzielnica) f.dzielnice = [z.dzielnica];  // zapis sprzed podziału
   if (typeof z.pokoje === 'string') f.pokoje = z.pokoje;
   if (z.status === 'brak' || STATUSY[z.status]) f.status = z.status;
-  f.nowe = z.nowe === true;
   if (typeof z.sort === 'string') f.sort = z.sort;
   return f;
 }
@@ -282,8 +280,12 @@ const most = {
    ========================================================================= */
 const stan = {
   dni: [],
-  dzien: null,        // { data, podsumowanie, oferty: [] }
+  dzien: null,        // najnowsze zestawienie: { data, podsumowanie, oferty: [], zniknely: [], maZniknely }
   oferty: [],
+  poprzedni: null,    // zestawienie sprzed najnowszego (albo null) — tylko do wyliczenia zmian
+  zmiana: '',         // wybrany filtr zmian: '' | 'nowe' | 'stanialy' | 'zniknely' (nie zapisuje się)
+  zmiany: { nowe: new Set(), stanialy: new Map() },   // id -> { z: cena sprzed spadku | null }
+  zniknieteOferty: [],
   wczytanoO: 0,
   widok: 'dzien',     // 'dzien' | 'ulubione' | 'ukryte'
   archiwum: new Map(),      // data -> [oferty]
@@ -384,12 +386,9 @@ async function wczytajWszystko({ cichoNaBledzie = false } = {}) {
     stan.dni = dni;
     if (zmienionaLista) { stan.archiwum.clear(); stan.indeks.clear(); stan.archiwumStan = 'brak'; }
 
-    // Jeśli pojawił się nowy dzień, a byliśmy na dotychczas najnowszym — przeskakujemy na świeży.
-    const nowyDzien = poprzedniNajnowszy && dni[0] !== poprzedniNajnowszy
-      && stan.dzien && stan.dzien.data === poprzedniNajnowszy;
-    const wybrany = nowyDzien ? dni[0]
-      : (stan.dzien && dni.includes(stan.dzien.data) ? stan.dzien.data : dni[0]);
-    await wczytajDzien(wybrany, { pierwszy: !stan.dzien });
+    // Strona pokazuje zawsze jedną, najnowszą listę. Starsze pliki służą tylko do porównań i historii.
+    const nowyDzien = Boolean(poprzedniNajnowszy && dni[0] !== poprzedniNajnowszy && stan.dzien);
+    await wczytajDzien(dni[0], { pierwszy: !stan.dzien });
     if (nowyDzien) pokazToast(`Są świeże oferty — ${etykietaDnia(dni[0], { krotko: true })}`);
   } catch (e) {
     if (!cichoNaBledzie) pokazBlad(e);
@@ -397,29 +396,103 @@ async function wczytajWszystko({ cichoNaBledzie = false } = {}) {
   }
 }
 
+/** Surowy plik dnia → { data, podsumowanie, oferty, zniknely, maZniknely }. */
+function czytajPlikDnia(surowy, data) {
+  if (!surowy || !Array.isArray(surowy.oferty)) throw new Error(`Plik dnia ${data} nie zawiera listy ofert`);
+  const dzienISO = typeof surowy.data === 'string' && DATA_RE.test(surowy.data) ? surowy.data : data;
+  const oferty = surowy.oferty.map((o) => normalizuj(o, dzienISO)).filter(Boolean);
+  const maZniknely = Array.isArray(surowy.zniknely);
+  const zniknely = (maZniknely ? surowy.zniknely : [])
+    .map((o) => normalizuj(o, dzienISO)).filter(Boolean)
+    .map((o) => ({ ...o, zniknela: dzienISO }));
+  return {
+    data: dzienISO,
+    podsumowanie: typeof surowy.podsumowanie === 'string' ? surowy.podsumowanie.trim() : '',
+    oferty, zniknely, maZniknely,
+  };
+}
+
 async function wczytajDzien(data, { pierwszy = false } = {}) {
   $('#state-error').hidden = true;
   if (pierwszy) $('#skeletons').hidden = false;
   try {
-    const surowy = await pobierzJson(`${DANE}${encodeURIComponent(data)}.json`);
-    if (!surowy || !Array.isArray(surowy.oferty)) throw new Error(`Plik dnia ${data} nie zawiera listy ofert`);
-    const dzienISO = typeof surowy.data === 'string' && DATA_RE.test(surowy.data) ? surowy.data : data;
-    const oferty = surowy.oferty.map((o) => normalizuj(o, dzienISO)).filter(Boolean);
-    stan.dzien = {
-      data: dzienISO,
-      podsumowanie: typeof surowy.podsumowanie === 'string' ? surowy.podsumowanie.trim() : '',
-      oferty,
-    };
-    stan.oferty = oferty;
+    const dzien = czytajPlikDnia(await pobierzJson(`${DANE}${encodeURIComponent(data)}.json`), data);
+    stan.dzien = dzien;
+    stan.oferty = dzien.oferty;
     stan.wczytanoO = Date.now();
-    dodajDoIndeksu(dzienISO, oferty);
-    przeniesZPoprzednich(oferty);
+    dodajDoIndeksu(dzien.data, dzien.oferty);
+
+    // poprzednie zestawienie: tylko do porównania (nowe / staniały / zniknęły); bez niego lista działa dalej
+    stan.poprzedni = null;
+    const nastepny = stan.dni[stan.dni.indexOf(dzien.data) + 1];
+    if (nastepny) {
+      try {
+        stan.poprzedni = czytajPlikDnia(await pobierzJson(`${DANE}${encodeURIComponent(nastepny)}.json`), nastepny);
+        dodajDoIndeksu(stan.poprzedni.data, stan.poprzedni.oferty);
+      } catch (e) { console.warn('Nie udało się wczytać poprzedniego zestawienia:', e); }
+    }
+    obliczZmiany();
+    przeniesZPoprzednich(dzien.oferty);
     $('#skeletons').hidden = true;
     rysujWszystko();
   } catch (e) {
     $('#skeletons').hidden = true;
     pokazBlad(e);
   }
+}
+
+/* =========================================================================
+   ZMIANY — nowe / staniały / zniknęły (od poprzedniego zestawienia)
+   ========================================================================= */
+const PROG_ZMIANY_CENY = 0.005;   // zmiany poniżej 0,5% to zaokrąglenia
+
+function obliczZmiany() {
+  const d = stan.dzien;
+  const prev = stan.poprzedni;
+  const granica = prev ? prev.data : d.data;
+  const poprzednie = new Map((prev ? prev.oferty : []).map((o) => [o.id, o]));
+
+  const nowe = new Set();
+  const stanialy = new Map();
+  for (const o of d.oferty) {
+    if (o.nowa || (o.pierwszy_raz && o.pierwszy_raz >= granica)) nowe.add(o.id);
+
+    const stara = poprzednie.get(o.id) || o.poprzednie_id.map((x) => poprzednie.get(x)).find(Boolean) || null;
+    const kandydaci = [o.cena_poprzednia];
+    if (stara) kandydaci.push(stara.cena, stara.cena_poprzednia);
+    const niecena = (c) => typeof c !== 'number' || o.cena === null || (c - o.cena) / c < PROG_ZMIANY_CENY;
+    const wyzsze = kandydaci.filter((c) => !niecena(c));
+    if (wyzsze.length) stanialy.set(o.id, { z: Math.max(...wyzsze) });
+    else if (o.ocena === 'spadek') stanialy.set(o.id, { z: null });
+  }
+  stan.zmiany = { nowe, stanialy };
+
+  // Zniknięcia liczy zadanie codzienne (oferta niewidziana od kilku dni), nie różnica plików.
+  const obecne = new Set(d.oferty.flatMap((o) => [o.id, ...o.poprzednie_id]));
+  const widziane = new Set();
+  stan.zniknieteOferty = [];
+  for (const o of [...d.zniknely, ...(prev ? prev.zniknely : [])]) {
+    if (widziane.has(o.id) || obecne.has(o.id) || o.poprzednie_id.some((x) => obecne.has(x))) continue;
+    widziane.add(o.id);
+    stan.zniknieteOferty.push(o);
+  }
+  if (!stan.zniknieteOferty.length && stan.zmiana === 'zniknely') stan.zmiana = '';
+}
+
+/** Cena, z jakiej oferta staniała (z pliku albo z porównania zestawień). */
+function cenaPrzedSpadkiem(o) {
+  if (o.cena_poprzednia !== null) return o.cena_poprzednia;
+  const z = stan.zmiany.stanialy.get(o.id);
+  return z && z.z !== null ? z.z : null;
+}
+
+/** Oferty, które pokazuje wybrany filtr zmian (lista zniknięć to osobny zbiór). */
+function zrodloOfert() { return stan.zmiana === 'zniknely' ? stan.zniknieteOferty : stan.oferty; }
+
+function pasujeZmiana(o) {
+  if (stan.zmiana === 'nowe') return stan.zmiany.nowe.has(o.id);
+  if (stan.zmiana === 'stanialy') return stan.zmiany.stanialy.has(o.id);
+  return true;
 }
 
 function pokazBlad(e) {
@@ -437,7 +510,6 @@ function pokazBlad(e) {
   $('#lista-meta').textContent = '';
   if (!stan.dzien) {
     $('#hero-when').textContent = 'Brak danych';
-    $('#f-dzien').disabled = stan.dni.length === 0;
     for (const id of ['#btn-open-all', '#btn-open-all-mobile', '#btn-deck', '#btn-deck-mobile', '#btn-share', '#btn-share-mobile']) {
       $(id).disabled = true;
     }
@@ -620,14 +692,14 @@ function nazwaInnych() {
    ========================================================================= */
 const f = pamiec.filtry;
 
-function filtrujBezOceny(o, { pomijajDzielnice = false } = {}) {
+function filtrujBezOceny(o, { pomijajDzielnice = false, pomijajZmiane = false } = {}) {
   if (czySchowana(o)) return false;
   if (!pomijajDzielnice && f.dzielnice.length && !f.dzielnice.includes(kluczDzielnicy(o))) return false;
   if (f.pokoje) {
     const p = Number(f.pokoje);
     if (p === 5 ? !(o.pokoje >= 5) : o.pokoje !== p) return false;
   }
-  if (f.nowe && !o.nowa) return false;
+  if (!pomijajZmiane && !pasujeZmiana(o)) return false;
   if (!pasujeStatus(o)) return false;
   return true;
 }
@@ -640,7 +712,8 @@ function pasujeStatus(o) {
 }
 
 function filtruj(o) {
-  if (!f.oceny.includes(o.ocena)) return false;
+  // wśród zniknięć nie filtrujemy po ocenie: wypadły z rynku, więc chcemy zobaczyć wszystkie
+  if (stan.zmiana !== 'zniknely' && !f.oceny.includes(o.ocena)) return false;
   return filtrujBezOceny(o);
 }
 
@@ -664,7 +737,7 @@ function nullNaKoniec(a, b, kierunek) {
 }
 
 function widoczneOferty() {
-  const lista = stan.oferty.filter(filtruj);
+  const lista = zrodloOfert().filter(filtruj);
   lista.sort(porownania[f.sort] || porownania.ocena);
   return lista;
 }
@@ -751,7 +824,7 @@ const ofertyWidoku = () => pozycjeWidoku().map((p) => p.o);
    ========================================================================= */
 function rysujWszystko() {
   rysujNaglowek();
-  rysujWyborDni();
+  rysujZmiany();
   rysujChipyOcen();
   rysujDzielnice();
   rysujPokoje();
@@ -767,12 +840,12 @@ function rysujWszystko() {
 function rysujNaglowek() {
   const d = stan.dzien;
   if (!d) return;
-  $('#hero-when').textContent = etykietaDnia(d.data);
+  $('#hero-when').textContent = `Stan na ${etykietaDnia(d.data)}`;
   $('#hero-summary').textContent = d.podsumowanie || '';
   $('#hero-sample').hidden = !/DANE PRZYK[ŁL]ADOWE/i.test(d.podsumowanie || '');
 
   const wszystkie = stan.oferty;
-  const nowe = wszystkie.filter((o) => o.nowa && !czySchowana(o)).length;
+  const nowe = wszystkie.filter((o) => stan.zmiany.nowe.has(o.id) && !czySchowana(o)).length;
   const okazje = wszystkie.filter((o) => (o.ocena === 'okazja' || o.ocena === 'spadek') && !czySchowana(o)).length;
   const otwarte = wszystkie.filter(czyOtwarta).length;
 
@@ -792,19 +865,61 @@ function rysujNaglowek() {
   dodaj(otwarte, odmiana(otwarte, 'otwarta', 'otwarte', 'otwartych'));
 }
 
-function rysujWyborDni() {
-  const sel = $('#f-dzien');
-  sel.disabled = false;
-  if (sel.dataset.dni === stan.dni.join(',') && sel.value === stan.dzien.data) return;
-  sel.dataset.dni = stan.dni.join(',');
-  sel.replaceChildren();
-  for (const d of stan.dni) {
-    const opt = document.createElement('option');
-    opt.value = d;
-    opt.textContent = etykietaDnia(d, { krotko: true });
-    sel.append(opt);
+const ZMIANY = [
+  { klucz: '',         ikona: '',   nazwa: 'Wszystkie', tint: null },
+  { klucz: 'nowe',     ikona: '✨', nazwa: 'Nowe',      tint: 'var(--sun)' },
+  { klucz: 'stanialy', ikona: '🔻', nazwa: 'Staniały',  tint: 'var(--plum)' },
+  { klucz: 'zniknely', ikona: '👋', nazwa: 'Zniknęły',  tint: 'var(--slate)' },
+];
+
+/** Filtry zmian: Wszystkie / Nowe / Staniały / Zniknęły — liczone od poprzedniego zestawienia. */
+function rysujZmiany() {
+  const box = $('#f-zmiany');
+  // liczby zgadzają się z tym, co pokaże lista: te same filtry ocen, dzielnic i pokoi
+  const licz = (lista, zbior = null, pomijajOceny = false) => lista.filter((o) => (pomijajOceny || f.oceny.includes(o.ocena))
+    && filtrujBezOceny(o, { pomijajZmiane: true }) && (!zbior || zbior.has(o.id))).length;
+  const liczby = {
+    '': licz(stan.oferty),
+    nowe: licz(stan.oferty, stan.zmiany.nowe),
+    stanialy: licz(stan.oferty, stan.zmiany.stanialy),
+    zniknely: licz(stan.zniknieteOferty, null, true),
+  };
+  const od = stan.poprzedni ? etykietaDnia(stan.poprzedni.data, { krotko: true }) : null;
+  const podpowiedzi = {
+    '': 'Wszystkie aktualne oferty',
+    nowe: od ? `Pierwszy raz na liście od ${od}` : 'Nowe w ostatnim zestawieniu',
+    stanialy: od ? `Cena niższa niż na liście z ${od} albo wcześniej` : 'Cena niższa niż poprzednio',
+    zniknely: od ? `Wypadły z rynku w ostatnich zestawieniach (od ${od})` : 'Wypadły z rynku w ostatnim zestawieniu',
+  };
+
+  box.replaceChildren();
+  for (const z of ZMIANY) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip chip--ocena chip--zmiana';
+    btn.dataset.zmiana = z.klucz;
+    btn.title = podpowiedzi[z.klucz];
+    if (z.tint) btn.style.setProperty('--tint', z.tint);
+    btn.setAttribute('aria-pressed', String(stan.zmiana === z.klucz));
+    if (z.ikona) {
+      const ikona = document.createElement('span');
+      ikona.setAttribute('aria-hidden', 'true');
+      ikona.textContent = z.ikona;
+      btn.append(ikona);
+    }
+    const nazwa = document.createElement('span');
+    nazwa.textContent = z.nazwa;
+    const n = document.createElement('span');
+    n.className = 'chip__n';
+    n.textContent = String(liczby[z.klucz]);
+    btn.append(nazwa, n);
+    btn.addEventListener('click', () => {
+      stan.zmiana = z.klucz;
+      pamiec.deck = null; zapisz();
+      odswiezWidok();
+    });
+    box.append(btn);
   }
-  sel.value = stan.dzien.data;
 }
 
 const WIDOKI = {
@@ -821,7 +936,8 @@ function rysujPrzelacznikWidokow() {
   $('#v-ukryte-n').textContent = String(ileUkrytych());
 
   const dzienny = stan.widok === 'dzien';
-  $('#f-ocena').hidden = !dzienny;
+  $('#f-ocena').hidden = !dzienny || stan.zmiana === 'zniknely';
+  $('#f-zmiany').hidden = !dzienny;
   $('#filters').hidden = !dzienny;
   if (!dzienny) $('#filters').open = false;
   $('#oferty-h').textContent = WIDOKI[stan.widok].tytul;
@@ -830,8 +946,8 @@ function rysujPrzelacznikWidokow() {
   nota.hidden = dzienny;
   if (!dzienny) {
     $('#view-note-text').textContent = stan.widok === 'ulubione'
-      ? 'Wszystkie polubione oferty ze wszystkich dni — niezależnie od wybranego dnia i filtrów.'
-      : 'Wszystkie ukryte oferty ze wszystkich dni — niezależnie od wybranego dnia i filtrów.';
+      ? 'Wszystkie polubione oferty, także te, których nie ma już na liście — niezależnie od filtrów.'
+      : 'Wszystkie ukryte oferty, także te, których nie ma już na liście — niezależnie od filtrów.';
   }
 }
 
@@ -859,7 +975,7 @@ function pokazWidok(nowy) {
 function rysujChipyOcen() {
   const box = $('#f-ocena');
   const licz = {};
-  for (const o of stan.oferty) if (filtrujBezOceny(o)) licz[o.ocena] = (licz[o.ocena] || 0) + 1;
+  for (const o of zrodloOfert()) if (filtrujBezOceny(o)) licz[o.ocena] = (licz[o.ocena] || 0) + 1;
 
   box.replaceChildren();
   for (const k of KOLEJNOSC) {
@@ -893,11 +1009,13 @@ function rysujChipyOcen() {
 function rysujDzielnice() {
   const box = $('#f-dzielnice');
   const mapa = new Map();
-  for (const o of stan.oferty) {
+  const zrodlo = new Set(zrodloOfert());
+  for (const o of [...stan.oferty, ...stan.zniknieteOferty]) {   // dzielnica „istnieje”, jeśli ma ofertę albo zniknięcie
     if (!o.dzielnica && !o.miasto) continue;
     const klucz = kluczDzielnicy(o);
     const nazwa = [o.miasto, o.dzielnica].filter(Boolean).join(' · ');
-    const pasuje = f.oceny.includes(o.ocena) && filtrujBezOceny(o, { pomijajDzielnice: true });
+    const pasuje = zrodlo.has(o) && (stan.zmiana === 'zniknely' || f.oceny.includes(o.ocena))
+      && filtrujBezOceny(o, { pomijajDzielnice: true });
     const biez = mapa.get(klucz) || { nazwa, n: 0 };
     if (pasuje) biez.n += 1;
     mapa.set(klucz, biez);
@@ -943,7 +1061,7 @@ function rysujDzielnice() {
 
 function rysujPokoje() {
   const sel = $('#f-pokoje');
-  const obecne = new Set(stan.oferty.map((o) => o.pokoje).filter((p) => p !== null));
+  const obecne = new Set([...stan.oferty, ...stan.zniknieteOferty].map((o) => o.pokoje).filter((p) => p !== null));
   sel.replaceChildren();
   const pusta = document.createElement('option');
   pusta.value = '';
@@ -962,7 +1080,6 @@ function rysujPokoje() {
 
 function synchronizujFiltry() {
   $('#f-sort').value = f.sort;
-  $('#f-nowe').setAttribute('aria-pressed', String(f.nowe));
   rysujFiltrStatusu();
 
   const aktywne = liczbaAktywnychFiltrow();
@@ -978,7 +1095,6 @@ function liczbaAktywnychFiltrow() {
   if ([...f.oceny].sort().join() !== dom.oceny.sort().join()) n++;
   if (f.dzielnice.length) n++;
   if (f.pokoje) n++;
-  if (f.nowe) n++;
   if (f.status && stan.uid) n++;
   if (f.sort !== dom.sort) n++;
   return n;
@@ -1015,6 +1131,14 @@ function budujKarte(o, { wDecku = false, meta = null } = {}) {
   $('.chip--open', el).hidden = !otwarta || wDecku;
   el.classList.toggle('card--open', otwarta && !wDecku);
 
+  const gone = $('.chip--gone', el);
+  if (o.zniknela) {
+    gone.hidden = false;
+    gone.textContent = `👋 Zniknęła ${etykietaDnia(o.zniknela, { krotko: true }).replace(/^.*· /, '')}`;
+    gone.title = 'Oferta wypadła z rynku — ogłoszenie mogło już wygasnąć';
+    el.classList.add('card--gone');
+  }
+
   const wrocila = wracaPoSpadku(o);
   $('.chip--back', el).hidden = !wrocila;
 
@@ -1034,13 +1158,14 @@ function budujKarte(o, { wDecku = false, meta = null } = {}) {
 
   const teraz = $('.card__price-now', el);
   teraz.textContent = o.cena !== null ? fmtCena.format(o.cena) : 'Cena nieznana';
-  if (o.cena_poprzednia !== null && o.cena !== null && o.cena_poprzednia > o.cena) {
+  const przed = cenaPrzedSpadkiem(o);
+  if (przed !== null && o.cena !== null && przed > o.cena) {
     const was = $('.card__price-was', el);
     was.hidden = false;
-    was.textContent = fmtCena.format(o.cena_poprzednia);
+    was.textContent = fmtCena.format(przed);
     const drop = $('.card__price-drop', el);
     drop.hidden = false;
-    const proc = ((o.cena - o.cena_poprzednia) / o.cena_poprzednia) * 100;
+    const proc = ((o.cena - przed) / przed) * 100;
     drop.textContent = `−${fmtProcent.format(Math.abs(proc))}%`;
     drop.setAttribute('aria-label', `cena niższa o ${fmtProcent.format(Math.abs(proc))} procent`);
   } else if (o.cena_poprzednia !== null && o.cena !== null) {
@@ -1263,21 +1388,29 @@ function rysujListe() {
     $('#state-empty-text').textContent =
       stan.widok === 'ulubione' ? 'Nie ma jeszcze polubionych ofert. Kliknijcie serduszko przy ofercie, która Wam się spodoba.'
       : stan.widok === 'ukryte' ? 'Nie ma ukrytych ofert.'
-      : stan.oferty.length === 0 ? 'Tego dnia nie ma żadnych ofert. Zajrzyjcie do archiwum.'
+      : stan.oferty.length === 0 ? 'Na liście nie ma teraz żadnych ofert.'
+      : stan.zmiana === 'zniknely' && !stan.zniknieteOferty.length
+        ? (stan.dzien.maZniknely || (stan.poprzedni && stan.poprzedni.maZniknely)
+          ? 'Od poprzedniego zestawienia nic nie zniknęło z rynku.'
+          : 'Zniknięcia zapisujemy dopiero od kolejnych zestawień — na razie nic tu nie ma.')
+      : stan.zmiana === 'nowe' && !stan.oferty.some((o) => stan.zmiany.nowe.has(o.id) && !czySchowana(o))
+        ? 'Od poprzedniego zestawienia nie przybyło nowych ofert.'
+      : stan.zmiana === 'stanialy' && !stan.oferty.some((o) => stan.zmiany.stanialy.has(o.id) && !czySchowana(o))
+        ? 'Od poprzedniego zestawienia żadna oferta nie staniała.'
       : 'Żadna oferta nie pasuje do wybranych filtrów.';
     $('#state-empty-reset').hidden = stan.widok !== 'dzien';
   }
 
   const dzienny = stan.widok === 'dzien';
   const naDzien = stan.oferty.filter((o) => !czySchowana(o));
-  const wszystkoOtwarte = dzienny && naDzien.length > 0 && naDzien.every(czyOtwarta);
+  const wszystkoOtwarte = dzienny && !stan.zmiana && naDzien.length > 0 && naDzien.every(czyOtwarta);
   $('#state-all-seen').hidden = !wszystkoOtwarte;
 
-  const schowane = stan.oferty.filter((o) => czySchowana(o)).length;
+  const schowane = zrodloOfert().filter((o) => czySchowana(o)).length;
   const note = $('#hidden-note');
   note.hidden = !dzienny || schowane === 0;
   if (!note.hidden) {
-    $('#hidden-note-text').textContent = `Ukrytych ofert z tego dnia: ${schowane}.`;
+    $('#hidden-note-text').textContent = `Ukrytych ofert: ${schowane}.`;
   }
 
   const meta = $('#lista-meta');
@@ -1285,7 +1418,7 @@ function rysujListe() {
     meta.textContent = pozycje.length ? ofertySlowo(pozycje.length) : '';
   } else {
     meta.textContent = pozycje.length
-      ? `${ofertySlowo(pozycje.length)}${pozycje.length !== stan.oferty.length ? ` z ${stan.oferty.length}` : ''}`
+      ? `${ofertySlowo(pozycje.length)}${pozycje.length !== zrodloOfert().length ? ` z ${zrodloOfert().length}` : ''}`
       : '';
   }
 }
@@ -1294,7 +1427,7 @@ function rysujListe() {
 function rysujSpotlight() {
   const sekcja = $('#spotlight');
   const rail = $('#spotlight-rail');
-  if (stan.widok !== 'dzien') { sekcja.hidden = true; return; }
+  if (stan.widok !== 'dzien' || stan.zmiana) { sekcja.hidden = true; return; }
 
   const kandydaci = stan.oferty
     .filter((o) => !czySchowana(o) && ['spadek', 'okazja', 'ciekawa'].includes(o.ocena))
@@ -1344,7 +1477,7 @@ function przejdzDoOferty(o) {
   if (!karta) {                       // odsłoń ją, jeśli filtry ją chowają
     stan.widok = 'dzien';
     if (!f.oceny.includes(o.ocena)) f.oceny.push(o.ocena);
-    f.dzielnice = []; f.pokoje = ''; f.nowe = false;
+    f.dzielnice = []; f.pokoje = ''; stan.zmiana = '';
     zapisz();
     odswiezWidok();
     karta = $(`.card[data-id="${CSS.escape(o.id)}"]`, $('#cards'));
@@ -1402,6 +1535,7 @@ function rysujLegende() {
 
 /** Lekkie odświeżenie po zmianie filtrów / zaznaczeń. */
 function odswiezWidok() {
+  rysujZmiany();
   rysujChipyOcen();
   rysujDzielnice();
   synchronizujFiltry();
@@ -1864,19 +1998,12 @@ for (const [k, w] of Object.entries(WIDOKI)) {
   $(w.przycisk).addEventListener('click', () => pokazWidok(k));
 }
 
-$('#f-dzien').addEventListener('change', (e) => {
-  pamiec.deck = null; zapisz();
-  stan.widok = 'dzien';
-  window.scrollTo({ top: 0, behavior: ruchDozwolony() ? 'smooth' : 'auto' });
-  wczytajDzien(e.target.value);
-});
-
 $('#f-pokoje').addEventListener('change', (e) => { f.pokoje = e.target.value; zapisz(); odswiezWidok(); });
 $('#f-sort').addEventListener('change', (e) => { f.sort = e.target.value; zapisz(); odswiezWidok(); });
-$('#f-nowe').addEventListener('click', () => { f.nowe = !f.nowe; zapisz(); odswiezWidok(); });
 
 function wyczyscFiltry() {
   Object.assign(f, FILTRY_DOMYSLNE());
+  stan.zmiana = '';
   zapisz();
   stan.widok = 'dzien';
   rysujPokoje();
@@ -2198,6 +2325,14 @@ const motywZAdresu = new URLSearchParams(location.search).get('motyw');
 ustawMotyw(['jasny', 'ciemny', 'auto'].includes(motywZAdresu) ? motywZAdresu : pamiec.motyw);
 rysujKonto();
 wczytajWszystko();
+
+// Tylko dla testów (adres z ?dane=): wczytanie starszego pliku dnia, bez którego
+// nie da się sprawdzić ulubionych i ukrytych ofert z poprzednich dni.
+if (DANE !== 'data/') {
+  window.__testy = {
+    pokazDzien(iso) { pamiec.deck = null; zapisz(); stan.widok = 'dzien'; stan.zmiana = ''; return wczytajDzien(iso); },
+  };
+}
 
 // Jeżeli na tym urządzeniu ktoś się już logował, wracamy do wspólnej listy
 // sami, bez pytania — logowanie ma być raz na urządzenie. Gdy nic z tego nie

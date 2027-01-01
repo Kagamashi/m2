@@ -151,6 +151,20 @@ function sprawdzDzien(dzien) {
   const wszystkieId = new Set(j.oferty.filter((o) => o && typeof o.id === 'string').map((o) => o.id));
   j.oferty.forEach((o, i) => sprawdzOferte(`${gdzie0} › oferty[${i}]${o && o.id ? ` (${o.id})` : ''}`, o, idSet, dzien, wszystkieId));
 
+  // zniknely — oferty, które wypadły z rynku (pole opcjonalne); ta sama postać co oferta na liście
+  if (j.zniknely !== undefined && j.zniknely !== null) {
+    if (!Array.isArray(j.zniknely)) {
+      err(gdzie0, '"zniknely" musi być listą ofert (albo pominięte)');
+    } else {
+      const idZ = new Set();
+      j.zniknely.forEach((o, i) => {
+        const gdzie = `${gdzie0} › zniknely[${i}]${o && o.id ? ` (${o.id})` : ''}`;
+        sprawdzOferte(gdzie, o, idZ, dzien, new Set());
+        if (o && typeof o.id === 'string' && wszystkieId.has(o.id)) warn(gdzie, 'ta oferta jest też na liście "oferty" — strona nie pokaże jej jako zniknętej');
+      });
+    }
+  }
+
   const licz = {};
   for (const o of j.oferty) if (o && typeof o.ocena === 'string') licz[o.ocena] = (licz[o.ocena] || 0) + 1;
   const opis = OCENY.filter((k) => licz[k]).map((k) => `${k}: ${licz[k]}`).join(', ') || 'brak ofert';
