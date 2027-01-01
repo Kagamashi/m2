@@ -131,8 +131,29 @@ function sprawdzOferte(gdzie, o, idSet, dzien, wszystkieId = new Set()) {
     }
   }
 
+  // układ lokalu (pola opcjonalne): piętro (0 = parter), liczba poziomów, parking
+  liczba(gdzie, 'pietro', o.pietro, { min: 0, max: 60, calkowita: true });
+  liczba(gdzie, 'poziomy', o.poziomy, { min: 1, max: 6, calkowita: true });
+  tekst(gdzie, 'parking', o.parking, { maxLen: 30 });
+
+  // inne_ogloszenia — to samo mieszkanie w innych ogłoszeniach (pole opcjonalne)
+  if (o.inne_ogloszenia !== null && o.inne_ogloszenia !== undefined) {
+    if (!Array.isArray(o.inne_ogloszenia)) {
+      err(gdzie, 'inne_ogloszenia: oczekiwano listy obiektów {url, cena, zrodlo} lub null');
+    } else {
+      o.inne_ogloszenia.forEach((x, i) => {
+        const g = `${gdzie}.inne_ogloszenia[${i}]`;
+        if (typeof x !== 'object' || x === null || Array.isArray(x)) { err(g, 'oczekiwano obiektu {url, cena, zrodlo}'); return; }
+        sprawdzUrl(g, x.url);
+        liczba(g, 'cena', x.cena, { min: 10000, max: 100000000, calkowita: true });
+        tekst(g, 'zrodlo', x.zrodlo, { maxLen: 30 });
+      });
+    }
+  }
+
   const znane = new Set(['id', 'ocena', 'nowa', 'miasto', 'dzielnica', 'metraz', 'pokoje', 'cena',
-    'cena_poprzednia', 'cena_m2', 'odchylenie', 'opis', 'uwagi', 'url', 'poprzednie_id', 'pierwszy_raz']);
+    'cena_poprzednia', 'cena_m2', 'odchylenie', 'opis', 'uwagi', 'url', 'poprzednie_id', 'pierwszy_raz',
+    'pietro', 'poziomy', 'parking', 'inne_ogloszenia']);
   for (const k of Object.keys(o)) if (!znane.has(k)) warn(gdzie, `nieznane pole "${k}" — zostanie zignorowane przez stronę`);
 }
 
