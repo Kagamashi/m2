@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbf3e7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c161d" media="(prefers-color-scheme: dark)">
+<title>Mieszkania — wersja próbna</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="proba.css?v=1">
+</head>
+<body>
+<header class="top">
+  <div class="top__row">
+    <h1 class="top__title">Mieszkania <span class="pill pill--proba">próba</span></h1>
+    <div class="top__tools">
+      <button type="button" class="ghost" id="btn-filtry">Filtry <span class="count" id="filtry-n" hidden></span></button>
+      <button type="button" class="ghost ghost--icon" id="btn-menu" aria-label="Menu">⋯</button>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Oferty">
+    <button type="button" role="tab" class="tab" data-tab="przejrzenie">Do przejrzenia <b id="n-przejrzenie">0</b></button>
+    <button type="button" role="tab" class="tab" data-tab="ciekawe">❤ Ciekawe <b id="n-ciekawe">0</b></button>
+    <button type="button" role="tab" class="tab" data-tab="odrzucone">✕ Odrzucone <b id="n-odrzucone">0</b></button>
+  </nav>
+</header>
+
+<main class="page" id="page">
+  <aside class="banner" id="banner" hidden>
+    <p><b>To wersja próbna.</b> Klikanie tutaj niczego nie zmienia na głównej stronie ani we wspólnej bazie. Wszystko zapisuje się tylko w tej przeglądarce. <span id="banner-migracja"></span></p>
+    <button type="button" class="ghost" id="banner-ok">Rozumiem</button>
+  </aside>
+  <div id="view"></div>
+</main>
+
+<!-- filtry -->
+<dialog id="dlg-filtry" class="sheet">
+  <form method="dialog" class="sheet__in">
+    <h2>Filtry i sortowanie</h2>
+    <p class="muted">Dotyczą zakładki „Do przejrzenia”.</p>
+    <fieldset><legend>Oceny</legend><div class="chips" id="f-oceny"></div></fieldset>
+    <fieldset><legend>Co się zmieniło</legend><div class="chips" id="f-zmiany"></div></fieldset>
+    <fieldset><legend>Dzielnice (można kilka)</legend><div class="chips" id="f-dzielnice"></div></fieldset>
+    <label class="field"><span>Kolejność przeglądania</span>
+      <select id="f-sort" class="input">
+        <option value="domyslna">Najpierw staniałe i nowe, potem najlepsze oceny</option>
+        <option value="cena-rosnaco">Cena od najniższej</option>
+        <option value="m2-rosnaco">Zł/m² od najniższej</option>
+        <option value="metraz-malejaco">Metraż od największego</option>
+      </select>
+    </label>
+    <div class="sheet__actions">
+      <button type="button" class="ghost" id="f-reset">Wyczyść</button>
+      <button type="submit" class="btn">Gotowe</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- menu -->
+<dialog id="dlg-menu" class="sheet">
+  <form method="dialog" class="sheet__in">
+    <h2>Ustawienia próby</h2>
+    <label class="check"><input type="checkbox" id="m-auto"> <span>Po decyzji od razu otwieraj następną ofertę w drugim oknie</span></label>
+    <p class="muted">Skróty na komputerze: <kbd>C</kbd> ciekawa, <kbd>O</kbd> odrzuć, <kbd>P</kbd> później.</p>
+    <hr>
+    <p class="muted" id="m-migracja"></p>
+    <div class="sheet__actions sheet__actions--col">
+      <button type="button" class="ghost" id="m-wczytaj">Wczytaj jeszcze raz zaznaczenia z obecnej strony</button>
+      <button type="button" class="ghost" id="m-zero">Zacznij próbę od zera</button>
+      <a class="ghost" href="../">Wróć do obecnej strony</a>
+    </div>
+    <div class="sheet__actions"><button type="submit" class="btn">Zamknij</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" hidden role="status" aria-live="polite">
+  <span id="toast-text"></span>
+  <button type="button" id="toast-undo">Cofnij</button>
+</div>
+
+<script type="module" src="proba.js?v=1"></script>
+</body>
+</html>
