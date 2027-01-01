@@ -364,14 +364,6 @@ html[data-theme="dark"] .chip[aria-pressed="true"] { color: #04161c; }
   background-repeat: no-repeat;
   max-width: 100%;
 }
-.field--day { gap: 0; }
-.field--day .field__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.field--day .select {
-  background-color: rgba(255, 255, 255, .78); color: #15262e; border-color: rgba(21, 38, 46, .12);
-  backdrop-filter: blur(8px); font-weight: 600; box-shadow: var(--shadow-1);
-}
-html[data-theme="dark"] .field--day .select { background-color: rgba(10, 22, 29, .62); color: #e9f0f3; border-color: rgba(233, 240, 243, .18); }
-@media (prefers-color-scheme: dark) { html[data-theme="auto"] .field--day .select { background-color: rgba(10, 22, 29, .62); color: #e9f0f3; border-color: rgba(233, 240, 243, .18); } }
 
 /* =========================================================================
    PASEK NARZĘDZI
@@ -410,7 +402,11 @@ html[data-theme="dark"] .field--day .select { background-color: rgba(10, 22, 29,
 .chip--ocena[aria-pressed="true"] { background: var(--tint, var(--sea)); border-color: var(--tint, var(--sea)); color: #fff; }
 .chip--ocena { border-color: var(--line); }
 
-/* ---------- przełącznik widoków: dzień / ulubione / ukryte ---------- */
+/* ---------- filtry zmian: wszystkie / nowe / staniały / zniknęły ---------- */
+.chips--zmiany { flex: 1 1 auto; }
+@media (max-width: 760px) { .chips--zmiany { flex: 1 1 100%; } }
+
+/* ---------- przełącznik widoków: oferty / ulubione / ukryte ---------- */
 .views {
   display: flex; gap: .3rem; flex: 0 0 auto;
   padding: 3px; border-radius: var(--radius-pill);
@@ -458,8 +454,7 @@ html[data-theme="dark"] .chip--view[aria-pressed="true"] { color: var(--ink); }
   animation: pop .16s ease-out;
 }
 @keyframes pop { from { opacity: 0; translate: 0 -6px; } to { opacity: 1; translate: 0 0; } }
-.field--sort, .field--switches { grid-column: 1 / -1; }
-.switches { display: flex; flex-wrap: wrap; gap: .4rem; }
+.field--sort { grid-column: 1 / -1; }
 .btn--reset { grid-column: 1 / -1; justify-self: start; }
 
 .toolbar__actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
@@ -553,12 +548,14 @@ html[data-theme="dark"] .chip--view[aria-pressed="true"] { color: var(--ink); }
   background: var(--tint-soft, var(--bg-sunk)); color: var(--tint, var(--ink-2));
   font-size: .78rem; font-weight: 700; letter-spacing: .01em;
 }
-.chip--new, .chip--open, .chip--since, .chip--back, .chip--oboje, .chip--oni, .chip--status {
+.chip--new, .chip--open, .chip--since, .chip--gone, .chip--back, .chip--oboje, .chip--oni, .chip--status {
   padding: .18rem .55rem; min-height: 0; font-size: .74rem; font-weight: 600;
   cursor: default; background: var(--bg-sunk); color: var(--ink-3); border-color: transparent;
 }
 .chip--new { background: var(--sun-soft); color: var(--sun); }
 .chip--back { background: var(--plum-soft); color: var(--plum); }
+.chip--gone { background: var(--slate-soft); color: var(--slate); }
+.card--gone .card__price-now, .card--gone .card__facts { opacity: .78; }
 .card__like { margin-left: auto; font-size: 1.2rem; color: var(--ink-3); }
 .card__like[aria-pressed="true"] { color: var(--coral); border-color: var(--coral); background: var(--coral-soft); }
 .card__like[aria-pressed="true"] { animation: beat .4s ease; }

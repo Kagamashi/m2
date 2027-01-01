@@ -16,10 +16,14 @@ trafiała do wyszukiwarek.
 
 ## Co robi
 
-- **Start** — najnowszy dzień, liczba ofert, pasek „Warto zobaczyć" z 3–5 najlepszymi.
-- **Trzy widoki** — **Dzień** (wybrane zestawienie), **Ulubione** i **Ukryte**.
+- **Jedna, zawsze aktualna lista** — strona pokazuje najnowszy plik z `data/`. Nie ma wyboru
+  dnia: starsze pliki zostają w tle (historia cen, porównania, ulubione i ukryte sprzed dni).
+  Na górze liczba ofert i pasek „Warto zobaczyć" z 3–5 najlepszymi.
+- **Filtry zmian: Wszystkie / ✨ Nowe / 🔻 Staniały / 👋 Zniknęły** — liczone względem poprzedniego
+  zestawienia (szczegóły w „Jak liczone są zmiany"). Liczba na chipie zgadza się z tym, co pokaże lista.
+- **Trzy widoki** — **Oferty** (aktualna lista), **Ulubione** i **Ukryte**.
   Dwa ostatnie zbierają oferty **ze wszystkich dni** i nie podlegają filtrowi ocen
-  ani wyborowi dnia, więc polubiona oferta z oceną „droga" nigdy nie znika z oczu.
+  ani zmian, więc polubiona oferta z oceną „droga" nigdy nie znika z oczu.
 - **Otwórz wszystkie (N)** — domyślnie otwiera **tylko jeszcze nieotwarte** oferty, a licznik
   pokazuje dokładnie tyle, ile się otworzy. Po otwarciu toast proponuje dootwarcie reszty.
   Gdy przeglądarka zablokuje karty, pojawia się instrukcja i przycisk „Otwórz pozostałe".
@@ -34,8 +38,8 @@ trafiała do wyszukiwarek.
 - **Ukryta oferta wraca**, gdy stanieje o co najmniej 1% względem ceny z chwili ukrycia —
   z plakietką „Cena spadła". Ponowne ukrycie zapamiętuje nową cenę.
 - **Wyślij ulubione** — systemowe udostępnianie na telefonie, kopiowanie do schowka na komputerze.
-- **Filtry** — ocena, dzielnice (**można wybrać kilka naraz**), pokoje, tylko nowe.
-  Sortowanie po ocenie, cenie, zł/m² i metrażu. Archiwum poprzednich dni.
+- **Filtry** — ocena, dzielnice (**można wybrać kilka naraz**), pokoje, status.
+  Sortowanie po ocenie, cenie, zł/m² i metrażu.
 - **Motyw** jasny / ciemny / automatyczny, ikona i manifest do dodania na ekran początkowy iPhone'a.
 
 ### Co widać w „Ulubionych" i „Ukrytych"
@@ -65,7 +69,8 @@ ukryte    id → { ts, cena, kopia }     cena z chwili ukrycia (stąd „cena sp
 otwarte   id → znacznik czasu          wyłącznie po otwarciu ogłoszenia
 status    id → klucz ze słownika       do-sprawdzenia | zadzwonic | umowione | na-zywo | odrzucone
 notatki   id → tekst                   do 140 znaków
-motyw, filtry, deck
+motyw, filtry, deck                    wybór „Nowe / Staniały / Zniknęły" NIE jest zapisywany
+                                       (każde wejście na stronę zaczyna od „Wszystkie")
 chmura    true/false                   czy na tym urządzeniu ktoś się logował
 ```
 
@@ -156,6 +161,8 @@ npx firebase deploy --only firestore:rules --project mieszkania-trojmiasto
 ## Dane
 
 Codziennie dochodzą **tylko pliki w katalogu `data/`**. Reszty repozytorium nie trzeba ruszać.
+Każdy plik to **pełna, aktualna lista** ofert z danego dnia (nie tylko zmiany). Strona pokazuje
+najnowszy plik, a poprzedni wczytuje tylko po to, by policzyć zmiany.
 
 ```
 data/
@@ -180,6 +187,7 @@ Każda data z tej listy musi mieć swój plik `data/RRRR-MM-DD.json`.
 {
   "data": "2026-12-28",
   "podsumowanie": "jedno zdanie o dniu",
+  "zniknely": [],
   "oferty": [
     {
       "id": "ogl66610560",
@@ -207,6 +215,7 @@ Każda data z tej listy musi mieć swój plik `data/RRRR-MM-DD.json`.
 |-------------------|------------------|-------|
 | `data`            | tekst            | musi zgadzać się z nazwą pliku |
 | `podsumowanie`    | tekst            | jedno zdanie, pokazywane w nagłówku |
+| `zniknely`        | lista ofert      | **opcjonalne** — oferty, które wypadły z rynku; ta sama postać co element `oferty` (opis niżej) |
 | `id`              | tekst            | **wymagane**, unikalne w obrębie dnia; po nim zapisują się ❤️, ukrycia, statusy i notatki |
 | `ocena`           | tekst            | **wymagane**, jedna z pięciu wartości (niżej) |
 | `url`             | tekst            | **wymagane**, wyłącznie `https://`, pełny adres bez skracania |
@@ -243,6 +252,25 @@ do obejrzenia od nowa. Pole można pominąć albo zostawić pustą listę.
 Data `RRRR-MM-DD` pierwszego pojawienia się oferty. Strona pokazuje wtedy na karcie
 plakietkę **„od X dni"** (albo „pierwszy dzień"), liczoną względem dnia zestawienia.
 Data nie może być późniejsza niż dzień pliku. Pole można pominąć.
+
+### Jak liczone są zmiany (Nowe / Staniały / Zniknęły)
+
+Strona porównuje **najnowszy plik z poprzednim** (poprzednim wpisem w `index.json`, więc
+przerwa w dniach niczego nie gubi):
+
+- **Nowe** — oferta z `"nowa": true` albo z `pierwszy_raz` nie wcześniejszym niż data poprzedniego
+  pliku (czyli pojawiła się w ostatnich dwóch zestawieniach).
+- **Staniały** — cena niższa o co najmniej 0,5% niż w poprzednim pliku (to samo `id` albo `poprzednie_id`),
+  albo `cena_poprzednia` wyższa od `cena` w najnowszym lub poprzednim pliku, albo `ocena: "spadek"`.
+  Zmiany poniżej 0,5% to zaokrąglenia i nie liczą się.
+- **Zniknęły** — oferty z pola **`zniknely`** najnowszego i poprzedniego pliku, które nie wróciły
+  na listę. Strona **nie zgaduje** z różnicy między plikami, bo oferta bywa tylko przeniesiona poza
+  zasięg albo nieczytelna tego dnia. To zadanie codzienne decyduje, że oferta zniknęła
+  (niewidziana od kilku dni), i wpisuje do `zniknely` **jej pełną pozycję** skopiowaną z poprzedniego pliku.
+  Pole można pominąć (pliki sprzed 1 stycznia 2027 go nie mają); pusta lista `[]` znaczy
+  „sprawdzono, nic nie zniknęło".
+
+Ukryte oferty nie liczą się w żadnym z filtrów ani w liczbach na chipach.
 
 ### Uwaga `mediana niepewna`
 
@@ -315,13 +343,16 @@ Przydatne przy testach:
 - `index.html?motyw=jasny` / `?motyw=ciemny` / `?motyw=auto` — wymuszenie motywu.
 - `index.html?dane=_test-data` — wczytanie danych z innego katalogu niż `data/`.
   Dozwolone są wyłącznie względne ścieżki bez `..`; służy to testom, żeby nie ruszać `data/`.
-- `_test.html?start=1` — zestaw testów przeglądarkowych (148 sprawdzeń): filtry, sortowanie,
+  Tylko w tym trybie strona udostępnia `window.__testy.pokazDzien(data)`, czyli wczytanie starszego pliku
+  (zwykła strona nie ma wyboru dnia).
+- `_test.html?start=1` — zestaw testów przeglądarkowych (ponad 150 sprawdzeń): filtry, sortowanie,
   ulubione, ukrywanie z cofaniem, otwieranie wielu kart wraz z blokadą, tryb „po kolei",
-  archiwum, stany puste, nienaruszalność długich linków, odporność na HTML w danych,
+  stany puste, nienaruszalność długich linków, odporność na HTML w danych,
   a także wszystkie zmiany z etapu 1 — osobne widoki, stan „Otwarta", powrót po spadku ceny,
   `poprzednie_id`, `pierwszy_raz`, wybór kilku dzielnic i przeniesienie starych zapisów.
+  Grupa `zmiany` sprawdza filtry Nowe / Staniały / Zniknęły (na `_test-data/`, z `zniknely` w dniu 3).
   Grupa `etap2` pilnuje, że **bez logowania strona zachowuje się dokładnie jak przedtem**.
-  Grupy można uruchamiać osobno: `?start=1&only=podstawy` | `etap1` | `etap2` | `xss`.
+  Grupy można uruchamiać osobno: `?start=1&only=podstawy` | `etap1` | `zmiany` | `etap2` | `xss`.
   **Uwaga: testy czyszczą zapisane ❤️, ukryte i otwarte w danej przeglądarce**, dlatego
   nie uruchamiają się bez `?start=1`.
 - `index.html?emulator=1` — rozmowa z emulatorami Firebase zamiast z prawdziwą bazą.

@@ -5,7 +5,7 @@ h3{margin:14px 0 2px;font:bold 13px/1.5 monospace}
 pre{white-space:pre-wrap}</style></head><body>
 <pre id="out">Testy strony. UWAGA: czyszczą zapisane ❤️, ukryte i otwarte w tej przeglądarce.
 Żeby uruchomić, otwórz ten adres z dopiskiem  ?start=1
-Grupy: ?start=1&only=podstawy | etap1 | xss</pre>
+Grupy: ?start=1&only=podstawy | etap1 | zmiany | etap2 | xss</pre>
 <script type="module">
 const q = new URLSearchParams(location.search);
 if (!q.get('start')) throw new Error('testy nieuruchomione');
@@ -62,8 +62,8 @@ const pobierz = async (p) => (await fetch(p)).json();
    Sam `value` zmienia się od razu, więc stare karty jeszcze przez chwilę wiszą w DOM. */
 const SLOWO_DNIA = { '2099-01-01': 'najstarszy', '2099-01-02': 'środkowy', '2099-01-03': 'najnowszy' };
 async function nastawDzien(ctx, iso, slowo = SLOWO_DNIA[iso]) {
-  ctx.$('#f-dzien').value = iso;
-  ctx.$('#f-dzien').dispatchEvent(new ctx.w.Event('change'));
+  // strona nie ma już wyboru dnia; zestaw testowy udostępnia przełączenie przez window.__testy
+  ctx.w.__testy.pokazDzien(iso);
   const gotowe = await wait(() => ctx.kart() > 0
     && (ctx.$('#hero-summary').textContent.includes(slowo) || ctx.$('#hero-when').textContent.includes(slowo)), 6000);
   await sleep(120);
@@ -83,7 +83,8 @@ async function grupaPodstawy() {
   const { w, d, $, $$, kart } = ctx;
   const dane = await pobierz(`data/${najnowszy}.json`);
 
-  ok('wczytano najnowszy dzień', $('#f-dzien').value === najnowszy, $('#f-dzien').value);
+  ok('strona nie ma już wyboru dnia', !$('#f-dzien'));
+  ok('nagłówek opisuje aktualny stan', $('#hero-when').textContent.startsWith('Stan na'), $('#hero-when').textContent);
   ok('podsumowanie na stronie', $('#hero-summary').textContent === dane.podsumowanie);
   ok('adnotacja o danych przykładowych zgodna z podsumowaniem',
     $('#hero-sample').hidden !== /DANE PRZYK[ŁL]ADOWE/i.test(dane.podsumowanie));
@@ -109,10 +110,13 @@ async function grupaPodstawy() {
   $('#f-ocena .chip[data-ocena="droga"]').click();
   await sleep(80);
 
-  $('#f-nowe').click(); await sleep(80);
-  const ileNowych = dane.oferty.filter((o) => o.nowa === true && o.ocena !== 'droga').length;
-  ok('filtr „tylko nowe”', kart() === ileNowych, `${kart()} vs ${ileNowych}`);
-  $('#f-nowe').click(); await sleep(80);
+  const granica = dni[1] || najnowszy;   // „nowe” = pierwszy raz od poprzedniego zestawienia
+  $('#f-zmiany [data-zmiana="nowe"]').click(); await sleep(80);
+  const ileNowych = dane.oferty.filter((o) => (o.nowa === true || (o.pierwszy_raz && o.pierwszy_raz >= granica)) && o.ocena !== 'droga').length;
+  ok('filtr „Nowe”', kart() === ileNowych, `${kart()} vs ${ileNowych}`);
+  ok('licznik na chipie „Nowe” zgadza się z listą', $('#f-zmiany [data-zmiana="nowe"] .chip__n').textContent === String(ileNowych));
+  $('#f-zmiany [data-zmiana=""]').click(); await sleep(80);
+  ok('„Wszystkie” przywraca listę', kart() === bezDrogich, `${kart()} vs ${bezDrogich}`);
 
   $('#f-sort').value = 'cena-rosnaco'; $('#f-sort').dispatchEvent(new w.Event('change'));
   await sleep(80);
@@ -199,18 +203,22 @@ async function grupaPodstawy() {
   await sleep(250);
   ok('Escape zamyka deck', $('#deck').hidden);
 
-  /* archiwum — tylko gdy w data/ jest więcej niż jeden dzień */
-  if (dni.length > 1) {
-    const starszy = dni[1];
-    const dzienSlowo = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long' })
-      .format(new Date(`${starszy}T12:00:00`));
-    await nastawDzien(ctx, starszy, dzienSlowo);
-    const daneStarsze = await pobierz(`data/${starszy}.json`);
-    const bezDrogichStarsze = daneStarsze.oferty.filter((o) => o.ocena !== 'droga').length;
-    ok('archiwum wczytane', kart() === bezDrogichStarsze, `${kart()} vs ${bezDrogichStarsze}`);
-  } else {
-    ok('archiwum — pominięte (w data/ jest tylko jeden dzień)', true, dni.join(','));
-  }
+  /* staniały i zniknęły — liczone z plików w data/ */
+  const poprzedni = dni[1] ? await pobierz(`data/${dni[1]}.json`) : null;
+  $('#f-zmiany [data-zmiana="stanialy"]').click(); await sleep(80);
+  const ileSpadkow = dane.oferty.filter((o) => o.cena_poprzednia > o.cena && o.ocena !== 'droga').length;
+  ok('„Staniały” pokazuje wszystkie ze spadkiem z pliku', kart() >= ileSpadkow, `${kart()} vs ${ileSpadkow}`);
+  ok('każda staniała karta pokazuje spadek ceny', $$('#cards .card').every((c) =>
+    !c.querySelector('.card__price-drop').hidden || c.querySelector('.badge').textContent.includes('Spadek')));
+
+  $('#f-zmiany [data-zmiana="zniknely"]').click(); await sleep(80);
+  const obecne = new Set(dane.oferty.map((o) => o.id));
+  const znikniete = new Map();
+  for (const o of [...(dane.zniknely || []), ...((poprzedni && poprzedni.zniknely) || [])]) if (!obecne.has(o.id)) znikniete.set(o.id, o);
+  ok('„Zniknęły” pokazuje oferty z pól zniknely', kart() === znikniete.size, `${kart()} vs ${znikniete.size}`);
+  ok('zniknięte karty mają plakietkę', $$('#cards .card').every((c) => !c.querySelector('.chip--gone').hidden));
+  ok('wśród zniknięć nie ma filtra ocen', $('#f-ocena').hidden);
+  $('#f-zmiany [data-zmiana=""]').click(); await sleep(80);
 
   /* stan pusty */
   for (const k of ['spadek', 'okazja', 'ciekawa', 'srednia']) $(`#f-ocena .chip[data-ocena="${k}"][aria-pressed="true"]`)?.click();
@@ -234,7 +242,7 @@ async function grupaEtap1() {
   {
     const ctx = await otworz(TD);
     const { $, kart, karta } = ctx;
-    ok('najnowszy dzień zestawu testowego', $('#f-dzien').value === '2099-01-03', $('#f-dzien').value);
+    ok('najnowszy dzień zestawu testowego', $('#hero-summary').textContent.includes('najnowszy'), $('#hero-summary').textContent);
     ok('lista dnia bez ofert „droga”', kart() === widoczneD3.length, `${kart()} vs ${widoczneD3.length}`);
 
     // polubienie oferty z oceną „droga” (dawniej znikała z własnego filtra)
@@ -614,9 +622,78 @@ async function grupaEtap2() {
 }
 
 /* =====================================================================
+   GRUPA: ZMIANY  (jedna lista + filtry Nowe / Staniały / Zniknęły, dane z _test-data/)
+   Najnowszy dzień 2099-01-03, poprzedni 2099-01-02.
+   ===================================================================== */
+async function grupaZmiany() {
+  naglowek('zmiany · jedna lista i filtry Nowe / Staniały / Zniknęły');
+  const ctx = await otworz(TD);
+  const { $, $$, kart, karta, w } = ctx;
+  const ids = () => $$('#cards .card').map((c) => c.dataset.id).sort().join(',');
+  const klik = async (k) => { $(`#f-zmiany [data-zmiana="${k}"]`).click(); await sleep(150); };
+  const licznik = (k) => $(`#f-zmiany [data-zmiana="${k}"] .chip__n`).textContent;
+
+  ok('nie ma wyboru dnia', !$('#f-dzien'));
+  ok('są cztery chipy zmian', $$('#f-zmiany .chip').length === 4, String($$('#f-zmiany .chip').length));
+  ok('na starcie wybrane „Wszystkie”', $('#f-zmiany [data-zmiana=""]').getAttribute('aria-pressed') === 'true');
+  ok('lista to najnowszy plik (bez „droga”)', kart() === 8, String(kart()));
+
+  await klik('nowe');
+  ok('„Nowe”: oferty z flagą nowa lub pierwszym razem od poprzedniego zestawienia', ids() === 't-dlugi,t-nowe-id', ids());
+  ok('licznik „Nowe”', licznik('nowe') === '2', licznik('nowe'));
+  ok('podsumowanie liczy tyle samo', $('#lista-meta').textContent.startsWith('2 '), $('#lista-meta').textContent);
+
+  await klik('stanialy');
+  ok('„Staniały”: spadek z pliku i z porównania zestawień', ids() === 't-nowe-id,t-powrot', ids());
+  const cena = karta('t-powrot').querySelector('.card__price-was');
+  ok('karta pokazuje cenę sprzed spadku', !cena.hidden && cena.textContent.replace(/\D/g, '') === '800000', cena.textContent);
+  ok('karta pokazuje procent spadku', !karta('t-powrot').querySelector('.card__price-drop').hidden);
+
+  await klik('zniknely');
+  ok('„Zniknęły”: oferta z pola zniknely', ids() === 't-znika', ids());
+  ok('karta ma plakietkę „Zniknęła”', !karta('t-znika').querySelector('.chip--gone').hidden);
+  ok('przy zniknięciach chowamy filtr ocen', $('#f-ocena').hidden);
+  ok('pasek „Warto zobaczyć” schowany przy filtrze', $('#spotlight').hidden);
+  ok('licznik „Zniknęły”', licznik('zniknely') === '1', licznik('zniknely'));
+
+  // filtr dzielnic działa też na zniknięciach i nie gubi dzielnicy zniknętej oferty
+  $('#filters summary').click();
+  await sleep(100);
+  const redlowo = $('#f-dzielnice [data-dzielnica="Gdynia|Redłowo"]');
+  ok('dzielnica zniknętej oferty jest na liście dzielnic', !!redlowo);
+  redlowo.click(); await sleep(150);
+  ok('filtr dzielnicy zostawia zniknięcie', ids() === 't-znika', ids());
+  redlowo.click(); await sleep(100);
+
+  // ukryta oferta nie liczy się w żadnym z filtrów
+  await klik('nowe');
+  karta('t-dlugi').querySelector('.card__hide').click();
+  await sleep(300);
+  ok('ukryta znika z „Nowe”', ids() === 't-nowe-id', ids());
+  ok('licznik „Nowe” nie liczy ukrytej', licznik('nowe') === '1', licznik('nowe'));
+
+  await klik('');
+  ok('„Wszystkie” przywraca całą listę (bez ukrytej)', kart() === 7, String(kart()));
+
+  // wybór zmiany nie zapisuje się na urządzeniu: po ponownym otwarciu strona pokazuje wszystko
+  await klik('stanialy');
+  const zapis = JSON.stringify(czytajZapis() || {});
+  ok('filtr zmian nie trafia do zapisu', !/stanialy/.test(zapis));
+  const ctx2 = await otworz(TD, { czysc: false });
+  ok('po ponownym otwarciu znów „Wszystkie”', ctx2.$('#f-zmiany [data-zmiana=""]').getAttribute('aria-pressed') === 'true');
+
+  // „Wyczyść filtry” zeruje też wybór zmiany
+  await sleep(50);
+  ctx2.$('#f-zmiany [data-zmiana="nowe"]').click(); await sleep(150);
+  ctx2.$('#filters summary').click(); await sleep(100);
+  ctx2.$('#f-reset').click(); await sleep(200);
+  ok('„Wyczyść filtry” wraca do „Wszystkie”', ctx2.$('#f-zmiany [data-zmiana=""]').getAttribute('aria-pressed') === 'true');
+}
+
+/* =====================================================================
    START
    ===================================================================== */
-const grupy = [['podstawy', grupaPodstawy], ['etap1', grupaEtap1], ['etap2', grupaEtap2], ['xss', grupaXss]];
+const grupy = [['podstawy', grupaPodstawy], ['etap1', grupaEtap1], ['zmiany', grupaZmiany], ['etap2', grupaEtap2], ['xss', grupaXss]];
 for (const [nazwa, fn] of grupy) {
   if (tylko && tylko !== nazwa) continue;
   try { await fn(); }

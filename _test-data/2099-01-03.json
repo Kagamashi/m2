@@ -149,5 +149,23 @@
       "uwagi": [],
       "url": "http://example.test/oferta/t-http"
     }
+  ],
+  "zniknely": [
+    {
+      "id": "t-znika",
+      "ocena": "ciekawa",
+      "nowa": false,
+      "miasto": "Gdynia",
+      "dzielnica": "Redłowo",
+      "metraz": 61,
+      "pokoje": 3,
+      "cena": 680000,
+      "cena_poprzednia": 700000,
+      "cena_m2": 11148,
+      "odchylenie": 1.4,
+      "opis": "Oferta, której nie będzie w najnowszym zestawieniu.",
+      "uwagi": [],
+      "url": "https://example.test/oferta/t-znika"
+    }
   ]
 }

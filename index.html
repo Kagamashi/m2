@@ -18,7 +18,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 <a class="skip-link" href="#oferty">Przejdź do listy ofert</a>
@@ -130,10 +130,6 @@
   </div>
 
   <div class="hero__tools">
-    <label class="field field--day">
-      <span class="field__label">Dzień</span>
-      <select id="f-dzien" class="select"></select>
-    </label>
     <button type="button" class="icon-btn icon-btn--theme" id="btn-theme" aria-label="Zmień motyw" title="Motyw">
       <span class="icon-btn__glyph" id="theme-glyph" aria-hidden="true">◐</span>
     </button>
@@ -151,7 +147,7 @@
   <div class="toolbar__inner">
     <div class="views" id="views" role="group" aria-label="Widok">
       <button type="button" class="chip chip--view" id="v-dzien" aria-pressed="true">
-        <span aria-hidden="true">📅</span> Dzień
+        <span aria-hidden="true">📋</span> Oferty
       </button>
       <button type="button" class="chip chip--view" id="v-ulubione" aria-pressed="false">
         <span aria-hidden="true">❤️</span> Ulubione <span class="chip__n" id="v-ulubione-n">0</span>
@@ -160,6 +156,8 @@
         <span aria-hidden="true">🗂️</span> Ukryte <span class="chip__n" id="v-ukryte-n">0</span>
       </button>
     </div>
+
+    <div class="chips chips--zmiany" id="f-zmiany" role="group" aria-label="Co się zmieniło od ostatnich zestawień"></div>
 
     <div class="chips chips--ocena" id="f-ocena" role="group" aria-label="Filtruj po ocenie"></div>
 
@@ -194,12 +192,6 @@
             <option value="metraz-rosnaco">Metraż od najmniejszego</option>
           </select>
         </label>
-        <div class="field field--switches">
-          <span class="field__label">Pokaż tylko</span>
-          <div class="switches">
-            <button type="button" class="chip chip--toggle" id="f-nowe" aria-pressed="false">✨ Nowe</button>
-          </div>
-        </div>
         <button type="button" class="btn btn--ghost btn--reset" id="f-reset">Wyczyść filtry</button>
       </div>
     </details>
@@ -235,7 +227,7 @@
       <span class="state__icon" aria-hidden="true">✓</span>
       <div>
         <p class="state__title">Wszystkie otwarte</p>
-        <p class="state__text">Otworzyliście już każdą ofertę z tego dnia. Zajrzyjcie do archiwum albo wróćcie jutro.</p>
+        <p class="state__text">Otworzyliście już każdą aktualną ofertę. Wróćcie jutro, kiedy pojawią się nowe.</p>
       </div>
     </div>
     <div class="cards" id="cards"></div>
@@ -389,6 +381,7 @@
       <span class="badge"></span>
       <span class="chip chip--new" hidden>✨ Nowa</span>
       <span class="chip chip--since" hidden></span>
+      <span class="chip chip--gone" hidden></span>
       <span class="chip chip--back" hidden>🔻 Cena spadła</span>
       <span class="chip chip--open" hidden>Otwarta</span>
       <span class="chip chip--oboje" hidden>💞 Podoba się Wam obojgu</span>
@@ -435,6 +428,6 @@
   </article>
 </template>
 
-<script type="module" src="js/app.js?v=3"></script>
+<script type="module" src="js/app.js?v=4"></script>
 </body>
 </html>
