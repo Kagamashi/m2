@@ -141,3 +141,11 @@ hr { border: 0; border-top: 1px solid var(--line); width: 100%; margin: 0; }
 
 .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: .6rem .9rem; border-radius: 14px; display: flex; gap: .8rem; align-items: center; z-index: 20; max-width: calc(100vw - 1.5rem); box-shadow: var(--shadow); }
 .toast button { background: none; border: 0; color: inherit; font-weight: 800; text-decoration: underline; padding: .2rem; }
+
+/* ---------- pasek filtrów ---------- */
+.qchip, .qsel { flex: 0 0 auto; max-width: 100%; border: 1px solid var(--line); background: var(--bg-raised); border-radius: 999px; padding: .4rem .85rem; min-height: 38px; font-size: .9rem; font-weight: 600; white-space: nowrap; color: var(--ink); }
+.qchip[aria-pressed="true"], .qsel--on { background: var(--sea); border-color: var(--sea); color: var(--bg-raised); }
+.qchip--clear { border-style: dashed; color: var(--coral); background: transparent; }
+.qsel { appearance: none; -webkit-appearance: none; padding-right: 1.6rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-size: 5px 5px; background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%; background-repeat: no-repeat; }
+.qsel--on option { color: var(--ink); background: var(--bg-raised); }
+.quick { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .9rem; }
