@@ -445,3 +445,12 @@ python3 -I scripts/make-icons.py
 
 Rysuje `assets/icon-180.png` (apple-touch-icon), `icon-192.png`, `icon-512.png`
 oraz `icon-512-maskable.png` — bez żadnych bibliotek, czystym Pythonem.
+
+## Wersja próbna: jedna oferta naraz (`proba/`)
+
+Osobna, samodzielna strona pod `/m2/proba/`. Główna strona się nie zmienia.
+Nie łączy się z Firebase i nie zapisuje we wspólnej bazie: własny zapis trzyma
+w pamięci przeglądarki (`mieszkania.proba.v1`), a zaznaczenia głównej strony
+(`mieszkania.v2`) tylko odczytuje, żeby pokazać, jak wyglądałoby przeniesienie.
+Oferty bierze z `data/` (najnowszy plik i poprzedni). Usunięcie katalogu `proba/`
+przywraca stan sprzed próby.
