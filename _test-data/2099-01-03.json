@@ -102,6 +102,9 @@
     },
     {
       "id": "t-dlugi",
+      "pietro": 3,
+      "parking": "podziemny",
+      "inne_ogloszenia": [{ "url": "https://example.test/oferta/t-dlugi-drugie", "cena": 770000, "zrodlo": "Otodom" }],
       "ocena": "ciekawa",
       "nowa": true,
       "miasto": "Gdańsk",
@@ -148,6 +151,23 @@
       "opis": "Adres bez https — przycisk ma być nieaktywny.",
       "uwagi": [],
       "url": "http://example.test/oferta/t-http"
+    },
+    {
+      "id": "t-nowa-droga",
+      "ocena": "droga",
+      "nowa": true,
+      "miasto": "Gdańsk",
+      "dzielnica": "Oliwa",
+      "metraz": 90,
+      "pokoje": 4,
+      "cena": 1750000,
+      "cena_poprzednia": null,
+      "cena_m2": 19444,
+      "odchylenie": 40,
+      "opis": "Nowa, ale droga oferta — filtr Nowe ma ją pokazać mimo wyłączonej oceny „droga”.",
+      "uwagi": ["2 poziomy"],
+      "pierwszy_raz": "2099-01-03",
+      "url": "https://example.test/oferta/t-nowa-droga"
     }
   ],
   "zniknely": [

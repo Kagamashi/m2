@@ -20,7 +20,12 @@ trafiała do wyszukiwarek.
   dnia: starsze pliki zostają w tle (historia cen, porównania, ulubione i ukryte sprzed dni).
   Na górze liczba ofert i pasek „Warto zobaczyć" z 3–5 najlepszymi.
 - **Filtry zmian: Wszystkie / ✨ Nowe / 🔻 Staniały / 👋 Zniknęły** — liczone względem poprzedniego
-  zestawienia (szczegóły w „Jak liczone są zmiany"). Liczba na chipie zgadza się z tym, co pokaże lista.
+  zestawienia (szczegóły w „Jak liczone są zmiany"). Te trzy filtry pokazują **wszystkie oceny**, także
+  „drogie" (chipy ocen chowają się), żeby liczba na chipie zgadzała się z listą i nagłówkiem.
+- **Nagłówek** — jedno zdanie liczone przez stronę z tych samych zmian („Od poprzedniego zestawienia:
+  3 nowe oferty, 1 obniżka."). Pole `podsumowanie` w pliku dnia zostaje w danych, ale strony nie steruje.
+- **Telefon** — przypięty pasek narzędzi chowa się przy przewijaniu w dół i wraca przy przewijaniu w górę
+  (przesunięcie, układ strony się nie zmienia).
 - **Trzy widoki** — **Oferty** (aktualna lista), **Ulubione** i **Ukryte**.
   Dwa ostatnie zbierają oferty **ze wszystkich dni** i nie podlegają filtrowi ocen
   ani zmian, więc polubiona oferta z oceną „droga" nigdy nie znika z oczu.
@@ -39,7 +44,13 @@ trafiała do wyszukiwarek.
   z plakietką „Cena spadła". Ponowne ukrycie zapamiętuje nową cenę.
 - **Wyślij ulubione** — systemowe udostępnianie na telefonie, kopiowanie do schowka na komputerze.
 - **Filtry** — ocena, dzielnice (**można wybrać kilka naraz**), pokoje, status.
-  Sortowanie po ocenie, cenie, zł/m² i metrażu.
+  Sortowanie po ocenie, **najnowszych** (wg `pierwszy_raz`, bez daty na końcu), cenie, zł/m² i metrażu.
+- **Karta: piętro, poziomy, parking** — stały wiersz pod metrażem: `Piętro 2`, `⚠ Parter`, `🪜 2 poziomy`,
+  `🅿️ podziemny` albo wprost „Piętro: brak danych". Dane z pól `pietro` / `poziomy` / `parking`; gdy ich
+  brak, strona czyta krótkie hasła z `uwagi` („parter", „2. piętro", „2 poziomy", „garaż/postojowe") oraz
+  numer piętra z opisu („2. piętro") i nie powtarza ich w uwagach.
+- **To samo mieszkanie w kilku ogłoszeniach** — jedna karta, a pozostałe ogłoszenia jako linki pod uwagami
+  (pole `inne_ogloszenia`).
 - **Motyw** jasny / ciemny / automatyczny, ikona i manifest do dodania na ekran początkowy iPhone'a.
 
 ### Co widać w „Ulubionych" i „Ukrytych"
@@ -216,6 +227,10 @@ Każda data z tej listy musi mieć swój plik `data/RRRR-MM-DD.json`.
 | `data`            | tekst            | musi zgadzać się z nazwą pliku |
 | `podsumowanie`    | tekst            | jedno zdanie, pokazywane w nagłówku |
 | `zniknely`        | lista ofert      | **opcjonalne** — oferty, które wypadły z rynku; ta sama postać co element `oferty` (opis niżej) |
+| `pietro`          | liczba całkowita | **opcjonalne** — piętro, `0` = parter; `null` gdy nieznane |
+| `poziomy`         | liczba całkowita | **opcjonalne** — liczba poziomów lokalu (2 = dwupoziomowe) |
+| `parking`         | tekst            | **opcjonalne** — krótko, np. `podziemny`, `garaż`, `miejsce`; słowa „podziemny"/„garaż" dają zielony znacznik |
+| `inne_ogloszenia` | lista obiektów   | **opcjonalne** — to samo mieszkanie w innych ogłoszeniach: `[{"url","cena","zrodlo"}]` (`url` https) |
 | `id`              | tekst            | **wymagane**, unikalne w obrębie dnia; po nim zapisują się ❤️, ukrycia, statusy i notatki |
 | `ocena`           | tekst            | **wymagane**, jedna z pięciu wartości (niżej) |
 | `url`             | tekst            | **wymagane**, wyłącznie `https://`, pełny adres bez skracania |
@@ -252,6 +267,16 @@ do obejrzenia od nowa. Pole można pominąć albo zostawić pustą listę.
 Data `RRRR-MM-DD` pierwszego pojawienia się oferty. Strona pokazuje wtedy na karcie
 plakietkę **„od X dni"** (albo „pierwszy dzień"), liczoną względem dnia zestawienia.
 Data nie może być późniejsza niż dzień pliku. Pole można pominąć.
+
+### Scalanie duplikatów (`inne_ogloszenia`)
+
+Gdy to samo mieszkanie jest w dwóch ogłoszeniach **i jest to pewne** (ten sam numer, albo zgodne miasto,
+metraż, pokoje, piętro i ulica), do `oferty` trafia **jedna** pozycja, a drugie ogłoszenie idzie do
+`inne_ogloszenia` (link, cena, źródło). Jego dotychczasowe `id` wpisz do `poprzednie_id` głównej pozycji:
+strona przeniesie wtedy na nią serduszko, ukrycie, status i notatkę drugiego ogłoszenia (przy dwóch
+notatkach zostają obie, połączone „ · ", do 140 znaków; serduszko i ukrycie wystarczy z jednego).
+Ukrycie któregokolwiek z dwóch ogłoszeń ukrywa więc całe mieszkanie — także w mailu, bo skrypt
+`ukryte.py` sprawdza też `poprzednie_id`. W razie wątpliwości nie scalaj.
 
 ### Jak liczone są zmiany (Nowe / Staniały / Zniknęły)
 
@@ -350,9 +375,10 @@ Przydatne przy testach:
   stany puste, nienaruszalność długich linków, odporność na HTML w danych,
   a także wszystkie zmiany z etapu 1 — osobne widoki, stan „Otwarta", powrót po spadku ceny,
   `poprzednie_id`, `pierwszy_raz`, wybór kilku dzielnic i przeniesienie starych zapisów.
-  Grupa `zmiany` sprawdza filtry Nowe / Staniały / Zniknęły (na `_test-data/`, z `zniknely` w dniu 3).
+  Grupa `zmiany` sprawdza filtry Nowe / Staniały / Zniknęły (na `_test-data/`, z `zniknely` w dniu 3),
+  a grupa `karta` piętro/poziomy/parking, drugie ogłoszenie, scalanie notatek i sortowanie „Najnowsze".
   Grupa `etap2` pilnuje, że **bez logowania strona zachowuje się dokładnie jak przedtem**.
-  Grupy można uruchamiać osobno: `?start=1&only=podstawy` | `etap1` | `zmiany` | `etap2` | `xss`.
+  Grupy można uruchamiać osobno: `?start=1&only=podstawy` | `etap1` | `zmiany` | `karta` | `etap2` | `xss`.
   **Uwaga: testy czyszczą zapisane ❤️, ukryte i otwarte w danej przeglądarce**, dlatego
   nie uruchamiają się bez `?start=1`.
 - `index.html?emulator=1` — rozmowa z emulatorami Firebase zamiast z prawdziwą bazą.

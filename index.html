@@ -18,7 +18,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 <a class="skip-link" href="#oferty">Przejdź do listy ofert</a>
@@ -184,6 +184,7 @@
           <span class="field__label">Sortowanie</span>
           <select id="f-sort" class="select">
             <option value="ocena">Ocena (najlepsze u góry)</option>
+            <option value="najnowsze">Najnowsze u góry</option>
             <option value="cena-rosnaco">Cena od najniższej</option>
             <option value="cena-malejaco">Cena od najwyższej</option>
             <option value="m2-rosnaco">Zł/m² od najniższej</option>
@@ -396,6 +397,7 @@
       <span class="card__price-drop" hidden></span>
     </div>
     <ul class="card__facts"></ul>
+    <ul class="card__layout"></ul>
     <div class="card__median" hidden>
       <div class="median">
         <div class="median__track">
@@ -407,6 +409,7 @@
     </div>
     <p class="card__desc"></p>
     <ul class="card__notes"></ul>
+    <p class="card__also" hidden></p>
     <div class="card__shared" hidden>
       <label class="shared__field">
         <span class="shared__label">Status</span>
@@ -428,6 +431,6 @@
   </article>
 </template>
 
-<script type="module" src="js/app.js?v=4"></script>
+<script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@ h3{margin:14px 0 2px;font:bold 13px/1.5 monospace}
 pre{white-space:pre-wrap}</style></head><body>
 <pre id="out">Testy strony. UWAGA: czyszczą zapisane ❤️, ukryte i otwarte w tej przeglądarce.
 Żeby uruchomić, otwórz ten adres z dopiskiem  ?start=1
-Grupy: ?start=1&only=podstawy | etap1 | zmiany | etap2 | xss</pre>
+Grupy: ?start=1&only=podstawy | etap1 | zmiany | karta | etap2 | xss</pre>
 <script type="module">
 const q = new URLSearchParams(location.search);
 if (!q.get('start')) throw new Error('testy nieuruchomione');
@@ -63,9 +63,8 @@ const pobierz = async (p) => (await fetch(p)).json();
 const SLOWO_DNIA = { '2099-01-01': 'najstarszy', '2099-01-02': 'środkowy', '2099-01-03': 'najnowszy' };
 async function nastawDzien(ctx, iso, slowo = SLOWO_DNIA[iso]) {
   // strona nie ma już wyboru dnia; zestaw testowy udostępnia przełączenie przez window.__testy
-  ctx.w.__testy.pokazDzien(iso);
-  const gotowe = await wait(() => ctx.kart() > 0
-    && (ctx.$('#hero-summary').textContent.includes(slowo) || ctx.$('#hero-when').textContent.includes(slowo)), 6000);
+  await ctx.w.__testy.pokazDzien(iso);
+  const gotowe = await wait(() => ctx.kart() > 0 && ctx.w.__testy.dzien() === iso, 6000);
   await sleep(120);
   return gotowe;
 }
@@ -85,7 +84,8 @@ async function grupaPodstawy() {
 
   ok('strona nie ma już wyboru dnia', !$('#f-dzien'));
   ok('nagłówek opisuje aktualny stan', $('#hero-when').textContent.startsWith('Stan na'), $('#hero-when').textContent);
-  ok('podsumowanie na stronie', $('#hero-summary').textContent === dane.podsumowanie);
+  ok('nagłówek: krótkie zdanie o zmianach',
+    /^(Od poprzedniego zestawienia|W najnowszym zestawieniu)( bez zmian\.|: .*\.)$/.test($('#hero-summary').textContent), $('#hero-summary').textContent);
   ok('adnotacja o danych przykładowych zgodna z podsumowaniem',
     $('#hero-sample').hidden !== /DANE PRZYK[ŁL]ADOWE/i.test(dane.podsumowanie));
 
@@ -112,7 +112,7 @@ async function grupaPodstawy() {
 
   const granica = dni[1] || najnowszy;   // „nowe” = pierwszy raz od poprzedniego zestawienia
   $('#f-zmiany [data-zmiana="nowe"]').click(); await sleep(80);
-  const ileNowych = dane.oferty.filter((o) => (o.nowa === true || (o.pierwszy_raz && o.pierwszy_raz >= granica)) && o.ocena !== 'droga').length;
+  const ileNowych = dane.oferty.filter((o) => (o.nowa === true || (o.pierwszy_raz && o.pierwszy_raz >= granica))).length;   // filtr zmian pokazuje wszystkie oceny
   ok('filtr „Nowe”', kart() === ileNowych, `${kart()} vs ${ileNowych}`);
   ok('licznik na chipie „Nowe” zgadza się z listą', $('#f-zmiany [data-zmiana="nowe"] .chip__n').textContent === String(ileNowych));
   $('#f-zmiany [data-zmiana=""]').click(); await sleep(80);
@@ -206,7 +206,7 @@ async function grupaPodstawy() {
   /* staniały i zniknęły — liczone z plików w data/ */
   const poprzedni = dni[1] ? await pobierz(`data/${dni[1]}.json`) : null;
   $('#f-zmiany [data-zmiana="stanialy"]').click(); await sleep(80);
-  const ileSpadkow = dane.oferty.filter((o) => o.cena_poprzednia > o.cena && o.ocena !== 'droga').length;
+  const ileSpadkow = dane.oferty.filter((o) => o.cena_poprzednia > o.cena).length;
   ok('„Staniały” pokazuje wszystkie ze spadkiem z pliku', kart() >= ileSpadkow, `${kart()} vs ${ileSpadkow}`);
   ok('każda staniała karta pokazuje spadek ceny', $$('#cards .card').every((c) =>
     !c.querySelector('.card__price-drop').hidden || c.querySelector('.badge').textContent.includes('Spadek')));
@@ -242,7 +242,7 @@ async function grupaEtap1() {
   {
     const ctx = await otworz(TD);
     const { $, kart, karta } = ctx;
-    ok('najnowszy dzień zestawu testowego', $('#hero-summary').textContent.includes('najnowszy'), $('#hero-summary').textContent);
+    ok('najnowszy dzień zestawu testowego', ctx.w.__testy.dzien() === '2099-01-03', String(ctx.w.__testy.dzien()));
     ok('lista dnia bez ofert „droga”', kart() === widoczneD3.length, `${kart()} vs ${widoczneD3.length}`);
 
     // polubienie oferty z oceną „droga” (dawniej znikała z własnego filtra)
@@ -637,11 +637,14 @@ async function grupaZmiany() {
   ok('są cztery chipy zmian', $$('#f-zmiany .chip').length === 4, String($$('#f-zmiany .chip').length));
   ok('na starcie wybrane „Wszystkie”', $('#f-zmiany [data-zmiana=""]').getAttribute('aria-pressed') === 'true');
   ok('lista to najnowszy plik (bez „droga”)', kart() === 8, String(kart()));
+  ok('nagłówek: zdanie o zmianach liczy te same oferty co chipy',
+    $('#hero-summary').textContent === 'Od poprzedniego zestawienia: 3 nowe oferty, 2 obniżki, 1 oferta zniknęła.', $('#hero-summary').textContent);
 
   await klik('nowe');
-  ok('„Nowe”: oferty z flagą nowa lub pierwszym razem od poprzedniego zestawienia', ids() === 't-dlugi,t-nowe-id', ids());
-  ok('licznik „Nowe”', licznik('nowe') === '2', licznik('nowe'));
-  ok('podsumowanie liczy tyle samo', $('#lista-meta').textContent.startsWith('2 '), $('#lista-meta').textContent);
+  ok('„Nowe” pokazuje też droższe oferty mimo wyłączonej oceny „droga”', ids() === 't-dlugi,t-nowa-droga,t-nowe-id', ids());
+  ok('licznik „Nowe” zgadza się z listą', licznik('nowe') === '3', licznik('nowe'));
+  ok('przy „Nowe” chowamy chipy ocen', $('#f-ocena').hidden);
+  ok('podsumowanie liczy tyle samo', $('#lista-meta').textContent.startsWith('3 '), $('#lista-meta').textContent);
 
   await klik('stanialy');
   ok('„Staniały”: spadek z pliku i z porównania zestawień', ids() === 't-nowe-id,t-powrot', ids());
@@ -669,8 +672,8 @@ async function grupaZmiany() {
   await klik('nowe');
   karta('t-dlugi').querySelector('.card__hide').click();
   await sleep(300);
-  ok('ukryta znika z „Nowe”', ids() === 't-nowe-id', ids());
-  ok('licznik „Nowe” nie liczy ukrytej', licznik('nowe') === '1', licznik('nowe'));
+  ok('ukryta znika z „Nowe”', ids() === 't-nowa-droga,t-nowe-id', ids());
+  ok('licznik „Nowe” nie liczy ukrytej', licznik('nowe') === '2', licznik('nowe'));
 
   await klik('');
   ok('„Wszystkie” przywraca całą listę (bez ukrytej)', kart() === 7, String(kart()));
@@ -691,9 +694,70 @@ async function grupaZmiany() {
 }
 
 /* =====================================================================
+   GRUPA: KARTA  (piętro, poziomy, parking, drugie ogłoszenie, sortowanie „Najnowsze”)
+   ===================================================================== */
+async function grupaKarta() {
+  naglowek('karta · piętro, parking, drugie ogłoszenie, sortowanie');
+  const ctx = await otworz(TD);
+  const { $, $$, kart, karta, w } = ctx;
+  const uklad = (id) => $$(`#cards .card[data-id="${id}"] .card__layout li`).map((e) => e.textContent);
+  const notatki = (id) => $$(`#cards .card[data-id="${id}"] .card__notes li`).map((e) => e.textContent);
+
+  ok('pola piętro i parking z pliku', uklad('t-dlugi').join('|') === 'Piętro 3|🅿️ podziemny', uklad('t-dlugi').join('|'));
+  ok('parking podziemny jest oznaczony jako plus', !!karta('t-dlugi').querySelector('.layout--good'));
+  ok('piętro z krótkiej uwagi „drugie piętro”', uklad('t-nowe-id')[0] === 'Piętro 2', uklad('t-nowe-id').join('|'));
+  ok('uwaga o piętrze nie powtarza się w uwagach', !notatki('t-nowe-id').some((x) => /piętro/.test(x)), notatki('t-nowe-id').join('|'));
+  ok('parter z uwag jest ostrzeżeniem', uklad('t-niepewna')[0] === '⚠ Parter' && !!karta('t-niepewna').querySelector('.layout--warn'), uklad('t-niepewna').join('|'));
+  ok('uwaga „parter” nie powtarza się w uwagach', !notatki('t-niepewna').includes('parter'), notatki('t-niepewna').join('|'));
+  ok('brak piętra jest powiedziany wprost', uklad('t-powrot')[0] === 'Piętro: brak danych', uklad('t-powrot').join('|'));
+
+  // oferta „droga” z uwagą „2 poziomy” (widać ją w „Nowe”)
+  $('#f-zmiany [data-zmiana="nowe"]').click(); await sleep(200);
+  ok('„2 poziomy” z uwag to osobna plakietka z ostrzeżeniem',
+    uklad('t-nowa-droga').includes('🪜 2 poziomy') && !notatki('t-nowa-droga').includes('2 poziomy'), uklad('t-nowa-droga').join('|'));
+
+  // to samo mieszkanie w drugim ogłoszeniu
+  const also = karta('t-dlugi').querySelector('.card__also');
+  const link = also.querySelector('a');
+  ok('karta pokazuje drugie ogłoszenie', !also.hidden && !!link, also.textContent);
+  ok('link do drugiego ogłoszenia jest pełny i bezpieczny', link && link.href === 'https://example.test/oferta/t-dlugi-drugie'
+    && link.target === '_blank' && link.rel.includes('noopener'));
+  ok('podpis zawiera źródło i cenę', link && /Otodom/.test(link.textContent) && /770/.test(link.textContent.replace(/\s/g, '')), link && link.textContent);
+  ok('karta bez drugiego ogłoszenia nie ma tego wiersza', karta('t-nowe-id').querySelector('.card__also').hidden);
+  $('#f-zmiany [data-zmiana=""]').click(); await sleep(150);
+
+  // sortowanie „Najnowsze u góry”
+  $('#filters summary').click(); await sleep(100);
+  $('#f-sort').value = 'najnowsze'; $('#f-sort').dispatchEvent(new w.Event('change'));
+  await sleep(200);
+  const pierwszeRazy = {};
+  const d3 = await pobierz('_test-data/2099-01-03.json');
+  for (const o of d3.oferty) pierwszeRazy[o.id] = o.pierwszy_raz || '';
+  const kolejnosc = $$('#cards .card').map((c) => pierwszeRazy[c.dataset.id] || '');
+  const zDatami = kolejnosc.filter(Boolean);
+  ok('sortowanie „Najnowsze” układa od najświeższego pierwszego pojawienia',
+    zDatami.every((d, i) => i === 0 || zDatami[i - 1] >= d) && kolejnosc[0] === '2099-01-03', kolejnosc.join(','));
+  const bezDaty = kolejnosc.indexOf('');
+  ok('oferty bez daty lądują na końcu', bezDaty === -1 || kolejnosc.slice(bezDaty).every((d) => d === ''), kolejnosc.join(','));
+
+  // scalone ogłoszenia: notatki z obu id zostają (poprzednie_id: t-nowe-id ← t-stare-id)
+  await otworz(TD, {
+    przedStartem: () => localStorage.setItem('mieszkania.v2', JSON.stringify({
+      wersja: 2, ulubione: {}, ukryte: {}, otwarte: {}, status: {},
+      notatki: { 't-stare-id': 'dzwonić po 18', 't-nowe-id': 'agencja X' }, motyw: 'auto', filtry: {},
+    })),
+  });
+  const scalone = await wait(() => {
+    const z = czytajZapis();
+    return z && z.notatki && z.notatki['t-nowe-id'] === 'agencja X · dzwonić po 18' && !z.notatki['t-stare-id'];
+  }, 4000);
+  ok('przy scaleniu ogłoszeń zostają obie notatki', scalone, JSON.stringify((czytajZapis() || {}).notatki));
+}
+
+/* =====================================================================
    START
    ===================================================================== */
-const grupy = [['podstawy', grupaPodstawy], ['etap1', grupaEtap1], ['zmiany', grupaZmiany], ['etap2', grupaEtap2], ['xss', grupaXss]];
+const grupy = [['podstawy', grupaPodstawy], ['etap1', grupaEtap1], ['zmiany', grupaZmiany], ['karta', grupaKarta], ['etap2', grupaEtap2], ['xss', grupaXss]];
 for (const [nazwa, fn] of grupy) {
   if (tylko && tylko !== nazwa) continue;
   try { await fn(); }

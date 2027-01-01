@@ -336,6 +336,7 @@ function normalizuj(raw, dzien = null) {
   if (!raw || typeof raw !== 'object') return null;
   const tekst = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
   const liczba = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const calk = (v, min) => (Number.isInteger(v) && v >= min ? v : null);
 
   const id = tekst(raw.id);
   if (!id) return null;
@@ -361,6 +362,14 @@ function normalizuj(raw, dzien = null) {
       ? [...new Set(raw.poprzednie_id.map(tekst).filter((x) => x && x !== id))]
       : [],
     pierwszy_raz: DATA_RE.test(raw.pierwszy_raz || '') ? raw.pierwszy_raz : null,
+    pietro: calk(raw.pietro, 0),
+    poziomy: calk(raw.poziomy, 1),
+    parking: tekst(raw.parking),
+    inne_ogloszenia: Array.isArray(raw.inne_ogloszenia)
+      ? raw.inne_ogloszenia.map((x) => (x && typeof x === 'object'
+        ? { url: bezpiecznyUrl(x.url), cena: liczba(x.cena), zrodlo: tekst(x.zrodlo) } : null))
+        .filter((x) => x && x.url)
+      : [],
     dzien: typeof dzien === 'string' ? dzien : (DATA_RE.test(raw.dzien || '') ? raw.dzien : null),
   };
 }
@@ -369,7 +378,8 @@ function normalizuj(raw, dzien = null) {
 function kopiaOferty(o) {
   const k = {};
   for (const p of ['id', 'ocena', 'nowa', 'miasto', 'dzielnica', 'metraz', 'pokoje', 'cena',
-    'cena_poprzednia', 'cena_m2', 'odchylenie', 'opis', 'uwagi', 'url', 'poprzednie_id', 'pierwszy_raz', 'dzien']) {
+    'cena_poprzednia', 'cena_m2', 'odchylenie', 'opis', 'uwagi', 'url', 'poprzednie_id', 'pierwszy_raz',
+    'pietro', 'poziomy', 'parking', 'inne_ogloszenia', 'dzien']) {
     k[p] = o[p];
   }
   return k;
@@ -614,6 +624,10 @@ function przeniesZPoprzednich(oferty) {
           delete mapa[stary];
         } else {
           if (!(o.id in mapa)) { mapa[o.id] = mapa[stary]; ruszone[pole].add(o.id); }
+          else if (pole === 'notatki' && mapa[o.id] !== mapa[stary]) {   // scalone ogłoszenia: zachowaj obie notatki
+            mapa[o.id] = `${mapa[o.id]} · ${mapa[stary]}`.slice(0, DLUGOSC_NOTATKI);
+            ruszone[pole].add(o.id);
+          }
           delete mapa[stary];
         }
         ruszone[pole].add(stary);
@@ -712,14 +726,23 @@ function pasujeStatus(o) {
 }
 
 function filtruj(o) {
-  // wśród zniknięć nie filtrujemy po ocenie: wypadły z rynku, więc chcemy zobaczyć wszystkie
-  if (stan.zmiana !== 'zniknely' && !f.oceny.includes(o.ocena)) return false;
+  // Nowe / Staniały / Zniknęły pokazują wszystkie oceny, także „drogie”: to rzadkie zdarzenia,
+  // a liczba na chipie ma się zgadzać z listą.
+  if (!stan.zmiana && !f.oceny.includes(o.ocena)) return false;
   return filtrujBezOceny(o);
 }
 
 const kluczDzielnicy = (o) => `${o.miasto || ''}|${o.dzielnica || ''}`;
 
 const porownania = {
+  najnowsze: (a, b) => {
+    if (a.pierwszy_raz !== b.pierwszy_raz) {
+      if (a.pierwszy_raz === null) return 1;
+      if (b.pierwszy_raz === null) return -1;
+      return a.pierwszy_raz < b.pierwszy_raz ? 1 : -1;
+    }
+    return RANGA[a.ocena] - RANGA[b.ocena] || nullNaKoniec(a.odchylenie, b.odchylenie, 1);
+  },
   ocena: (a, b) => RANGA[a.ocena] - RANGA[b.ocena] || nullNaKoniec(a.odchylenie, b.odchylenie, 1),
   'cena-rosnaco': (a, b) => nullNaKoniec(a.cena, b.cena, 1),
   'cena-malejaco': (a, b) => nullNaKoniec(a.cena, b.cena, -1),
@@ -837,11 +860,25 @@ function rysujWszystko() {
   przywrocDeck();
 }
 
+/** „Od poprzedniego zestawienia: 3 nowe oferty, 1 obniżka.” — liczone z tych samych zmian co chipy. */
+function zdanieZmian() {
+  const widoczne = (lista) => lista.filter((o) => !czySchowana(o));
+  const n = widoczne(stan.oferty.filter((o) => stan.zmiany.nowe.has(o.id))).length;
+  const sp = widoczne(stan.oferty.filter((o) => stan.zmiany.stanialy.has(o.id))).length;
+  const zn = widoczne(stan.zniknieteOferty).length;
+  const czesci = [];
+  if (n) czesci.push(`${n} ${odmiana(n, 'nowa oferta', 'nowe oferty', 'nowych ofert')}`);
+  if (sp) czesci.push(`${sp} ${odmiana(sp, 'obniżka', 'obniżki', 'obniżek')}`);
+  if (zn) czesci.push(`${zn} ${odmiana(zn, 'oferta zniknęła', 'oferty zniknęły', 'ofert zniknęło')}`);
+  const wstep = stan.poprzedni ? 'Od poprzedniego zestawienia' : 'W najnowszym zestawieniu';
+  return czesci.length ? `${wstep}: ${czesci.join(', ')}.` : `${wstep} bez zmian.`;
+}
+
 function rysujNaglowek() {
   const d = stan.dzien;
   if (!d) return;
   $('#hero-when').textContent = `Stan na ${etykietaDnia(d.data)}`;
-  $('#hero-summary').textContent = d.podsumowanie || '';
+  $('#hero-summary').textContent = zdanieZmian();
   $('#hero-sample').hidden = !/DANE PRZYK[ŁL]ADOWE/i.test(d.podsumowanie || '');
 
   const wszystkie = stan.oferty;
@@ -880,13 +917,13 @@ function rysujZmiany() {
     && filtrujBezOceny(o, { pomijajZmiane: true }) && (!zbior || zbior.has(o.id))).length;
   const liczby = {
     '': licz(stan.oferty),
-    nowe: licz(stan.oferty, stan.zmiany.nowe),
-    stanialy: licz(stan.oferty, stan.zmiany.stanialy),
+    nowe: licz(stan.oferty, stan.zmiany.nowe, true),
+    stanialy: licz(stan.oferty, stan.zmiany.stanialy, true),
     zniknely: licz(stan.zniknieteOferty, null, true),
   };
   const od = stan.poprzedni ? etykietaDnia(stan.poprzedni.data, { krotko: true }) : null;
   const podpowiedzi = {
-    '': 'Wszystkie aktualne oferty',
+    '': 'Wszystkie aktualne oferty (bez wyłączonych ocen)',
     nowe: od ? `Pierwszy raz na liście od ${od}` : 'Nowe w ostatnim zestawieniu',
     stanialy: od ? `Cena niższa niż na liście z ${od} albo wcześniej` : 'Cena niższa niż poprzednio',
     zniknely: od ? `Wypadły z rynku w ostatnich zestawieniach (od ${od})` : 'Wypadły z rynku w ostatnim zestawieniu',
@@ -936,7 +973,7 @@ function rysujPrzelacznikWidokow() {
   $('#v-ukryte-n').textContent = String(ileUkrytych());
 
   const dzienny = stan.widok === 'dzien';
-  $('#f-ocena').hidden = !dzienny || stan.zmiana === 'zniknely';
+  $('#f-ocena').hidden = !dzienny || Boolean(stan.zmiana);
   $('#f-zmiany').hidden = !dzienny;
   $('#filters').hidden = !dzienny;
   if (!dzienny) $('#filters').open = false;
@@ -1014,7 +1051,7 @@ function rysujDzielnice() {
     if (!o.dzielnica && !o.miasto) continue;
     const klucz = kluczDzielnicy(o);
     const nazwa = [o.miasto, o.dzielnica].filter(Boolean).join(' · ');
-    const pasuje = zrodlo.has(o) && (stan.zmiana === 'zniknely' || f.oceny.includes(o.ocena))
+    const pasuje = zrodlo.has(o) && (stan.zmiana || f.oceny.includes(o.ocena))
       && filtrujBezOceny(o, { pomijajDzielnice: true });
     const biez = mapa.get(klucz) || { nazwa, n: 0 };
     if (pasuje) biez.n += 1;
@@ -1098,6 +1135,46 @@ function liczbaAktywnychFiltrow() {
   if (f.status && stan.uid) n++;
   if (f.sort !== dom.sort) n++;
   return n;
+}
+
+/* ---------- układ lokalu: piętro, poziomy, parking ---------- */
+const SLOWA_PIETRA = { pierwsze: 1, drugie: 2, trzecie: 3, czwarte: 4, piąte: 5, piate: 5, szóste: 6, szoste: 6 };
+const KROTKA_UWAGA = 28;   // tylko krótkie hasła uznajemy za „to samo co pole” i chowamy z uwag
+
+/**
+ * Piętro, liczba poziomów i parking: z pól oferty, a gdy ich brak, z krótkich haseł w uwagach
+ * („parter”, „2. piętro”, „2 poziomy”, „garaż/postojowe”). `zuzyte` to indeksy uwag, które
+ * karta pokazuje już w osobnym wierszu, więc nie powtarza ich w uwagach.
+ */
+function ukladLokalu(o) {
+  let { pietro, poziomy, parking } = o;
+  const haslo = { pietro: [], poziomy: [], parking: [] };
+  o.uwagi.forEach((u, i) => {
+    if (u.length > KROTKA_UWAGA) return;
+    const t = u.toLowerCase();
+    if (/^(wysoki\s+)?parter$/.test(t)) { haslo.pietro.push([i, 0]); return; }
+    const cyfra = t.match(/^(\d+)\.?\s*pi[ęe]tro$/);
+    if (cyfra) { haslo.pietro.push([i, Number(cyfra[1])]); return; }
+    const slowo = t.match(/^(pierwsze|drugie|trzecie|czwarte|piąte|piate|szóste|szoste)\s+pi[ęe]tro$/);
+    if (slowo) { haslo.pietro.push([i, SLOWA_PIETRA[slowo[1]]]); return; }
+    const poz = t.match(/^(\d+)\s*poziom/);
+    if (poz) { haslo.poziomy.push([i, Number(poz[1])]); return; }
+    if (/^(wiele poziomów|dwupoziomowe|wielopoziomowe)$/.test(t)) { haslo.poziomy.push([i, 2]); return; }
+    if (/^(garaż|garaz|miejsce postojowe|garaż\/postojowe|🅿️?)/.test(t)) haslo.parking.push([i, u]);
+  });
+  // numer piętra podany w opisie („2. piętro”) — tylko cyfrą, bo „parter” w opisie bywa czymś innym
+  if (pietro === null && !haslo.pietro.length && o.opis) {
+    const wOpisie = o.opis.match(/(\d+)\.?\s*pi[ęe]tr/i);
+    if (wOpisie && Number(wOpisie[1]) <= 30) pietro = Number(wOpisie[1]);
+  }
+  const zuzyte = new Set();
+  if (pietro === null && haslo.pietro.length) pietro = haslo.pietro[0][1];
+  if (poziomy === null && haslo.poziomy.length) poziomy = haslo.poziomy[0][1];
+  if (parking === null && haslo.parking.length) parking = haslo.parking[0][1].replace(/^🅿️?\s*/, '') || 'jest';
+  if (pietro !== null) haslo.pietro.forEach(([i]) => zuzyte.add(i));
+  if (poziomy !== null) haslo.poziomy.forEach(([i]) => zuzyte.add(i));
+  if (parking !== null) haslo.parking.forEach(([i]) => zuzyte.add(i));
+  return { pietro, poziomy, parking, zuzyte };
 }
 
 /* ---------- pojedyncza karta ---------- */
@@ -1187,6 +1264,24 @@ function budujKarte(o, { wDecku = false, meta = null } = {}) {
   if (o.pokoje !== null) fakt(String(o.pokoje), odmiana(o.pokoje, 'pokój', 'pokoje', 'pokoi'));
   if (o.cena_m2 !== null) fakt(`${fmtLiczba.format(o.cena_m2)} zł`, 'za m²');
 
+  const uklad = ukladLokalu(o);
+  const uklademBox = $('.card__layout', el);
+  const pill = (tekst, klasa) => {
+    const li = document.createElement('li');
+    li.textContent = tekst;
+    if (klasa) li.className = klasa;
+    uklademBox.append(li);
+  };
+  if (uklad.pietro === null) pill('Piętro: brak danych', 'layout--unknown');
+  else if (uklad.pietro === 0) pill('⚠ Parter', 'layout--warn');
+  else pill(`Piętro ${uklad.pietro}`);
+  if (uklad.poziomy !== null && uklad.poziomy >= 2) {
+    pill(`🪜 ${uklad.poziomy === 2 ? '2 poziomy' : `${uklad.poziomy} poziomów`}`, 'layout--warn');
+  }
+  if (uklad.parking !== null) {
+    pill(`🅿️ ${uklad.parking === 'jest' ? 'parking' : uklad.parking}`, /podziemn|gara/i.test(uklad.parking) ? 'layout--good' : '');
+  }
+
   const niepewna = o.uwagi.some((u) => /mediana\s+niepewna/i.test(u));
   if (o.odchylenie !== null) {
     const box = $('.card__median', el);
@@ -1219,12 +1314,29 @@ function budujKarte(o, { wDecku = false, meta = null } = {}) {
   $('.card__desc', el).textContent = o.opis || '';
 
   const notes = $('.card__notes', el);
-  for (const u of o.uwagi) {
+  for (const [i, u] of o.uwagi.entries()) {
+    if (uklad.zuzyte.has(i)) continue;   // piętro, poziomy i parking są w osobnym wierszu
     // „mediana niepewna” jest już opisana przy pasku — nie powtarzamy jej
     if (niepewna && o.odchylenie !== null && /mediana\s+niepewna/i.test(u)) continue;
     const li = document.createElement('li');
     li.textContent = u;
     notes.append(li);
+  }
+
+  // to samo mieszkanie w kilku ogłoszeniach: jedna karta, reszta jako linki
+  if (o.inne_ogloszenia.length) {
+    const also = $('.card__also', el);
+    also.hidden = false;
+    also.append(document.createTextNode(o.inne_ogloszenia.length === 1 ? 'To samo mieszkanie jest też w drugim ogłoszeniu: ' : 'To samo mieszkanie jest też w innych ogłoszeniach: '));
+    o.inne_ogloszenia.forEach((x, i) => {
+      if (i) also.append(document.createTextNode(' · '));
+      const a = document.createElement('a');
+      a.href = x.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = [x.zrodlo || `ogłoszenie ${i + 2}`, x.cena !== null ? fmtCena.format(x.cena) : null].filter(Boolean).join(', ') + ' ↗';
+      also.append(a);
+    });
   }
 
   if (meta) rysujMetaKarty(el, o, meta);
@@ -2042,6 +2154,27 @@ new IntersectionObserver(([w]) => {
   $('#toolbar').classList.toggle('is-stuck', !w.isIntersecting);
 }, { threshold: 0 }).observe(strazPaska);
 
+/* Na telefonie pasek narzędzi zajmuje ok. 1/4 ekranu, więc chowa się przy przewijaniu w dół
+   i wraca przy przewijaniu w górę (bez zmiany układu strony, tylko przesunięcie). */
+{
+  const waski = window.matchMedia('(max-width: 760px)');
+  const pasek = $('#toolbar');
+  const naglowekStrony = $('.hero');
+  let ostatnieY = window.scrollY;
+  let czeka = false;
+  const sprawdz = () => {
+    czeka = false;
+    const y = window.scrollY;
+    const roznica = y - ostatnieY;
+    const pozaGora = y > naglowekStrony.offsetTop + naglowekStrony.offsetHeight + 40;   // offsetTop przypiętego paska się zmienia, nagłówka nie
+    const trzymaj = !waski.matches || !pozaGora || $('#filters').open || pasek.contains(document.activeElement);
+    if (trzymaj || roznica < -6) pasek.classList.remove('is-hidden');
+    else if (roznica > 6) pasek.classList.add('is-hidden');
+    if (Math.abs(roznica) > 6) ostatnieY = y;
+  };
+  window.addEventListener('scroll', () => { if (!czeka) { czeka = true; requestAnimationFrame(sprawdz); } }, { passive: true });
+}
+
 /* świeże dane po powrocie na stronę */
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
@@ -2331,6 +2464,7 @@ wczytajWszystko();
 if (DANE !== 'data/') {
   window.__testy = {
     pokazDzien(iso) { pamiec.deck = null; zapisz(); stan.widok = 'dzien'; stan.zmiana = ''; return wczytajDzien(iso); },
+    dzien() { return stan.dzien && stan.dzien.data; },
   };
 }
 
