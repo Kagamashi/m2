@@ -1,2476 +1,1012 @@
 /* =========================================================================
    Mieszkania — Trójmiasto
-   Czysty JS, bez zależności. Wszystkie teksty z JSON trafiają na stronę
+   Jedna oferta naraz, trzy decyzje: Do przejrzenia / Ciekawa / Odrzucona.
+   Czysty JS, bez kroku budowania. Wszystkie teksty z JSON trafiają na stronę
    przez textContent, adresy przepuszczamy tylko po sprawdzeniu, że to https.
+
+   Zapis: pamięć przeglądarki (mieszkania.v3) zawsze, a po zalogowaniu także
+   wspólna baza (/wspolne/v3 — patrz js/chmura.js). Stary zapis (mieszkania.v2)
+   i stare dokumenty w bazie zostają nietknięte jako kopia.
    ========================================================================= */
+import { zbudujNowyStan, kopiaDlaBazy, DLUGOSC_NOTATKI } from './migracja.js';
 
-const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-/* ---------- słownik ocen (kolejność = kolejność sortowania) ---------- */
+/** Tworzy element; teksty zawsze przez textContent. */
+function h(tag, attrs = {}, ...dzieci) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'on') for (const [ev, fn] of Object.entries(v)) e.addEventListener(ev, fn);
+    else if (v === true) e.setAttribute(k, '');
+    else e.setAttribute(k, v);
+  }
+  for (const d of dzieci.flat()) {
+    if (d === null || d === undefined || d === false) continue;
+    e.append(d instanceof Node ? d : document.createTextNode(String(d)));
+  }
+  return e;
+}
+
+/* ---------- słownik ---------- */
 const OCENY = {
-  spadek:  { nazwa: 'Spadek ceny', krotka: 'Spadek',  ikona: '🔻', tint: 'var(--plum)',  soft: 'var(--plum-soft)' },
-  okazja:  { nazwa: 'Okazja',      krotka: 'Okazja',  ikona: '🟢', tint: 'var(--moss)',  soft: 'var(--moss-soft)' },
-  ciekawa: { nazwa: 'Ciekawa',     krotka: 'Ciekawa', ikona: '⭐', tint: 'var(--sun)',   soft: 'var(--sun-soft)' },
-  srednia: { nazwa: 'Średnia',     krotka: 'Średnia', ikona: '⚪', tint: 'var(--slate)', soft: 'var(--slate-soft)' },
-  droga:   { nazwa: 'Droga',       krotka: 'Droga',   ikona: '❌', tint: 'var(--coral)', soft: 'var(--coral-soft)' },
+  spadek:  { nazwa: 'Spadek ceny', ikona: '🔻' },
+  okazja:  { nazwa: 'Okazja',      ikona: '🟢' },
+  ciekawa: { nazwa: 'Ciekawa',     ikona: '⭐' },
+  srednia: { nazwa: 'Średnia',     ikona: '⚪' },
+  droga:   { nazwa: 'Droga',       ikona: '❌' },
 };
-const KOLEJNOSC = Object.keys(OCENY);
-const RANGA = Object.fromEntries(KOLEJNOSC.map((k, i) => [k, i]));
-
-/** Ukryta oferta wraca na listę, gdy stanieje o tyle od chwili ukrycia. */
-const PROG_POWROTU = 0.01;   // 1%
-
-/* ---------- statusy wspólne (etap 2) ---------- */
-const STATUSY = {
-  'do-sprawdzenia': { nazwa: 'Do sprawdzenia', ikona: '🔍' },
-  'zadzwonic':      { nazwa: 'Zadzwonić',      ikona: '📞' },
-  'umowione':       { nazwa: 'Umówione',       ikona: '📅' },
-  'na-zywo':        { nazwa: 'Obejrzane na żywo', ikona: '👀' },
-  'odrzucone':      { nazwa: 'Odrzucone',      ikona: '✖️' },
+const RANGA = Object.fromEntries(Object.keys(OCENY).map((k, i) => [k, i]));
+const ETAPY = {
+  '':         'Ciekawa, jeszcze nic nie robimy',
+  zadzwonic:  '📞 Zadzwonić',
+  umowione:   '📅 Umówione',
+  obejrzane:  '👀 Obejrzane na żywo',
 };
-const STATUSY_KLUCZE = Object.keys(STATUSY);
-const DLUGOSC_NOTATKI = 140;
-const DLUGOSC_NAZWY = 24;
+const PROG_POWROTU = 0.01;      // odrzucona wraca po spadku ceny o ≥ 1%
+const PROG_ZMIANY = 0.005;      // poniżej 0,5% to zaokrąglenia
+const OKNO = 'm2-oferta';       // nazwa drugiego okna z ofertą
+const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/* ---------- formatowanie ---------- */
 const fmtCena = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN', maximumFractionDigits: 0 });
-const fmtLiczba = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0, useGrouping: true });
+const fmtLiczba = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 });
 const fmtMetraz = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
 const fmtProcent = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
 
-/** Polska odmiana: 1 oferta, 2 oferty, 5 ofert. */
 function odmiana(n, poj, kilka, wiele) {
-  const a = Math.abs(n) % 100;
-  const b = a % 10;
+  const a = Math.abs(n) % 100, b = a % 10;
   if (a === 1) return poj;
   if (b >= 2 && b <= 4 && (a < 12 || a > 14)) return kilka;
   return wiele;
 }
-const ofertySlowo = (n) => `${n} ${odmiana(n, 'oferta', 'oferty', 'ofert')}`;
-const pokojeSlowo = (n) => `${n} ${odmiana(n, 'pokój', 'pokoje', 'pokoi')}`;
-const dniSlowo = (n) => `${n} ${n === 1 ? 'dnia' : 'dni'}`;
 
-const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function etykietaDnia(iso, { krotko = false } = {}) {
-  const d = new Date(`${iso}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return iso;
-  const dzis = new Date(); dzis.setHours(12, 0, 0, 0);
-  const roznica = Math.round((dzis - d) / 86400000);
-  const pelna = new Intl.DateTimeFormat('pl-PL', krotko
-    ? { day: 'numeric', month: 'long' }
-    : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
-  if (roznica === 0) return krotko ? `dziś · ${pelna}` : `dziś — ${pelna}`;
-  if (roznica === 1) return krotko ? `wczoraj · ${pelna}` : `wczoraj — ${pelna}`;
-  return pelna;
-}
-
-/** Liczba pełnych dni między dwiema datami RRRR-MM-DD (b − a). */
-function roznicaDni(a, b) {
-  if (!DATA_RE.test(a || '') || !DATA_RE.test(b || '')) return null;
-  const da = new Date(`${a}T12:00:00`), db = new Date(`${b}T12:00:00`);
-  if (Number.isNaN(da.getTime()) || Number.isNaN(db.getTime())) return null;
-  return Math.round((db - da) / 86400000);
-}
-
-/** Dzisiejsza data jako RRRR-MM-DD, w czasie lokalnym. */
-function dzisISO(ts = Date.now()) {
-  const d = new Date(ts);
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-
-/* ---------- bezpieczne adresy ---------- */
-/** Zwraca pełny, niezmieniony adres, jeśli to poprawny https. Inaczej null. */
 function bezpiecznyUrl(url) {
-  if (typeof url !== 'string' || url === '') return null;
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' ? url : null;
-  } catch {
-    return null;
-  }
+  if (typeof url !== 'string' || !url) return null;
+  try { return new URL(url).protocol === 'https:' ? url : null; } catch { return null; }
 }
-
-/* ---------- skąd brać dane ---------- */
-/* Domyślnie data/. Parametr ?dane=_test-data/ pozwala testom użyć własnego
-   zestawu plików, nie ruszając katalogu data/. Dozwolone są wyłącznie
-   względne ścieżki bez „..”, więc nie da się nim wyjść poza tę stronę. */
-function katalogDanych() {
-  const p = new URLSearchParams(location.search).get('dane');
-  if (!p) return 'data/';
-  if (!/^[\w-]+(\/[\w-]+)*\/?$/.test(p)) return 'data/';
-  return p.endsWith('/') ? p : `${p}/`;
-}
-const DANE = katalogDanych();
 
 /* =========================================================================
-   PAMIĘĆ URZĄDZENIA
+   ZAPIS W PRZEGLĄDARCE
    ========================================================================= */
-const KLUCZ = 'mieszkania.v2';
-const KLUCZ_V1 = 'mieszkania.v1';           // starszy zapis — zostaje nietknięty jako kopia
+const KLUCZ = 'mieszkania.v3';
+const KLUCZ_STARY = 'mieszkania.v2';   // poprzednia wersja strony — tylko do odczytu
 
-const FILTRY_DOMYSLNE = () => ({
-  oceny: ['spadek', 'okazja', 'ciekawa', 'srednia'], // „droga” domyślnie wyłączona
-  dzielnice: [],
-  pokoje: '',
-  status: '',        // '' = dowolny, 'brak' = bez statusu, inaczej klucz ze słownika
-  sort: 'ocena',
+const pusty = () => ({
+  wersja: 3,
+  decyzje: {},      // id -> { d: 'ciekawa'|'odrzucona', ts, cena, etap, kopia, uwaga }
+  notatki: {},      // id -> tekst
+  odlozone: {},     // id -> ts (oferta odłożona „na później” idzie na koniec kolejki) — tylko to urządzenie
+  biezaca: null,    // id oferty, o której właśnie decydujesz — tylko to urządzenie
+  auto: true,
+  zakladka: 'przejrzenie',
+  filtry: {
+    oceny: ['spadek', 'okazja', 'ciekawa', 'srednia'], dzielnice: [], miasta: [], zmiany: [],
+    cenaMax: null, metrazMin: null, pokoje: [], bezParteru: false, zParkingiem: false, sort: 'domyslna',
+  },
+  etapCiekawe: 'wszystkie',
+  chmura: false,          // czy na tym urządzeniu ktoś był zalogowany — żeby wrócić tam samemu
+  migracja: null,         // raport przeniesienia (lokalnego albo z bazy)
+  migracjaWidziana: null, // ts raportu, który już pokazano
 });
 
-const pustaPamiec = () => ({
-  wersja: 2,
-  ulubione: {},   // id -> { ts, cena, kopia }
-  ukryte: {},     // id -> { ts, cena, kopia }
-  otwarte: {},    // id -> ts   (tylko po otwarciu ogłoszenia)
-  status: {},     // id -> tekst          (używane od etapu 2)
-  notatki: {},    // id -> tekst          (używane od etapu 2)
-  motyw: 'auto',
-  filtry: FILTRY_DOMYSLNE(),
-  deck: null,
-  chmura: false,  // czy na tym urządzeniu ktoś był zalogowany — żeby wrócić tam samemu
-});
+function czytajKlucz(klucz) {
+  try {
+    const z = JSON.parse(localStorage.getItem(klucz) || 'null');
+    return z && typeof z === 'object' ? z : null;
+  } catch { return null; }
+}
 
-/** Przyjmuje zarówno stary zapis (liczba = znacznik czasu), jak i nowy obiekt. */
-function wpisZnacznika(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return { ts: v, cena: null, kopia: null };
-  if (v === true) return { ts: Date.now(), cena: null, kopia: null };
-  if (v && typeof v === 'object') {
-    return {
-      ts: typeof v.ts === 'number' && Number.isFinite(v.ts) ? v.ts : Date.now(),
-      cena: typeof v.cena === 'number' && Number.isFinite(v.cena) ? v.cena : null,
-      kopia: v.kopia && typeof v.kopia === 'object' ? v.kopia : null,
-    };
+function wczytaj() {
+  const p = pusty();
+  const z = czytajKlucz(KLUCZ);
+  if (z) {
+    Object.assign(p, z);
+    p.filtry = { ...pusty().filtry, ...(z.filtry || {}) };
+  } else {
+    // pierwsze uruchomienie nowej wersji: pamiętaj, że ktoś był zalogowany
+    const stary = czytajKlucz(KLUCZ_STARY);
+    if (stary && stary.chmura === true) p.chmura = true;
   }
-  return null;
-}
-
-function mapaWpisow(zrodlo) {
-  const out = {};
-  if (!zrodlo || typeof zrodlo !== 'object') return out;
-  for (const [id, v] of Object.entries(zrodlo)) {
-    const w = wpisZnacznika(v);
-    if (w) out[id] = w;
-  }
-  return out;
-}
-
-/** Statusy przepuszczamy tylko ze słownika — nic innego nie ma prawa tu trafić. */
-function mapaStatusow(zrodlo) {
-  const out = {};
-  if (!zrodlo || typeof zrodlo !== 'object') return out;
-  for (const [id, v] of Object.entries(zrodlo)) if (STATUSY[v]) out[id] = v;
-  return out;
-}
-
-function mapaNotatek(zrodlo) {
-  const out = {};
-  if (!zrodlo || typeof zrodlo !== 'object') return out;
-  for (const [id, v] of Object.entries(zrodlo)) {
-    if (typeof v === 'string' && v.trim()) out[id] = v.trim().slice(0, DLUGOSC_NOTATKI);
-  }
-  return out;
-}
-
-function mapaLiczb(zrodlo) {
-  const out = {};
-  if (!zrodlo || typeof zrodlo !== 'object') return out;
-  for (const [id, v] of Object.entries(zrodlo)) if (typeof v === 'number' && Number.isFinite(v)) out[id] = v;
-  return out;
-}
-
-function filtryZZapisu(z) {
-  const f = FILTRY_DOMYSLNE();
-  if (!z || typeof z !== 'object') return f;
-  if (Array.isArray(z.oceny)) f.oceny = z.oceny.filter((k) => OCENY[k]);
-  if (Array.isArray(z.dzielnice)) f.dzielnice = z.dzielnice.filter((d) => typeof d === 'string');
-  else if (typeof z.dzielnica === 'string' && z.dzielnica) f.dzielnice = [z.dzielnica];  // zapis sprzed podziału
-  if (typeof z.pokoje === 'string') f.pokoje = z.pokoje;
-  if (z.status === 'brak' || STATUSY[z.status]) f.status = z.status;
-  if (typeof z.sort === 'string') f.sort = z.sort;
-  return f;
-}
-
-function wczytajPamiec() {
-  const p = pustaPamiec();
-  const czytaj = (klucz) => {
-    try {
-      const raw = localStorage.getItem(klucz);
-      if (!raw) return null;
-      const z = JSON.parse(raw);
-      return z && typeof z === 'object' ? z : null;
-    } catch { return null; }
-  };
-
-  const nowy = czytaj(KLUCZ);
-  const z = nowy || czytaj(KLUCZ_V1);
-  if (!z) return p;
-
-  p.ulubione = mapaWpisow(z.ulubione);
-  p.ukryte = mapaWpisow(z.ukryte);
-  // „obejrzane” ze starego zapisu świadomie nie stają się „otwartymi”:
-  // zapalały się od samego przewinięcia, więc nic nie mówią o otwarciu ogłoszenia.
-  p.otwarte = nowy ? mapaLiczb(z.otwarte) : {};
-  p.status = mapaStatusow(z.status);
-  p.notatki = mapaNotatek(z.notatki);
-  p.motyw = ['auto', 'jasny', 'ciemny'].includes(z.motyw) ? z.motyw : 'auto';
-  p.filtry = filtryZZapisu(z.filtry);
-  p.deck = z.deck && typeof z.deck === 'object' ? z.deck : null;
-  p.chmura = z.chmura === true;
   return p;
 }
-
-const pamiec = wczytajPamiec();
-
-let zapisPlan = null;
-function zapisDoPamieci() {
-  try { localStorage.setItem(KLUCZ, JSON.stringify(pamiec)); }
-  catch { /* brak miejsca albo tryb prywatny — strona ma działać dalej */ }
-}
+const pamiec = wczytaj();
 function zapisz() {
-  if (zapisPlan) return;
-  zapisPlan = setTimeout(() => { zapisPlan = null; zapisDoPamieci(); }, 120);
-}
-/** Zapis bez zwłoki — przed wyjściem ze strony i przed otwarciem ogłoszenia. */
-function zapiszTeraz() {
-  if (zapisPlan) { clearTimeout(zapisPlan); zapisPlan = null; }
-  zapisDoPamieci();
-}
-window.addEventListener('pagehide', zapiszTeraz);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') zapiszTeraz(); });
-
-/* =========================================================================
-   MOST DO WSPÓLNEJ BAZY
-   Bez logowania wszystkie te wywołania są puste i strona działa jak dawniej.
-   Po zalogowaniu każda zmiana w pamięci urządzenia jedzie też do bazy.
-   ========================================================================= */
-const most = {
-  chmura: null,
-  zalogowany() { return Boolean(most.chmura && most.chmura.uid); },
-
-  /** Ukrycia, statusy i notatki są wspólne dla obojga. */
-  wspolne(pole, id) {
-    if (!most.zalogowany()) return;
-    const v = pamiec[pole][id];
-    most.chmura.zapiszWspolne(pole, id, v === undefined ? null : v);
-  },
-
-  /** Serduszka i „otwarte” należą do jednej osoby, ale chodzą za nią po urządzeniach. */
-  osobiste(pole, id) {
-    if (!most.zalogowany()) return;
-    const v = pamiec[pole][id];
-    most.chmura.zapiszOsobiste(pole, id, v === undefined ? null : v);
-  },
-
-  /** Po przeniesieniu znaczników ze starych id trzeba odświeżyć w bazie i jedno, i drugie. */
-  wiele(pola, idy) {
-    if (!most.zalogowany()) return;
-    for (const pole of pola) {
-      for (const id of idy) {
-        if (pole === 'ulubione' || pole === 'otwarte') most.osobiste(pole, id);
-        else most.wspolne(pole, id);
-      }
-    }
-  },
-};
-
-/* =========================================================================
-   STAN APLIKACJI
-   ========================================================================= */
-const stan = {
-  dni: [],
-  dzien: null,        // najnowsze zestawienie: { data, podsumowanie, oferty: [], zniknely: [], maZniknely }
-  oferty: [],
-  poprzedni: null,    // zestawienie sprzed najnowszego (albo null) — tylko do wyliczenia zmian
-  zmiana: '',         // wybrany filtr zmian: '' | 'nowe' | 'stanialy' | 'zniknely' (nie zapisuje się)
-  zmiany: { nowe: new Set(), stanialy: new Map() },   // id -> { z: cena sprzed spadku | null }
-  zniknieteOferty: [],
-  wczytanoO: 0,
-  widok: 'dzien',     // 'dzien' | 'ulubione' | 'ukryte'
-  archiwum: new Map(),      // data -> [oferty]
-  indeks: new Map(),        // id -> { dni: [daty malejąco], wersje: Map(data -> oferta) }
-  archiwumStan: 'brak',     // 'brak' | 'laduje' | 'gotowe'
-  deckLista: [],
-  deckIndex: 0,
-  cofnij: null,
-
-  /* ---- wspólna baza (etap 2) ---- */
-  uid: null,                // nasze konto albo null, gdy nie jesteśmy zalogowani
-  nazwy: {},                // uid -> nazwa albo emoji, trzymane wyłącznie w bazie
-  ulubioneInnych: {},       // id -> wpis — serduszka drugiej osoby
-  sync: null,               // null | 'zapisano' | 'czekam' | 'offline'
-  bladChmury: null,
-};
-
-/* =========================================================================
-   MOTYW
-   ========================================================================= */
-const MOTYWY = {
-  auto:   { glyph: '◐', opis: 'Motyw: automatyczny' },
-  jasny:  { glyph: '☀', opis: 'Motyw: jasny' },
-  ciemny: { glyph: '☾', opis: 'Motyw: ciemny' },
-};
-function ustawMotyw(m) {
-  pamiec.motyw = m;
-  document.documentElement.dataset.theme = m === 'jasny' ? 'light' : m === 'ciemny' ? 'dark' : 'auto';
-  const btn = $('#btn-theme');
-  $('#theme-glyph').textContent = MOTYWY[m].glyph;
-  btn.setAttribute('aria-label', `${MOTYWY[m].opis}. Kliknij, aby zmienić.`);
-  btn.title = MOTYWY[m].opis;
-  zapisz();
+  try { localStorage.setItem(KLUCZ, JSON.stringify(pamiec)); } catch { /* tryb prywatny */ }
 }
 
 /* =========================================================================
-   WCZYTYWANIE DANYCH  (zawsze świeże — bez pamięci podręcznej)
+   DANE
    ========================================================================= */
-async function pobierzJson(sciezka) {
-  const url = `${sciezka}${sciezka.includes('?') ? '&' : '?'}t=${Date.now()}`;
-  const odp = await fetch(url, { cache: 'no-store' });
-  if (!odp.ok) throw new Error(`${sciezka}: serwer odpowiedział ${odp.status}`);
+const stan = { oferty: [], zniknely: [], pokazZniknely: false, uid: null, zdalnaGotowa: false, czekamNaChmure: pamiec.chmura, sync: null, poprzednie: new Map(), data: null, staniale: new Map(), nowe: new Set(), mapaId: new Map() };
+
+async function pobierz(sciezka) {
+  const odp = await fetch(`${sciezka}?t=${Date.now()}`, { cache: 'no-store' });
+  if (!odp.ok) throw new Error(`${sciezka}: ${odp.status}`);
   return odp.json();
 }
 
-/** Zamienia surowy wpis z JSON-a na bezpieczny obiekt oferty (albo null). */
-function normalizuj(raw, dzien = null) {
+function normalizuj(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const tekst = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
   const liczba = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
   const calk = (v, min) => (Number.isInteger(v) && v >= min ? v : null);
-
   const id = tekst(raw.id);
-  if (!id) return null;
-  const ocena = OCENY[raw.ocena] ? raw.ocena : null;
-  if (!ocena) return null;
-
+  if (!id || !OCENY[raw.ocena]) return null;
   return {
-    id,
-    ocena,
-    nowa: raw.nowa === true,
-    miasto: tekst(raw.miasto),
-    dzielnica: tekst(raw.dzielnica),
-    metraz: liczba(raw.metraz),
-    pokoje: liczba(raw.pokoje),
-    cena: liczba(raw.cena),
-    cena_poprzednia: liczba(raw.cena_poprzednia),
-    cena_m2: liczba(raw.cena_m2),
-    odchylenie: liczba(raw.odchylenie),
+    id, ocena: raw.ocena, nowa: raw.nowa === true,
+    miasto: tekst(raw.miasto), dzielnica: tekst(raw.dzielnica),
+    metraz: liczba(raw.metraz), pokoje: liczba(raw.pokoje), cena: liczba(raw.cena),
+    cena_poprzednia: liczba(raw.cena_poprzednia), cena_m2: liczba(raw.cena_m2), odchylenie: liczba(raw.odchylenie),
     opis: tekst(raw.opis),
     uwagi: Array.isArray(raw.uwagi) ? raw.uwagi.map(tekst).filter(Boolean) : [],
     url: bezpiecznyUrl(raw.url),
-    poprzednie_id: Array.isArray(raw.poprzednie_id)
-      ? [...new Set(raw.poprzednie_id.map(tekst).filter((x) => x && x !== id))]
-      : [],
+    poprzednie_id: Array.isArray(raw.poprzednie_id) ? [...new Set(raw.poprzednie_id.map(tekst).filter((x) => x && x !== id))] : [],
     pierwszy_raz: DATA_RE.test(raw.pierwszy_raz || '') ? raw.pierwszy_raz : null,
-    pietro: calk(raw.pietro, 0),
-    poziomy: calk(raw.poziomy, 1),
-    parking: tekst(raw.parking),
-    inne_ogloszenia: Array.isArray(raw.inne_ogloszenia)
+    pietro: calk(raw.pietro, 0), poziomy: calk(raw.poziomy, 1), parking: tekst(raw.parking),
+    inne: Array.isArray(raw.inne_ogloszenia)
       ? raw.inne_ogloszenia.map((x) => (x && typeof x === 'object'
-        ? { url: bezpiecznyUrl(x.url), cena: liczba(x.cena), zrodlo: tekst(x.zrodlo) } : null))
-        .filter((x) => x && x.url)
+        ? { url: bezpiecznyUrl(x.url), cena: liczba(x.cena), zrodlo: tekst(x.zrodlo) } : null)).filter((x) => x && x.url)
       : [],
-    dzien: typeof dzien === 'string' ? dzien : (DATA_RE.test(raw.dzien || '') ? raw.dzien : null),
   };
 }
 
-/** Kopia oferty zapisywana przy polubieniu / ukryciu — żeby przetrwała zniknięcie z zestawień. */
-function kopiaOferty(o) {
-  const k = {};
-  for (const p of ['id', 'ocena', 'nowa', 'miasto', 'dzielnica', 'metraz', 'pokoje', 'cena',
-    'cena_poprzednia', 'cena_m2', 'odchylenie', 'opis', 'uwagi', 'url', 'poprzednie_id', 'pierwszy_raz',
-    'pietro', 'poziomy', 'parking', 'inne_ogloszenia', 'dzien']) {
-    k[p] = o[p];
+/** Odchudzona kopia oferty do zapisu przy decyzji — żeby przetrwała zniknięcie z zestawień. */
+function kopia(o) { return kopiaDlaBazy({ ...o, inne_ogloszenia: o.inne }); }
+
+async function wczytajDane() {
+  const indeks = await pobierz('data/index.json');
+  const dni = (Array.isArray(indeks) ? indeks : []).filter((d) => DATA_RE.test(d));
+  if (!dni.length) throw new Error('Lista dni jest pusta');
+  const dzien = await pobierz(`data/${dni[0]}.json`);
+  stan.data = dni[0];
+  stan.oferty = (dzien.oferty || []).map(normalizuj).filter(Boolean);
+  let prevRaw = null;
+  if (dni[1]) {
+    try { prevRaw = await pobierz(`data/${dni[1]}.json`); } catch { /* bez porównania */ }
   }
-  return k;
-}
-
-async function wczytajWszystko({ cichoNaBledzie = false } = {}) {
-  try {
-    const indeks = await pobierzJson(`${DANE}index.json`);
-    if (!Array.isArray(indeks)) throw new Error(`${DANE}index.json nie zawiera listy dat`);
-    const dni = indeks.filter((d) => typeof d === 'string' && DATA_RE.test(d));
-    if (!dni.length) throw new Error('Lista dni jest pusta');
-    const poprzedniNajnowszy = stan.dni[0] || null;
-    const zmienionaLista = stan.dni.join(',') !== dni.join(',');
-    stan.dni = dni;
-    if (zmienionaLista) { stan.archiwum.clear(); stan.indeks.clear(); stan.archiwumStan = 'brak'; }
-
-    // Strona pokazuje zawsze jedną, najnowszą listę. Starsze pliki służą tylko do porównań i historii.
-    const nowyDzien = Boolean(poprzedniNajnowszy && dni[0] !== poprzedniNajnowszy && stan.dzien);
-    await wczytajDzien(dni[0], { pierwszy: !stan.dzien });
-    if (nowyDzien) pokazToast(`Są świeże oferty — ${etykietaDnia(dni[0], { krotko: true })}`);
-  } catch (e) {
-    if (!cichoNaBledzie) pokazBlad(e);
-    else console.warn('Odświeżanie w tle nie powiodło się:', e);
-  }
-}
-
-/** Surowy plik dnia → { data, podsumowanie, oferty, zniknely, maZniknely }. */
-function czytajPlikDnia(surowy, data) {
-  if (!surowy || !Array.isArray(surowy.oferty)) throw new Error(`Plik dnia ${data} nie zawiera listy ofert`);
-  const dzienISO = typeof surowy.data === 'string' && DATA_RE.test(surowy.data) ? surowy.data : data;
-  const oferty = surowy.oferty.map((o) => normalizuj(o, dzienISO)).filter(Boolean);
-  const maZniknely = Array.isArray(surowy.zniknely);
-  const zniknely = (maZniknely ? surowy.zniknely : [])
-    .map((o) => normalizuj(o, dzienISO)).filter(Boolean)
-    .map((o) => ({ ...o, zniknela: dzienISO }));
-  return {
-    data: dzienISO,
-    podsumowanie: typeof surowy.podsumowanie === 'string' ? surowy.podsumowanie.trim() : '',
-    oferty, zniknely, maZniknely,
-  };
-}
-
-async function wczytajDzien(data, { pierwszy = false } = {}) {
-  $('#state-error').hidden = true;
-  if (pierwszy) $('#skeletons').hidden = false;
-  try {
-    const dzien = czytajPlikDnia(await pobierzJson(`${DANE}${encodeURIComponent(data)}.json`), data);
-    stan.dzien = dzien;
-    stan.oferty = dzien.oferty;
-    stan.wczytanoO = Date.now();
-    dodajDoIndeksu(dzien.data, dzien.oferty);
-
-    // poprzednie zestawienie: tylko do porównania (nowe / staniały / zniknęły); bez niego lista działa dalej
-    stan.poprzedni = null;
-    const nastepny = stan.dni[stan.dni.indexOf(dzien.data) + 1];
-    if (nastepny) {
-      try {
-        stan.poprzedni = czytajPlikDnia(await pobierzJson(`${DANE}${encodeURIComponent(nastepny)}.json`), nastepny);
-        dodajDoIndeksu(stan.poprzedni.data, stan.poprzedni.oferty);
-      } catch (e) { console.warn('Nie udało się wczytać poprzedniego zestawienia:', e); }
-    }
-    obliczZmiany();
-    przeniesZPoprzednich(dzien.oferty);
-    $('#skeletons').hidden = true;
-    rysujWszystko();
-  } catch (e) {
-    $('#skeletons').hidden = true;
-    pokazBlad(e);
-  }
-}
-
-/* =========================================================================
-   ZMIANY — nowe / staniały / zniknęły (od poprzedniego zestawienia)
-   ========================================================================= */
-const PROG_ZMIANY_CENY = 0.005;   // zmiany poniżej 0,5% to zaokrąglenia
-
-function obliczZmiany() {
-  const d = stan.dzien;
-  const prev = stan.poprzedni;
-  const granica = prev ? prev.data : d.data;
-  const poprzednie = new Map((prev ? prev.oferty : []).map((o) => [o.id, o]));
-
-  const nowe = new Set();
-  const stanialy = new Map();
-  for (const o of d.oferty) {
-    if (o.nowa || (o.pierwszy_raz && o.pierwszy_raz >= granica)) nowe.add(o.id);
-
+  const prev = prevRaw ? (prevRaw.oferty || []).map(normalizuj).filter(Boolean) : [];
+  const poprzednie = new Map(prev.map((o) => [o.id, o]));
+  const granica = dni[1] || dni[0];
+  for (const o of stan.oferty) {
+    stan.mapaId.set(o.id, o);
+    if (o.nowa || (o.pierwszy_raz && o.pierwszy_raz >= granica)) stan.nowe.add(o.id);
     const stara = poprzednie.get(o.id) || o.poprzednie_id.map((x) => poprzednie.get(x)).find(Boolean) || null;
-    const kandydaci = [o.cena_poprzednia];
-    if (stara) kandydaci.push(stara.cena, stara.cena_poprzednia);
-    const niecena = (c) => typeof c !== 'number' || o.cena === null || (c - o.cena) / c < PROG_ZMIANY_CENY;
-    const wyzsze = kandydaci.filter((c) => !niecena(c));
-    if (wyzsze.length) stanialy.set(o.id, { z: Math.max(...wyzsze) });
-    else if (o.ocena === 'spadek') stanialy.set(o.id, { z: null });
+    const kand = [o.cena_poprzednia];
+    if (stara) kand.push(stara.cena, stara.cena_poprzednia);
+    const wyzsze = kand.filter((c) => typeof c === 'number' && o.cena !== null && (c - o.cena) / c >= PROG_ZMIANY);
+    if (wyzsze.length) stan.staniale.set(o.id, Math.max(...wyzsze));
+    else if (o.ocena === 'spadek') stan.staniale.set(o.id, null);
   }
-  stan.zmiany = { nowe, stanialy };
 
   // Zniknięcia liczy zadanie codzienne (oferta niewidziana od kilku dni), nie różnica plików.
-  const obecne = new Set(d.oferty.flatMap((o) => [o.id, ...o.poprzednie_id]));
+  const obecne = new Set(stan.oferty.flatMap((o) => [o.id, ...o.poprzednie_id]));
   const widziane = new Set();
-  stan.zniknieteOferty = [];
-  for (const o of [...d.zniknely, ...(prev ? prev.zniknely : [])]) {
-    if (widziane.has(o.id) || obecne.has(o.id) || o.poprzednie_id.some((x) => obecne.has(x))) continue;
-    widziane.add(o.id);
-    stan.zniknieteOferty.push(o);
-  }
-  if (!stan.zniknieteOferty.length && stan.zmiana === 'zniknely') stan.zmiana = '';
-}
-
-/** Cena, z jakiej oferta staniała (z pliku albo z porównania zestawień). */
-function cenaPrzedSpadkiem(o) {
-  if (o.cena_poprzednia !== null) return o.cena_poprzednia;
-  const z = stan.zmiany.stanialy.get(o.id);
-  return z && z.z !== null ? z.z : null;
-}
-
-/** Oferty, które pokazuje wybrany filtr zmian (lista zniknięć to osobny zbiór). */
-function zrodloOfert() { return stan.zmiana === 'zniknely' ? stan.zniknieteOferty : stan.oferty; }
-
-function pasujeZmiana(o) {
-  if (stan.zmiana === 'nowe') return stan.zmiany.nowe.has(o.id);
-  if (stan.zmiana === 'stanialy') return stan.zmiany.stanialy.has(o.id);
-  return true;
-}
-
-function pokazBlad(e) {
-  console.error('Błąd wczytywania danych:', e);
-  $('#skeletons').hidden = true;
-  $('#state-error').hidden = false;
-  $('#state-error-text').textContent =
-    'Pliki z ofertami nie wczytały się poprawnie. Sprawdź połączenie i spróbuj jeszcze raz.';
-  $('#state-error-detail').textContent = e && e.message ? `Szczegóły: ${e.message}` : '';
-  $('#cards').replaceChildren();
-  $('#spotlight').hidden = true;
-  $('#state-empty').hidden = true;
-  $('#state-all-seen').hidden = true;
-  $('#hidden-note').hidden = true;
-  $('#lista-meta').textContent = '';
-  if (!stan.dzien) {
-    $('#hero-when').textContent = 'Brak danych';
-    for (const id of ['#btn-open-all', '#btn-open-all-mobile', '#btn-deck', '#btn-deck-mobile', '#btn-share', '#btn-share-mobile']) {
-      $(id).disabled = true;
+  stan.zniknely = [];
+  for (const [raw, data] of [[dzien, dni[0]], [prevRaw, dni[1]]]) {
+    for (const r of (raw && Array.isArray(raw.zniknely) ? raw.zniknely : [])) {
+      const o = normalizuj(r);
+      if (!o || widziane.has(o.id) || obecne.has(o.id) || o.poprzednie_id.some((x) => obecne.has(x))) continue;
+      widziane.add(o.id);
+      o.zniknela = raw && DATA_RE.test(raw.data || '') ? raw.data : data;
+      stan.zniknely.push(o);
     }
-    $$('#open-count, #open-count-mobile, #deck-count, #deck-count-mobile, #fav-count, #fav-count-mobile')
-      .forEach((el) => { el.textContent = ''; });
   }
 }
 
 /* =========================================================================
-   ARCHIWUM — wszystkie dni naraz (dla widoków „Ulubione” i „Ukryte”)
+   DECYZJE
    ========================================================================= */
-function dodajDoIndeksu(data, oferty) {
-  stan.archiwum.set(data, oferty);
-  for (const o of oferty) {
-    let w = stan.indeks.get(o.id);
-    if (!w) { w = { dni: [], wersje: new Map() }; stan.indeks.set(o.id, w); }
-    if (!w.wersje.has(data)) {
-      w.dni.push(data);
-      w.dni.sort().reverse();
-    }
-    w.wersje.set(data, o);
-  }
+/** Wpis decyzji dla oferty — także pod starym numerem ogłoszenia. */
+function wpis(o) {
+  if (pamiec.decyzje[o.id]) return pamiec.decyzje[o.id];
+  for (const x of o.poprzednie_id) if (pamiec.decyzje[x]) return pamiec.decyzje[x];
+  return null;
+}
+function kluczWpisu(o) {
+  if (pamiec.decyzje[o.id]) return o.id;
+  return o.poprzednie_id.find((x) => pamiec.decyzje[x]) || o.id;
 }
 
-/** Najświeższa znana wersja oferty + dzień, w którym widzieliśmy ją ostatnio. */
-function zIndeksu(id) {
-  const w = stan.indeks.get(id);
-  if (!w || !w.dni.length) return null;
-  return { oferta: w.wersje.get(w.dni[0]), ostatniDzien: w.dni[0], dni: w.dni };
+/** Odrzucona oferta, która od odrzucenia staniała o co najmniej 1% — wraca do przejrzenia. */
+function wrocilaPoSpadku(o, w = wpis(o)) {
+  return Boolean(w && w.d === 'odrzucona' && typeof w.cena === 'number' && typeof o.cena === 'number'
+    && o.cena <= w.cena * (1 - PROG_POWROTU));
+}
+function stanOferty(o) {
+  const w = wpis(o);
+  if (!w) return 'przejrzenie';
+  if (w.d === 'ciekawa') return 'ciekawe';
+  return wrocilaPoSpadku(o, w) ? 'przejrzenie' : 'odrzucone';
 }
 
-/** Wersja oferty z dnia nie późniejszego niż podany (a jeśli nie ma — najstarsza znana). */
-function wersjaNaDzien(id, iso) {
-  const w = stan.indeks.get(id);
-  if (!w || !w.dni.length) return null;
-  const d = w.dni.find((x) => x <= iso) || w.dni[w.dni.length - 1];
-  return { oferta: w.wersje.get(d), dzien: d };
+/** Po zalogowaniu czekamy na pierwszy stan z bazy, zanim pozwolimy cokolwiek zapisać
+    (inaczej zapis mógłby założyć pusty dokument i zablokować przeniesienie starych danych). */
+function zapisDozwolony() {
+  if (!stan.czekamNaChmure && (!chmura || !chmura.uid || stan.zdalnaGotowa)) return true;
+  pokazToast('Łączę ze wspólną bazą… Zaczekaj chwilę.');
+  return false;
 }
 
-let archiwumObietnica = null;
-async function zapewnijArchiwum() {
-  if (stan.archiwumStan === 'gotowe') return;
-  if (archiwumObietnica) return archiwumObietnica;
-  stan.archiwumStan = 'laduje';
-  archiwumObietnica = (async () => {
-    const brakujace = stan.dni.filter((d) => !stan.archiwum.has(d));
-    const kolejka = [...brakujace];
-    const robotnik = async () => {
-      while (kolejka.length) {
-        const d = kolejka.shift();
-        try {
-          const surowy = await pobierzJson(`${DANE}${encodeURIComponent(d)}.json`);
-          const oferty = Array.isArray(surowy && surowy.oferty)
-            ? surowy.oferty.map((o) => normalizuj(o, d)).filter(Boolean) : [];
-          dodajDoIndeksu(d, oferty);
-          przeniesZPoprzednich(oferty);
-        } catch (e) {
-          console.warn(`Nie udało się wczytać dnia ${d}:`, e);
-          if (!stan.archiwum.has(d)) stan.archiwum.set(d, []);
-        }
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(5, Math.max(1, brakujace.length)) }, robotnik));
-    uzupelnijStareWpisy();
-    stan.archiwumStan = 'gotowe';
-    archiwumObietnica = null;
-  })();
-  return archiwumObietnica;
+/** Jedyne miejsce, które zmienia decyzję: pamięć przeglądarki i (po zalogowaniu) baza. */
+function wstaw(id, w) {
+  if (w) pamiec.decyzje[id] = w; else delete pamiec.decyzje[id];
+  if (chmura && chmura.uid && stan.zdalnaGotowa) chmura.zapiszDecyzje(id, w || null);
 }
-
-/** Starsze serduszka i ukrycia nie mają kopii danych — odszukujemy je w archiwum. */
-function uzupelnijStareWpisy() {
-  let zmiana = false;
-  for (const pole of ['ulubione', 'ukryte']) {
-    for (const [id, wpis] of Object.entries(pamiec[pole])) {
-      if (wpis.kopia && wpis.cena !== null) continue;
-      const w = wersjaNaDzien(id, dzisISO(wpis.ts));
-      if (!w) continue;
-      let ten = false;
-      if (!wpis.kopia) { wpis.kopia = kopiaOferty(w.oferta); ten = true; }
-      if (wpis.cena === null && typeof w.oferta.cena === 'number') { wpis.cena = w.oferta.cena; ten = true; }
-      if (!ten) continue;
-      zmiana = true;
-      if (pole === 'ulubione') most.osobiste('ulubione', id); else most.wspolne('ukryte', id);
-    }
-  }
-  if (zmiana) zapisz();
-}
-
-/** Oferta wystawiona pod nowym id przejmuje serduszko, ukrycie, status i notatkę ze starego. */
-function przeniesZPoprzednich(oferty) {
-  let zmiana = false;
-  const ruszone = { ulubione: new Set(), ukryte: new Set(), otwarte: new Set(), status: new Set(), notatki: new Set() };
-
-  for (const o of oferty) {
-    if (!o.poprzednie_id.length) continue;
-    for (const stary of o.poprzednie_id) {
-      for (const pole of ['ulubione', 'ukryte', 'otwarte', 'status', 'notatki']) {
-        const mapa = pamiec[pole];
-        if (!(stary in mapa)) continue;
-        if (pole === 'otwarte') {               // nowe ogłoszenie = jeszcze nieotwarte
-          delete mapa[stary];
-        } else {
-          if (!(o.id in mapa)) { mapa[o.id] = mapa[stary]; ruszone[pole].add(o.id); }
-          else if (pole === 'notatki' && mapa[o.id] !== mapa[stary]) {   // scalone ogłoszenia: zachowaj obie notatki
-            mapa[o.id] = `${mapa[o.id]} · ${mapa[stary]}`.slice(0, DLUGOSC_NOTATKI);
-            ruszone[pole].add(o.id);
-          }
-          delete mapa[stary];
-        }
-        ruszone[pole].add(stary);
-        zmiana = true;
-      }
-    }
-  }
-
-  if (!zmiana) return;
-  zapisz();
-  for (const [pole, idy] of Object.entries(ruszone)) {
-    if (idy.size) most.wiele([pole], [...idy]);
-  }
-}
-
-/* =========================================================================
-   ZNACZNIKI: ULUBIONE / UKRYTE / OTWARTE
-   ========================================================================= */
-function czyUlubiona(o) { return Boolean(pamiec.ulubione[typeof o === 'string' ? o : o.id]); }
-function czyOtwarta(o) { return Boolean(pamiec.otwarte[typeof o === 'string' ? o : o.id]); }
-function wpisUkrycia(o) { return pamiec.ukryte[typeof o === 'string' ? o : o.id] || null; }
-
-/** Ukryta oferta, która od chwili ukrycia staniała o co najmniej 1%. */
-function wracaPoSpadku(o) {
-  const u = wpisUkrycia(o);
-  if (!u || typeof u.cena !== 'number' || typeof o.cena !== 'number') return false;
-  return o.cena <= u.cena * (1 - PROG_POWROTU);
-}
-
-/** Czy chować ją z listy dnia? Ukryta — tak, chyba że wróciła po spadku ceny. */
-function czySchowana(o) { return Boolean(wpisUkrycia(o)) && !wracaPoSpadku(o); }
-
-function ileUlubionych() { return Object.keys(wszystkieUlubione()).length; }
-function ileUkrytych() { return Object.keys(pamiec.ukryte).length; }
-
-/* ---------- stan wspólny: status i notatka ---------- */
-const idOferty = (o) => (typeof o === 'string' ? o : o.id);
-function statusOferty(o) { return pamiec.status[idOferty(o)] || ''; }
-function notatkaOferty(o) { return pamiec.notatki[idOferty(o)] || ''; }
-
-function ustawStatus(o, klucz) {
-  const id = idOferty(o);
-  if (STATUSY[klucz]) pamiec.status[id] = klucz; else delete pamiec.status[id];
-  zapisz();
-  most.wspolne('status', id);
-}
-
-function ustawNotatke(o, tekst) {
-  const id = idOferty(o);
-  const t = String(tekst || '').trim().slice(0, DLUGOSC_NOTATKI);
+function wstawNotatke(id, t) {
   if (t) pamiec.notatki[id] = t; else delete pamiec.notatki[id];
-  zapisz();
-  most.wspolne('notatki', id);
+  if (chmura && chmura.uid && stan.zdalnaGotowa) chmura.zapiszNotatke(id, t || null);
+}
+/** Notatka oferty — także zapisana pod starym numerem ogłoszenia. */
+function notatkaDla(o) {
+  if (pamiec.notatki[o.id]) return pamiec.notatki[o.id];
+  for (const x of o.poprzednie_id) if (pamiec.notatki[x]) return pamiec.notatki[x];
+  return '';
 }
 
-/* ---------- serduszka drugiej osoby ---------- */
-function lubiaInni(o) { return Boolean(stan.ulubioneInnych[idOferty(o)]); }
-function lubiaOboje(o) { return czyUlubiona(o) && lubiaInni(o); }
-
-/** Suma serduszek obojga — przy wylogowaniu to po prostu nasze własne. */
-function wszystkieUlubione() {
-  if (!stan.uid) return pamiec.ulubione;
-  return { ...stan.ulubioneInnych, ...pamiec.ulubione };
+function zdecyduj(o, d) {
+  const k = kluczWpisu(o);
+  const stary = pamiec.decyzje[k] ? { ...pamiec.decyzje[k] } : null;
+  const staraBiezaca = pamiec.biezaca;
+  const staraOdlozona = pamiec.odlozone[o.id];
+  wstaw(o.id, {
+    d, ts: Date.now(), cena: o.cena,
+    etap: d === 'ciekawa' && stary && stary.d === 'ciekawa' ? stary.etap || '' : '',
+    kopia: kopia(o),
+  });
+  if (k !== o.id) wstaw(k, null);
+  delete pamiec.odlozone[o.id];
+  return () => {   // cofnięcie
+    wstaw(o.id, null);
+    if (stary) wstaw(k, stary);
+    if (staraOdlozona) pamiec.odlozone[o.id] = staraOdlozona;
+    pamiec.biezaca = staraBiezaca;
+  };
 }
 
-/** Nazwa drugiej osoby — pokazywana przy jej serduszkach. */
-function nazwaInnych() {
-  for (const [u, n] of Object.entries(stan.nazwy)) {
-    if (u !== stan.uid && n) return n;
+/* ---------- oferty do pokazania ---------- */
+function wszystkieOferty() {
+  // oferty z dzisiejszego pliku + te z decyzją, których już nie ma w pliku (z kopii)
+  const lista = [...stan.oferty];
+  const znane = new Set(stan.oferty.flatMap((o) => [o.id, ...o.poprzednie_id]));
+  for (const [id, w] of Object.entries(pamiec.decyzje)) {
+    if (znane.has(id) || !w.kopia) continue;
+    const o = normalizuj(w.kopia);
+    if (o) { o.wygasla = true; lista.push(o); }
   }
-  return 'druga osoba';
-}
-
-/* =========================================================================
-   FILTROWANIE I SORTOWANIE (widok dnia)
-   ========================================================================= */
-const f = pamiec.filtry;
-
-function filtrujBezOceny(o, { pomijajDzielnice = false, pomijajZmiane = false } = {}) {
-  if (czySchowana(o)) return false;
-  if (!pomijajDzielnice && f.dzielnice.length && !f.dzielnice.includes(kluczDzielnicy(o))) return false;
-  if (f.pokoje) {
-    const p = Number(f.pokoje);
-    if (p === 5 ? !(o.pokoje >= 5) : o.pokoje !== p) return false;
-  }
-  if (!pomijajZmiane && !pasujeZmiana(o)) return false;
-  if (!pasujeStatus(o)) return false;
-  return true;
-}
-
-/** Filtr po wspólnym statusie — działa tylko po zalogowaniu, bo wcześniej statusów nie ma. */
-function pasujeStatus(o) {
-  if (!f.status || !stan.uid) return true;
-  const s = statusOferty(o);
-  return f.status === 'brak' ? !s : s === f.status;
-}
-
-function filtruj(o) {
-  // Nowe / Staniały / Zniknęły pokazują wszystkie oceny, także „drogie”: to rzadkie zdarzenia,
-  // a liczba na chipie ma się zgadzać z listą.
-  if (!stan.zmiana && !f.oceny.includes(o.ocena)) return false;
-  return filtrujBezOceny(o);
-}
-
-const kluczDzielnicy = (o) => `${o.miasto || ''}|${o.dzielnica || ''}`;
-
-const porownania = {
-  najnowsze: (a, b) => {
-    if (a.pierwszy_raz !== b.pierwszy_raz) {
-      if (a.pierwszy_raz === null) return 1;
-      if (b.pierwszy_raz === null) return -1;
-      return a.pierwszy_raz < b.pierwszy_raz ? 1 : -1;
-    }
-    return RANGA[a.ocena] - RANGA[b.ocena] || nullNaKoniec(a.odchylenie, b.odchylenie, 1);
-  },
-  ocena: (a, b) => RANGA[a.ocena] - RANGA[b.ocena] || nullNaKoniec(a.odchylenie, b.odchylenie, 1),
-  'cena-rosnaco': (a, b) => nullNaKoniec(a.cena, b.cena, 1),
-  'cena-malejaco': (a, b) => nullNaKoniec(a.cena, b.cena, -1),
-  'm2-rosnaco': (a, b) => nullNaKoniec(a.cena_m2, b.cena_m2, 1),
-  'm2-malejaco': (a, b) => nullNaKoniec(a.cena_m2, b.cena_m2, -1),
-  'metraz-rosnaco': (a, b) => nullNaKoniec(a.metraz, b.metraz, 1),
-  'metraz-malejaco': (a, b) => nullNaKoniec(a.metraz, b.metraz, -1),
-};
-/** Braki danych zawsze lądują na końcu listy, niezależnie od kierunku. */
-function nullNaKoniec(a, b, kierunek) {
-  if (a === null && b === null) return 0;
-  if (a === null) return 1;
-  if (b === null) return -1;
-  return (a - b) * kierunek;
-}
-
-function widoczneOferty() {
-  const lista = zrodloOfert().filter(filtruj);
-  lista.sort(porownania[f.sort] || porownania.ocena);
   return lista;
 }
 
-/* =========================================================================
-   WIDOKI „ULUBIONE” I „UKRYTE” — ze wszystkich dni
-   ========================================================================= */
-/**
- * Dane do pokazania dla zapisanego id: najświeższa wersja z archiwum,
- * a gdy oferty już nigdzie nie ma — kopia zapisana przy polubieniu/ukryciu.
- */
-function pozycjaZeZnacznika(id, wpis, etykietaZmiany) {
-  const zArch = zIndeksu(id);
-  const kopia = wpis.kopia ? normalizuj(wpis.kopia, wpis.kopia.dzien || null) : null;
-  const o = (zArch && zArch.oferta) || kopia;
-  if (!o) return null;
+const dzielnicaKlucz = (o) => `${o.miasto || ''}|${o.dzielnica || ''}`;
 
-  const ostatniDzien = zArch ? zArch.ostatniDzien : (kopia ? kopia.dzien : null);
-  const meta = {
-    etykietaZmiany,
-    ts: wpis.ts,
-    ostatniDzien,
-    wNajnowszym: Boolean(ostatniDzien && stan.dni.length && ostatniDzien === stan.dni[0]),
-    zArchiwum: Boolean(zArch),
-    zmiana: null,
-    brakOdniesienia: wpis.cena === null || o.cena === null,
-  };
-  if (wpis.cena !== null && o.cena !== null) {
-    const roznica = o.cena - wpis.cena;
-    meta.zmiana = { roznica, procent: wpis.cena ? (roznica / wpis.cena) * 100 : 0 };
+/** Czy oferta pasuje do filtrów. `pomin` wyłącza wybrane grupy (do liczenia liczb na chipach). */
+function pasujeFiltrom(o, pomin = []) {
+  const f = pamiec.filtry;
+  const zmiany = f.zmiany.length > 0 && !pomin.includes('zmiany');
+  if (!zmiany && !f.oceny.includes(o.ocena)) return false;   // Nowe / Staniały pokazują wszystkie oceny
+  if (f.miasta.length && !f.miasta.includes(o.miasto)) return false;
+  if (f.dzielnice.length && !f.dzielnice.includes(dzielnicaKlucz(o))) return false;
+  if (f.cenaMax !== null && o.cena !== null && o.cena > f.cenaMax) return false;
+  if (f.metrazMin !== null && o.metraz !== null && o.metraz < f.metrazMin) return false;
+  if (f.pokoje.length && !(o.pokoje !== null && f.pokoje.some((p) => (p === 5 ? o.pokoje >= 5 : o.pokoje === p)))) return false;
+  if (f.bezParteru || f.zParkingiem) {
+    const u = ukladLokalu(o);
+    if (f.bezParteru && u.pietro === 0) return false;
+    if (f.zParkingiem && u.parking === null) return false;
   }
-  return { o, meta };
-}
-
-function pozycjeUlubionych() {
-  // Po zalogowaniu widzimy też serduszka drugiej osoby. Punktem odniesienia
-  // dla zmiany ceny jest nasz własny wpis, a gdy go nie ma — jej.
-  const zebrane = new Map();
-  for (const [id, wpis] of Object.entries(pamiec.ulubione)) {
-    zebrane.set(id, { wpis, ja: true, oni: false });
+  if (zmiany) {
+    const nowa = stan.nowe.has(o.id), tanieje = stan.staniale.has(o.id);
+    if (!((f.zmiany.includes('nowe') && nowa) || (f.zmiany.includes('stanialy') && tanieje))) return false;
   }
-  if (stan.uid) {
-    for (const [id, wpis] of Object.entries(stan.ulubioneInnych)) {
-      const b = zebrane.get(id);
-      if (b) b.oni = true;
-      else zebrane.set(id, { wpis, ja: false, oni: true });
-    }
-  }
-
-  return [...zebrane.entries()]
-    .sort((a, b) => (b[1].wpis.ts || 0) - (a[1].wpis.ts || 0))
-    .map(([id, { wpis, ja, oni }]) => {
-      const p = pozycjaZeZnacznika(id, wpis, 'Od polubienia');
-      if (p) p.meta.kto = { ja, oni };
-      return p;
-    })
-    .filter(Boolean)
-    .filter((p) => pasujeStatus(p.o));
-}
-
-function pozycjeUkrytych() {
-  return Object.entries(pamiec.ukryte)
-    .sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0))
-    .map(([id, wpis]) => {
-      const p = pozycjaZeZnacznika(id, wpis, 'Od ukrycia');
-      if (p) p.meta.wraca = wracaPoSpadku(p.o);
-      return p;
-    })
-    .filter(Boolean)
-    .filter((p) => pasujeStatus(p.o));
-}
-
-/** Lista pozycji {o, meta} dla aktualnego widoku. */
-function pozycjeWidoku() {
-  if (stan.widok === 'ulubione') return pozycjeUlubionych();
-  if (stan.widok === 'ukryte') return pozycjeUkrytych();
-  return widoczneOferty().map((o) => ({ o, meta: null }));
-}
-
-const ofertyWidoku = () => pozycjeWidoku().map((p) => p.o);
-
-/* =========================================================================
-   RENDEROWANIE
-   ========================================================================= */
-function rysujWszystko() {
-  rysujNaglowek();
-  rysujZmiany();
-  rysujChipyOcen();
-  rysujDzielnice();
-  rysujPokoje();
-  synchronizujFiltry();
-  rysujPrzelacznikWidokow();
-  rysujListe();
-  rysujSpotlight();
-  rysujLiczniki();
-  rysujLegende();
-  przywrocDeck();
-}
-
-/** „Od poprzedniego zestawienia: 3 nowe oferty, 1 obniżka.” — liczone z tych samych zmian co chipy. */
-function zdanieZmian() {
-  const widoczne = (lista) => lista.filter((o) => !czySchowana(o));
-  const n = widoczne(stan.oferty.filter((o) => stan.zmiany.nowe.has(o.id))).length;
-  const sp = widoczne(stan.oferty.filter((o) => stan.zmiany.stanialy.has(o.id))).length;
-  const zn = widoczne(stan.zniknieteOferty).length;
-  const czesci = [];
-  if (n) czesci.push(`${n} ${odmiana(n, 'nowa oferta', 'nowe oferty', 'nowych ofert')}`);
-  if (sp) czesci.push(`${sp} ${odmiana(sp, 'obniżka', 'obniżki', 'obniżek')}`);
-  if (zn) czesci.push(`${zn} ${odmiana(zn, 'oferta zniknęła', 'oferty zniknęły', 'ofert zniknęło')}`);
-  const wstep = stan.poprzedni ? 'Od poprzedniego zestawienia' : 'W najnowszym zestawieniu';
-  return czesci.length ? `${wstep}: ${czesci.join(', ')}.` : `${wstep} bez zmian.`;
-}
-
-function rysujNaglowek() {
-  const d = stan.dzien;
-  if (!d) return;
-  $('#hero-when').textContent = `Stan na ${etykietaDnia(d.data)}`;
-  $('#hero-summary').textContent = zdanieZmian();
-  $('#hero-sample').hidden = !/DANE PRZYK[ŁL]ADOWE/i.test(d.podsumowanie || '');
-
-  const wszystkie = stan.oferty;
-  const nowe = wszystkie.filter((o) => stan.zmiany.nowe.has(o.id) && !czySchowana(o)).length;
-  const okazje = wszystkie.filter((o) => (o.ocena === 'okazja' || o.ocena === 'spadek') && !czySchowana(o)).length;
-  const otwarte = wszystkie.filter(czyOtwarta).length;
-
-  const stats = $('#hero-stats');
-  stats.replaceChildren();
-  const dodaj = (n, slowo, akcent = false) => {
-    const el = document.createElement('div');
-    el.className = 'hero__stat' + (akcent ? ' hero__stat--accent' : '');
-    const b = document.createElement('b');
-    b.textContent = fmtLiczba.format(n);
-    el.append(b, document.createTextNode(' ' + slowo));
-    stats.append(el);
-  };
-  dodaj(wszystkie.length, odmiana(wszystkie.length, 'oferta', 'oferty', 'ofert'));
-  if (okazje) dodaj(okazje, odmiana(okazje, 'okazja', 'okazje', 'okazji'), true);
-  dodaj(nowe, odmiana(nowe, 'nowa', 'nowe', 'nowych'));
-  dodaj(otwarte, odmiana(otwarte, 'otwarta', 'otwarte', 'otwartych'));
-}
-
-const ZMIANY = [
-  { klucz: '',         ikona: '',   nazwa: 'Wszystkie', tint: null },
-  { klucz: 'nowe',     ikona: '✨', nazwa: 'Nowe',      tint: 'var(--sun)' },
-  { klucz: 'stanialy', ikona: '🔻', nazwa: 'Staniały',  tint: 'var(--plum)' },
-  { klucz: 'zniknely', ikona: '👋', nazwa: 'Zniknęły',  tint: 'var(--slate)' },
-];
-
-/** Filtry zmian: Wszystkie / Nowe / Staniały / Zniknęły — liczone od poprzedniego zestawienia. */
-function rysujZmiany() {
-  const box = $('#f-zmiany');
-  // liczby zgadzają się z tym, co pokaże lista: te same filtry ocen, dzielnic i pokoi
-  const licz = (lista, zbior = null, pomijajOceny = false) => lista.filter((o) => (pomijajOceny || f.oceny.includes(o.ocena))
-    && filtrujBezOceny(o, { pomijajZmiane: true }) && (!zbior || zbior.has(o.id))).length;
-  const liczby = {
-    '': licz(stan.oferty),
-    nowe: licz(stan.oferty, stan.zmiany.nowe, true),
-    stanialy: licz(stan.oferty, stan.zmiany.stanialy, true),
-    zniknely: licz(stan.zniknieteOferty, null, true),
-  };
-  const od = stan.poprzedni ? etykietaDnia(stan.poprzedni.data, { krotko: true }) : null;
-  const podpowiedzi = {
-    '': 'Wszystkie aktualne oferty (bez wyłączonych ocen)',
-    nowe: od ? `Pierwszy raz na liście od ${od}` : 'Nowe w ostatnim zestawieniu',
-    stanialy: od ? `Cena niższa niż na liście z ${od} albo wcześniej` : 'Cena niższa niż poprzednio',
-    zniknely: od ? `Wypadły z rynku w ostatnich zestawieniach (od ${od})` : 'Wypadły z rynku w ostatnim zestawieniu',
-  };
-
-  box.replaceChildren();
-  for (const z of ZMIANY) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'chip chip--ocena chip--zmiana';
-    btn.dataset.zmiana = z.klucz;
-    btn.title = podpowiedzi[z.klucz];
-    if (z.tint) btn.style.setProperty('--tint', z.tint);
-    btn.setAttribute('aria-pressed', String(stan.zmiana === z.klucz));
-    if (z.ikona) {
-      const ikona = document.createElement('span');
-      ikona.setAttribute('aria-hidden', 'true');
-      ikona.textContent = z.ikona;
-      btn.append(ikona);
-    }
-    const nazwa = document.createElement('span');
-    nazwa.textContent = z.nazwa;
-    const n = document.createElement('span');
-    n.className = 'chip__n';
-    n.textContent = String(liczby[z.klucz]);
-    btn.append(nazwa, n);
-    btn.addEventListener('click', () => {
-      stan.zmiana = z.klucz;
-      pamiec.deck = null; zapisz();
-      odswiezWidok();
-    });
-    box.append(btn);
-  }
-}
-
-const WIDOKI = {
-  dzien:    { przycisk: '#v-dzien',    tytul: 'Oferty' },
-  ulubione: { przycisk: '#v-ulubione', tytul: 'Ulubione' },
-  ukryte:   { przycisk: '#v-ukryte',   tytul: 'Ukryte' },
-};
-
-function rysujPrzelacznikWidokow() {
-  for (const [k, w] of Object.entries(WIDOKI)) {
-    $(w.przycisk).setAttribute('aria-pressed', String(stan.widok === k));
-  }
-  $('#v-ulubione-n').textContent = String(ileUlubionych());
-  $('#v-ukryte-n').textContent = String(ileUkrytych());
-
-  const dzienny = stan.widok === 'dzien';
-  $('#f-ocena').hidden = !dzienny || Boolean(stan.zmiana);
-  $('#f-zmiany').hidden = !dzienny;
-  $('#filters').hidden = !dzienny;
-  if (!dzienny) $('#filters').open = false;
-  $('#oferty-h').textContent = WIDOKI[stan.widok].tytul;
-
-  const nota = $('#view-note');
-  nota.hidden = dzienny;
-  if (!dzienny) {
-    $('#view-note-text').textContent = stan.widok === 'ulubione'
-      ? 'Wszystkie polubione oferty, także te, których nie ma już na liście — niezależnie od filtrów.'
-      : 'Wszystkie ukryte oferty, także te, których nie ma już na liście — niezależnie od filtrów.';
-  }
-}
-
-function pokazWidok(nowy) {
-  if (!WIDOKI[nowy]) return;
-  stan.widok = nowy;
-  if (nowy !== 'dzien' && stan.archiwumStan !== 'gotowe') {
-    rysujPrzelacznikWidokow();
-    $('#cards').replaceChildren();
-    $('#spotlight').hidden = true;
-    $('#state-empty').hidden = true;
-    $('#state-all-seen').hidden = true;
-    $('#hidden-note').hidden = true;
-    $('#lista-meta').textContent = 'Wczytuję archiwum…';
-    $('#skeletons').hidden = false;
-    zapewnijArchiwum().then(() => {
-      $('#skeletons').hidden = true;
-      if (stan.widok === nowy) odswiezWidok();
-    });
-    return;
-  }
-  odswiezWidok();
-}
-
-function rysujChipyOcen() {
-  const box = $('#f-ocena');
-  const licz = {};
-  for (const o of zrodloOfert()) if (filtrujBezOceny(o)) licz[o.ocena] = (licz[o.ocena] || 0) + 1;
-
-  box.replaceChildren();
-  for (const k of KOLEJNOSC) {
-    const info = OCENY[k];
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'chip chip--ocena';
-    btn.dataset.ocena = k;
-    btn.style.setProperty('--tint', info.tint);
-    btn.setAttribute('aria-pressed', String(f.oceny.includes(k)));
-    const ikona = document.createElement('span');
-    ikona.setAttribute('aria-hidden', 'true');
-    ikona.textContent = info.ikona;
-    const nazwa = document.createElement('span');
-    nazwa.textContent = info.krotka;
-    const n = document.createElement('span');
-    n.className = 'chip__n';
-    n.textContent = String(licz[k] || 0);
-    btn.append(ikona, nazwa, n);
-    btn.addEventListener('click', () => {
-      const i = f.oceny.indexOf(k);
-      if (i >= 0) f.oceny.splice(i, 1); else f.oceny.push(k);
-      zapisz();
-      odswiezWidok();
-    });
-    box.append(btn);
-  }
-}
-
-/** Dzielnice jako chipy — można wybrać kilka naraz. */
-function rysujDzielnice() {
-  const box = $('#f-dzielnice');
-  const mapa = new Map();
-  const zrodlo = new Set(zrodloOfert());
-  for (const o of [...stan.oferty, ...stan.zniknieteOferty]) {   // dzielnica „istnieje”, jeśli ma ofertę albo zniknięcie
-    if (!o.dzielnica && !o.miasto) continue;
-    const klucz = kluczDzielnicy(o);
-    const nazwa = [o.miasto, o.dzielnica].filter(Boolean).join(' · ');
-    const pasuje = zrodlo.has(o) && (stan.zmiana || f.oceny.includes(o.ocena))
-      && filtrujBezOceny(o, { pomijajDzielnice: true });
-    const biez = mapa.get(klucz) || { nazwa, n: 0 };
-    if (pasuje) biez.n += 1;
-    mapa.set(klucz, biez);
-  }
-  const pozycje = [...mapa.entries()].sort((a, b) => a[1].nazwa.localeCompare(b[1].nazwa, 'pl'));
-
-  // zapomnij o dzielnicach, których w tym dniu nie ma
-  const dostepne = new Set(pozycje.map(([k]) => k));
-  const przefiltrowane = f.dzielnice.filter((k) => dostepne.has(k));
-  if (przefiltrowane.length !== f.dzielnice.length) f.dzielnice = przefiltrowane;
-
-  box.replaceChildren();
-  const wszystkie = document.createElement('button');
-  wszystkie.type = 'button';
-  wszystkie.className = 'chip chip--dz';
-  wszystkie.id = 'f-dzielnice-all';
-  wszystkie.textContent = 'Wszystkie';
-  wszystkie.setAttribute('aria-pressed', String(f.dzielnice.length === 0));
-  wszystkie.addEventListener('click', () => { f.dzielnice = []; zapisz(); odswiezWidok(); });
-  box.append(wszystkie);
-
-  for (const [klucz, { nazwa, n }] of pozycje) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'chip chip--dz';
-    btn.dataset.dzielnica = klucz;
-    btn.setAttribute('aria-pressed', String(f.dzielnice.includes(klucz)));
-    const t = document.createElement('span');
-    t.textContent = nazwa;
-    const c = document.createElement('span');
-    c.className = 'chip__n';
-    c.textContent = String(n);
-    btn.append(t, c);
-    btn.addEventListener('click', () => {
-      const i = f.dzielnice.indexOf(klucz);
-      if (i >= 0) f.dzielnice.splice(i, 1); else f.dzielnice.push(klucz);
-      zapisz();
-      odswiezWidok();
-    });
-    box.append(btn);
-  }
-}
-
-function rysujPokoje() {
-  const sel = $('#f-pokoje');
-  const obecne = new Set([...stan.oferty, ...stan.zniknieteOferty].map((o) => o.pokoje).filter((p) => p !== null));
-  sel.replaceChildren();
-  const pusta = document.createElement('option');
-  pusta.value = '';
-  pusta.textContent = 'Dowolnie';
-  sel.append(pusta);
-  for (const p of [1, 2, 3, 4, 5]) {
-    const pasuje = p === 5 ? [...obecne].some((x) => x >= 5) : obecne.has(p);
-    if (!pasuje) continue;
-    const opt = document.createElement('option');
-    opt.value = String(p);
-    opt.textContent = p === 5 ? '5 i więcej' : pokojeSlowo(p);
-    sel.append(opt);
-  }
-  sel.value = [...sel.options].some((o) => o.value === f.pokoje) ? f.pokoje : (f.pokoje = '', '');
-}
-
-function synchronizujFiltry() {
-  $('#f-sort').value = f.sort;
-  rysujFiltrStatusu();
-
-  const aktywne = liczbaAktywnychFiltrow();
-  const licznik = $('#filters-count');
-  licznik.hidden = aktywne === 0;
-  licznik.textContent = String(aktywne);
-  licznik.setAttribute('aria-label', `aktywne filtry: ${aktywne}`);
-}
-
-function liczbaAktywnychFiltrow() {
-  const dom = FILTRY_DOMYSLNE();
-  let n = 0;
-  if ([...f.oceny].sort().join() !== dom.oceny.sort().join()) n++;
-  if (f.dzielnice.length) n++;
-  if (f.pokoje) n++;
-  if (f.status && stan.uid) n++;
-  if (f.sort !== dom.sort) n++;
-  return n;
-}
-
-/* ---------- układ lokalu: piętro, poziomy, parking ---------- */
-const SLOWA_PIETRA = { pierwsze: 1, drugie: 2, trzecie: 3, czwarte: 4, piąte: 5, piate: 5, szóste: 6, szoste: 6 };
-const KROTKA_UWAGA = 28;   // tylko krótkie hasła uznajemy za „to samo co pole” i chowamy z uwag
-
-/**
- * Piętro, liczba poziomów i parking: z pól oferty, a gdy ich brak, z krótkich haseł w uwagach
- * („parter”, „2. piętro”, „2 poziomy”, „garaż/postojowe”). `zuzyte` to indeksy uwag, które
- * karta pokazuje już w osobnym wierszu, więc nie powtarza ich w uwagach.
- */
-function ukladLokalu(o) {
-  let { pietro, poziomy, parking } = o;
-  const haslo = { pietro: [], poziomy: [], parking: [] };
-  o.uwagi.forEach((u, i) => {
-    if (u.length > KROTKA_UWAGA) return;
-    const t = u.toLowerCase();
-    if (/^(wysoki\s+)?parter$/.test(t)) { haslo.pietro.push([i, 0]); return; }
-    const cyfra = t.match(/^(\d+)\.?\s*pi[ęe]tro$/);
-    if (cyfra) { haslo.pietro.push([i, Number(cyfra[1])]); return; }
-    const slowo = t.match(/^(pierwsze|drugie|trzecie|czwarte|piąte|piate|szóste|szoste)\s+pi[ęe]tro$/);
-    if (slowo) { haslo.pietro.push([i, SLOWA_PIETRA[slowo[1]]]); return; }
-    const poz = t.match(/^(\d+)\s*poziom/);
-    if (poz) { haslo.poziomy.push([i, Number(poz[1])]); return; }
-    if (/^(wiele poziomów|dwupoziomowe|wielopoziomowe)$/.test(t)) { haslo.poziomy.push([i, 2]); return; }
-    if (/^(garaż|garaz|miejsce postojowe|garaż\/postojowe|🅿️?)/.test(t)) haslo.parking.push([i, u]);
-  });
-  // numer piętra podany w opisie („2. piętro”) — tylko cyfrą, bo „parter” w opisie bywa czymś innym
-  if (pietro === null && !haslo.pietro.length && o.opis) {
-    const wOpisie = o.opis.match(/(\d+)\.?\s*pi[ęe]tr/i);
-    if (wOpisie && Number(wOpisie[1]) <= 30) pietro = Number(wOpisie[1]);
-  }
-  const zuzyte = new Set();
-  if (pietro === null && haslo.pietro.length) pietro = haslo.pietro[0][1];
-  if (poziomy === null && haslo.poziomy.length) poziomy = haslo.poziomy[0][1];
-  if (parking === null && haslo.parking.length) parking = haslo.parking[0][1].replace(/^🅿️?\s*/, '') || 'jest';
-  if (pietro !== null) haslo.pietro.forEach(([i]) => zuzyte.add(i));
-  if (poziomy !== null) haslo.poziomy.forEach(([i]) => zuzyte.add(i));
-  if (parking !== null) haslo.parking.forEach(([i]) => zuzyte.add(i));
-  return { pietro, poziomy, parking, zuzyte };
-}
-
-/* ---------- pojedyncza karta ---------- */
-const tpl = $('#tpl-card');
-
-function budujKarte(o, { wDecku = false, meta = null } = {}) {
-  const el = tpl.content.firstElementChild.cloneNode(true);
-  const info = OCENY[o.ocena];
-  el.dataset.id = o.id;
-  el.style.setProperty('--tint', info.tint);
-  el.style.setProperty('--tint-soft', info.soft);
-
-  const badge = $('.badge', el);
-  const bi = document.createElement('span');
-  bi.setAttribute('aria-hidden', 'true');
-  bi.textContent = info.ikona;
-  badge.append(bi, document.createTextNode(info.nazwa));
-
-  $('.chip--new', el).hidden = !o.nowa;
-
-  // „od X dni” z pola pierwszy_raz
-  const since = $('.chip--since', el);
-  const dni = o.pierwszy_raz && o.dzien ? roznicaDni(o.pierwszy_raz, o.dzien) : null;
-  if (dni !== null && dni >= 0) {
-    since.hidden = false;
-    since.textContent = dni === 0 ? '🗓 pierwszy dzień' : `🗓 od ${dniSlowo(dni)}`;
-    since.title = `Pierwszy raz w zestawieniu: ${etykietaDnia(o.pierwszy_raz, { krotko: true })}`;
-  }
-
-  const otwarta = czyOtwarta(o);
-  $('.chip--open', el).hidden = !otwarta || wDecku;
-  el.classList.toggle('card--open', otwarta && !wDecku);
-
-  const gone = $('.chip--gone', el);
-  if (o.zniknela) {
-    gone.hidden = false;
-    gone.textContent = `👋 Zniknęła ${etykietaDnia(o.zniknela, { krotko: true }).replace(/^.*· /, '')}`;
-    gone.title = 'Oferta wypadła z rynku — ogłoszenie mogło już wygasnąć';
-    el.classList.add('card--gone');
-  }
-
-  const wrocila = wracaPoSpadku(o);
-  $('.chip--back', el).hidden = !wrocila;
-
-  const like = $('.card__like', el);
-  const lubi = czyUlubiona(o);
-  like.setAttribute('aria-pressed', String(lubi));
-  like.setAttribute('aria-label', lubi ? 'Usuń z ulubionych' : 'Podoba się');
-  like.textContent = lubi ? '♥' : '♡';
-  like.addEventListener('click', () => przelaczUlubione(o));
-
-  rysujSerduszkaObojga(el, o);
-  rysujChipStatusu(el, o);
-  rysujWspolne(el, o);
-
-  const miejsce = [o.miasto, o.dzielnica].filter(Boolean).join(' · ');
-  $('.card__place', el).textContent = miejsce;
-
-  const teraz = $('.card__price-now', el);
-  teraz.textContent = o.cena !== null ? fmtCena.format(o.cena) : 'Cena nieznana';
-  const przed = cenaPrzedSpadkiem(o);
-  if (przed !== null && o.cena !== null && przed > o.cena) {
-    const was = $('.card__price-was', el);
-    was.hidden = false;
-    was.textContent = fmtCena.format(przed);
-    const drop = $('.card__price-drop', el);
-    drop.hidden = false;
-    const proc = ((o.cena - przed) / przed) * 100;
-    drop.textContent = `−${fmtProcent.format(Math.abs(proc))}%`;
-    drop.setAttribute('aria-label', `cena niższa o ${fmtProcent.format(Math.abs(proc))} procent`);
-  } else if (o.cena_poprzednia !== null && o.cena !== null) {
-    const was = $('.card__price-was', el);
-    was.hidden = false;
-    was.textContent = fmtCena.format(o.cena_poprzednia);
-  }
-
-  const facts = $('.card__facts', el);
-  const fakt = (wartosc, etykieta) => {
-    const li = document.createElement('li');
-    const b = document.createElement('b');
-    b.textContent = wartosc;
-    li.append(b);
-    if (etykieta) li.append(document.createTextNode(' ' + etykieta));
-    facts.append(li);
-  };
-  if (o.metraz !== null) fakt(`${fmtMetraz.format(o.metraz)} m²`);
-  if (o.pokoje !== null) fakt(String(o.pokoje), odmiana(o.pokoje, 'pokój', 'pokoje', 'pokoi'));
-  if (o.cena_m2 !== null) fakt(`${fmtLiczba.format(o.cena_m2)} zł`, 'za m²');
-
-  const uklad = ukladLokalu(o);
-  const uklademBox = $('.card__layout', el);
-  const pill = (tekst, klasa) => {
-    const li = document.createElement('li');
-    li.textContent = tekst;
-    if (klasa) li.className = klasa;
-    uklademBox.append(li);
-  };
-  if (uklad.pietro === null) pill('Piętro: brak danych', 'layout--unknown');
-  else if (uklad.pietro === 0) pill('⚠ Parter', 'layout--warn');
-  else pill(`Piętro ${uklad.pietro}`);
-  if (uklad.poziomy !== null && uklad.poziomy >= 2) {
-    pill(`🪜 ${uklad.poziomy === 2 ? '2 poziomy' : `${uklad.poziomy} poziomów`}`, 'layout--warn');
-  }
-  if (uklad.parking !== null) {
-    pill(`🅿️ ${uklad.parking === 'jest' ? 'parking' : uklad.parking}`, /podziemn|gara/i.test(uklad.parking) ? 'layout--good' : '');
-  }
-
-  const niepewna = o.uwagi.some((u) => /mediana\s+niepewna/i.test(u));
-  if (o.odchylenie !== null) {
-    const box = $('.card__median', el);
-    box.hidden = false;
-    const bar = $('.median__bar', el);
-    const szer = Math.min(Math.abs(o.odchylenie) / 30, 1) * 50;
-    const ponizej = o.odchylenie < 0;
-    bar.classList.add(ponizej ? 'median__bar--below' : 'median__bar--above');
-    if (niepewna) bar.classList.add('median__bar--weak');
-    requestAnimationFrame(() => { bar.style.width = `${szer}%`; });
-    const label = $('.median__label', el);
-    label.classList.add(ponizej ? 'median__label--below' : 'median__label--above');
-    // Pusta dzielnica znaczy, że porównujemy do mediany całego miasta.
-    const zrodlo = o.dzielnica ? 'mediany dzielnicy' : 'mediany miasta';
-    if (Math.abs(o.odchylenie) < 0.5) {
-      label.textContent = `Dokładnie w ${zrodlo.replace('mediany', 'medianie')}`;
-    } else {
-      const mocne = document.createElement('b');
-      mocne.textContent = `${fmtProcent.format(Math.abs(o.odchylenie))}%`;
-      label.append(mocne, document.createTextNode(` ${ponizej ? 'poniżej' : 'powyżej'} ${zrodlo}`));
-    }
-    if (niepewna) {
-      const sz = document.createElement('span');
-      sz.className = 'median__guess';
-      sz.textContent = ' · szacunkowo';
-      label.append(sz);
-    }
-  }
-
-  $('.card__desc', el).textContent = o.opis || '';
-
-  const notes = $('.card__notes', el);
-  for (const [i, u] of o.uwagi.entries()) {
-    if (uklad.zuzyte.has(i)) continue;   // piętro, poziomy i parking są w osobnym wierszu
-    // „mediana niepewna” jest już opisana przy pasku — nie powtarzamy jej
-    if (niepewna && o.odchylenie !== null && /mediana\s+niepewna/i.test(u)) continue;
-    const li = document.createElement('li');
-    li.textContent = u;
-    notes.append(li);
-  }
-
-  // to samo mieszkanie w kilku ogłoszeniach: jedna karta, reszta jako linki
-  if (o.inne_ogloszenia.length) {
-    const also = $('.card__also', el);
-    also.hidden = false;
-    also.append(document.createTextNode(o.inne_ogloszenia.length === 1 ? 'To samo mieszkanie jest też w drugim ogłoszeniu: ' : 'To samo mieszkanie jest też w innych ogłoszeniach: '));
-    o.inne_ogloszenia.forEach((x, i) => {
-      if (i) also.append(document.createTextNode(' · '));
-      const a = document.createElement('a');
-      a.href = x.url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.textContent = [x.zrodlo || `ogłoszenie ${i + 2}`, x.cena !== null ? fmtCena.format(x.cena) : null].filter(Boolean).join(', ') + ' ↗';
-      also.append(a);
-    });
-  }
-
-  if (meta) rysujMetaKarty(el, o, meta);
-
-  const open = $('.btn--open', el);
-  if (o.url) {
-    open.href = o.url;                       // pełny adres, bez skracania
-    open.textContent = 'Otwórz ofertę';
-    open.setAttribute('aria-label', `Otwórz ofertę w nowej karcie: ${miejsce || o.id}`);
-    open.addEventListener('click', () => oznaczOtwarta(o.id));
-  } else {
-    open.removeAttribute('href');
-    open.setAttribute('aria-disabled', 'true');
-    open.textContent = 'Brak poprawnego linku';
-  }
-
-  const hide = $('.card__hide', el);
-  hide.textContent = etykietaUkrycia(o);
-  hide.addEventListener('click', () => przelaczUkrycie(o));
-
-  return el;
-}
-
-/** Wyróżnienie „podoba się Wam obojgu” i serduszko samej drugiej osoby. */
-function rysujSerduszkaObojga(el, o) {
-  const oboje = lubiaOboje(o);
-  $('.chip--oboje', el).hidden = !oboje;
-  el.classList.toggle('card--oboje', oboje);
-
-  const chip = $('.chip--oni', el);
-  if (oboje || !stan.uid || !lubiaInni(o)) { chip.hidden = true; return; }
-  chip.hidden = false;
-  const serce = document.createElement('span');
-  serce.setAttribute('aria-hidden', 'true');
-  serce.textContent = '❤️ ';
-  const nazwa = document.createElement('span');
-  nazwa.textContent = nazwaInnych();       // podpis wpisany przez człowieka — zawsze przez textContent
-  chip.replaceChildren(serce, nazwa);
-  chip.title = 'Polubione przez drugą osobę';
-}
-
-/** Mała plakietka ze wspólnym statusem — widać ją też w widoku dnia. */
-function rysujChipStatusu(el, o) {
-  const chip = $('.chip--status', el);
-  const klucz = stan.uid ? statusOferty(o) : '';
-  if (!klucz) { chip.hidden = true; chip.textContent = ''; return; }
-  chip.hidden = false;
-  chip.textContent = `${STATUSY[klucz].ikona} ${STATUSY[klucz].nazwa}`;
-  chip.dataset.status = klucz;
-}
-
-/** Wspólny status i notatka — tylko po zalogowaniu, bo bez bazy nie mają sensu. */
-function rysujWspolne(el, o) {
-  const box = $('.card__shared', el);
-  if (!stan.uid) { box.hidden = true; return; }
-  box.hidden = false;
-
-  const wybor = $('.card__status', el);
-  wybor.replaceChildren(opcja('', 'Bez statusu'));
-  for (const [k, s] of Object.entries(STATUSY)) wybor.append(opcja(k, `${s.ikona} ${s.nazwa}`));
-  wybor.value = statusOferty(o);
-  wybor.addEventListener('change', () => {
-    ustawStatus(o, wybor.value);
-    if (f.status) odswiezWidok();            // filtr może wyrzucić kartę z listy
-    else { rysujChipStatusu(el, o); rysujLiczniki(); }
-  });
-
-  const pole = $('.card__note', el);
-  pole.maxLength = DLUGOSC_NOTATKI;
-  pole.value = notatkaOferty(o);             // .value nigdy nie parsuje HTML-a
-  pole.setAttribute('aria-label', 'Notatka widoczna dla Was obojga');
-  pole.addEventListener('input', () => planNotatki(o, pole.value));
-  pole.addEventListener('blur', () => zapiszNotatkeTeraz());
-}
-
-function opcja(wartosc, tekst) {
-  const o = document.createElement('option');
-  o.value = wartosc;
-  o.textContent = tekst;
-  return o;
-}
-
-/* Notatka zapisuje się po krótkiej przerwie w pisaniu, żeby nie bombardować
-   bazy literka po literce — ale nigdy nie ginie: wypychamy ją przy utracie
-   skupienia i przy wychodzeniu ze strony. */
-let notatkaTimer = null;
-let notatkaCzeka = null;
-function planNotatki(o, tekst) {
-  notatkaCzeka = { o, tekst };
-  clearTimeout(notatkaTimer);
-  notatkaTimer = setTimeout(zapiszNotatkeTeraz, 400);
-}
-function zapiszNotatkeTeraz() {
-  clearTimeout(notatkaTimer);
-  notatkaTimer = null;
-  if (!notatkaCzeka) return;
-  const { o, tekst } = notatkaCzeka;
-  notatkaCzeka = null;
-  ustawNotatke(o, tekst);
-  zapiszTeraz();   // bez tego notatka zapisana przy wychodzeniu zginęłaby w opóźnieniu
-}
-window.addEventListener('pagehide', zapiszNotatkeTeraz);
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') zapiszNotatkeTeraz();
-});
-
-/** Podpis przycisku ukrywania zależy od tego, w jakim stanie jest oferta. */
-function etykietaUkrycia(o) {
-  if (!wpisUkrycia(o)) return 'Ukryj';
-  return wracaPoSpadku(o) ? 'Ukryj ponownie' : 'Przywróć';
-}
-
-/** Dolna belka karty w widokach „Ulubione” i „Ukryte”. */
-function rysujMetaKarty(el, o, meta) {
-  const box = $('.card__meta', el);
-  box.hidden = false;
-
-  const kiedy = $('.card__meta-seen', el);
-  if (meta.ostatniDzien) {
-    kiedy.textContent = meta.wNajnowszym
-      ? `W ostatnim zestawieniu (${etykietaDnia(meta.ostatniDzien, { krotko: true })}).`
-      : `Ostatnio w zestawieniu: ${etykietaDnia(meta.ostatniDzien, { krotko: true })} — nie ma jej w ostatnim zestawieniu.`;
-    kiedy.classList.toggle('card__meta-seen--out', !meta.wNajnowszym);
-  } else {
-    kiedy.textContent = 'Nie znaleźliśmy jej w żadnym zestawieniu — pokazujemy zapisaną kopię.';
-    kiedy.classList.add('card__meta-seen--out');
-  }
-
-  const cena = $('.card__meta-price', el);
-  if (meta.zmiana) {
-    const { roznica, procent } = meta.zmiana;
-    if (Math.abs(roznica) < 1) {
-      cena.textContent = `${meta.etykietaZmiany}: cena bez zmian.`;
-    } else {
-      const znak = roznica < 0 ? '−' : '+';
-      cena.textContent = `${meta.etykietaZmiany}: ${znak}${fmtCena.format(Math.abs(roznica))} (${znak}${fmtProcent.format(Math.abs(procent))}%).`;
-      cena.classList.add(roznica < 0 ? 'card__meta-price--down' : 'card__meta-price--up');
-    }
-  } else {
-    cena.textContent = `${meta.etykietaZmiany}: nie znamy ceny z tamtej chwili.`;
-  }
-}
-
-/* ---------- lista ---------- */
-function rysujListe() {
-  const pozycje = pozycjeWidoku();
-  const box = $('#cards');
-  box.replaceChildren();
-
-  const frag = document.createDocumentFragment();
-  pozycje.forEach(({ o, meta }, i) => {
-    const karta = budujKarte(o, { meta });
-    karta.style.animationDelay = `${Math.min(i, 12) * 22}ms`;
-    frag.append(karta);
-  });
-  box.append(frag);
-
-  const bylBlad = !$('#state-error').hidden;
-  $('#state-empty').hidden = pozycje.length > 0 || bylBlad;
-  if (!pozycje.length && !bylBlad) {
-    $('#state-empty-text').textContent =
-      stan.widok === 'ulubione' ? 'Nie ma jeszcze polubionych ofert. Kliknijcie serduszko przy ofercie, która Wam się spodoba.'
-      : stan.widok === 'ukryte' ? 'Nie ma ukrytych ofert.'
-      : stan.oferty.length === 0 ? 'Na liście nie ma teraz żadnych ofert.'
-      : stan.zmiana === 'zniknely' && !stan.zniknieteOferty.length
-        ? (stan.dzien.maZniknely || (stan.poprzedni && stan.poprzedni.maZniknely)
-          ? 'Od poprzedniego zestawienia nic nie zniknęło z rynku.'
-          : 'Zniknięcia zapisujemy dopiero od kolejnych zestawień — na razie nic tu nie ma.')
-      : stan.zmiana === 'nowe' && !stan.oferty.some((o) => stan.zmiany.nowe.has(o.id) && !czySchowana(o))
-        ? 'Od poprzedniego zestawienia nie przybyło nowych ofert.'
-      : stan.zmiana === 'stanialy' && !stan.oferty.some((o) => stan.zmiany.stanialy.has(o.id) && !czySchowana(o))
-        ? 'Od poprzedniego zestawienia żadna oferta nie staniała.'
-      : 'Żadna oferta nie pasuje do wybranych filtrów.';
-    $('#state-empty-reset').hidden = stan.widok !== 'dzien';
-  }
-
-  const dzienny = stan.widok === 'dzien';
-  const naDzien = stan.oferty.filter((o) => !czySchowana(o));
-  const wszystkoOtwarte = dzienny && !stan.zmiana && naDzien.length > 0 && naDzien.every(czyOtwarta);
-  $('#state-all-seen').hidden = !wszystkoOtwarte;
-
-  const schowane = zrodloOfert().filter((o) => czySchowana(o)).length;
-  const note = $('#hidden-note');
-  note.hidden = !dzienny || schowane === 0;
-  if (!note.hidden) {
-    $('#hidden-note-text').textContent = `Ukrytych ofert: ${schowane}.`;
-  }
-
-  const meta = $('#lista-meta');
-  if (!dzienny) {
-    meta.textContent = pozycje.length ? ofertySlowo(pozycje.length) : '';
-  } else {
-    meta.textContent = pozycje.length
-      ? `${ofertySlowo(pozycje.length)}${pozycje.length !== zrodloOfert().length ? ` z ${zrodloOfert().length}` : ''}`
-      : '';
-  }
-}
-
-/* ---------- pasek „warto zobaczyć” ---------- */
-function rysujSpotlight() {
-  const sekcja = $('#spotlight');
-  const rail = $('#spotlight-rail');
-  if (stan.widok !== 'dzien' || stan.zmiana) { sekcja.hidden = true; return; }
-
-  const kandydaci = stan.oferty
-    .filter((o) => !czySchowana(o) && ['spadek', 'okazja', 'ciekawa'].includes(o.ocena))
-    .sort(porownania.ocena)
-    .slice(0, 5);
-
-  if (kandydaci.length === 0) { sekcja.hidden = true; return; }
-  sekcja.hidden = false;
-  rail.replaceChildren();
-
-  for (const o of kandydaci) {
-    const info = OCENY[o.ocena];
-    const tile = document.createElement('button');
-    tile.type = 'button';
-    tile.className = 'tile';
-    tile.style.setProperty('--tint', info.tint);
-
-    const badge = document.createElement('span');
-    badge.className = 'tile__badge';
-    badge.textContent = `${info.ikona} ${info.nazwa}`;
-
-    const cena = document.createElement('span');
-    cena.className = 'tile__price';
-    cena.textContent = o.cena !== null ? fmtCena.format(o.cena) : '—';
-
-    const miejsce = document.createElement('span');
-    miejsce.className = 'tile__place';
-    miejsce.textContent = [o.miasto, o.dzielnica].filter(Boolean).join(' · ') || 'Lokalizacja nieznana';
-
-    const fakty = document.createElement('span');
-    fakty.className = 'tile__facts';
-    fakty.textContent = [
-      o.metraz !== null ? `${fmtMetraz.format(o.metraz)} m²` : null,
-      o.pokoje !== null ? pokojeSlowo(o.pokoje) : null,
-      o.odchylenie !== null ? `${o.odchylenie < 0 ? '−' : '+'}${fmtProcent.format(Math.abs(o.odchylenie))}% do mediany` : null,
-    ].filter(Boolean).join(' · ');
-
-    tile.append(badge, cena, miejsce, fakty);
-    tile.setAttribute('aria-label', `Przejdź do oferty: ${miejsce.textContent}, ${cena.textContent}`);
-    tile.addEventListener('click', () => przejdzDoOferty(o));
-    rail.append(tile);
-  }
-}
-
-function przejdzDoOferty(o) {
-  let karta = $(`.card[data-id="${CSS.escape(o.id)}"]`, $('#cards'));
-  if (!karta) {                       // odsłoń ją, jeśli filtry ją chowają
-    stan.widok = 'dzien';
-    if (!f.oceny.includes(o.ocena)) f.oceny.push(o.ocena);
-    f.dzielnice = []; f.pokoje = ''; stan.zmiana = '';
-    zapisz();
-    odswiezWidok();
-    karta = $(`.card[data-id="${CSS.escape(o.id)}"]`, $('#cards'));
-  }
-  if (!karta) return;
-  karta.scrollIntoView({ behavior: ruchDozwolony() ? 'smooth' : 'auto', block: 'center' });
-  karta.classList.remove('card--flash');
-  void karta.offsetWidth;
-  karta.classList.add('card--flash');
-}
-
-function ruchDozwolony() { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
-
-/* ---------- liczniki na przyciskach ---------- */
-/** Co dokładnie otworzy przycisk „Otwórz…”. Domyślnie tylko jeszcze nieotwarte. */
-function planOtwarcia() {
-  const zLinkiem = ofertyWidoku().filter((o) => o.url);
-  const nieotwarte = zLinkiem.filter((o) => !czyOtwarta(o));
-  if (!zLinkiem.length) return { lista: [], etykieta: 'Otwórz wszystkie', pozostale: 0 };
-  if (!nieotwarte.length) return { lista: zLinkiem, etykieta: 'Otwórz ponownie', pozostale: 0 };
-  return {
-    lista: nieotwarte,
-    etykieta: nieotwarte.length === zLinkiem.length ? 'Otwórz wszystkie' : 'Otwórz nieotwarte',
-    pozostale: zLinkiem.length - nieotwarte.length,
-  };
-}
-
-function rysujLiczniki() {
-  const pozycje = pozycjeWidoku();
-  const plan = planOtwarcia();
-  const nap = (sel, n) => $$(sel).forEach((el) => { el.textContent = n ? `(${n})` : ''; });
-  nap('#open-count, #open-count-mobile', plan.lista.length);
-  nap('#deck-count, #deck-count-mobile', pozycje.length);
-  nap('#fav-count, #fav-count-mobile', ileUlubionych());
-
-  $('#open-label').textContent = plan.etykieta;
-  for (const id of ['#btn-open-all', '#btn-open-all-mobile']) $(id).disabled = plan.lista.length === 0;
-  for (const id of ['#btn-deck', '#btn-deck-mobile']) $(id).disabled = pozycje.length === 0;
-  $('#btn-share').disabled = ileUlubionych() === 0;
-  $('#btn-share-mobile').disabled = ileUlubionych() === 0;
-  const opis = `${plan.etykieta} w nowych kartach: ${plan.lista.length}`;
-  $('#btn-open-all').setAttribute('aria-label', opis);
-  $('#btn-open-all-mobile').setAttribute('aria-label', opis);
-}
-
-function rysujLegende() {
-  const el = $('#footer-legend');
-  el.replaceChildren();
-  for (const k of KOLEJNOSC) {
-    const s = document.createElement('span');
-    s.textContent = `${OCENY[k].ikona} ${OCENY[k].nazwa}`;
-    el.append(s);
-  }
-}
-
-/** Lekkie odświeżenie po zmianie filtrów / zaznaczeń. */
-function odswiezWidok() {
-  rysujZmiany();
-  rysujChipyOcen();
-  rysujDzielnice();
-  synchronizujFiltry();
-  rysujPrzelacznikWidokow();
-  rysujListe();
-  rysujSpotlight();
-  rysujLiczniki();
-  rysujNaglowek();
-}
-
-/* =========================================================================
-   ULUBIONE / UKRYTE / OTWARTE
-   ========================================================================= */
-/** Odświeża serduszko na karcie bez przerysowywania całej listy. */
-function aktualizujSerduszko(id) {
-  const karta = $(`.card[data-id="${CSS.escape(id)}"]`, $('#cards'));
-  if (!karta) return false;
-  const like = $('.card__like', karta);
-  const lubi = czyUlubiona(id);
-  like.setAttribute('aria-pressed', String(lubi));
-  like.setAttribute('aria-label', lubi ? 'Usuń z ulubionych' : 'Podoba się');
-  like.textContent = lubi ? '♥' : '♡';
   return true;
 }
 
-function przelaczUlubione(o) {
-  const id = typeof o === 'string' ? o : o.id;
-  const oferta = typeof o === 'string' ? null : o;
-  const bylo = czyUlubiona(id);
-  const poprzedni = pamiec.ulubione[id] || null;
-
-  const zastosuj = (wlacz) => {
-    if (wlacz) {
-      pamiec.ulubione[id] = poprzedni || {
-        ts: Date.now(),
-        cena: oferta ? oferta.cena : null,
-        kopia: oferta ? kopiaOferty(oferta) : null,
-      };
-    } else {
-      delete pamiec.ulubione[id];
-    }
-    zapisz();
-    most.osobiste('ulubione', id);
-    if (stan.widok !== 'dzien' || !aktualizujSerduszko(id)) odswiezWidok();
-    else { rysujLiczniki(); rysujPrzelacznikWidokow(); }
-    odswiezDeck();
-  };
-
-  zastosuj(!bylo);
-  pokazToast(bylo ? 'Usunięto z ulubionych' : 'Dodano do ulubionych ❤️', () => zastosuj(bylo));
+function nullNaKoniec(a, b) {
+  if (a === null && b === null) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return a - b;
+}
+function porownaj(a, b) {
+  const sort = pamiec.filtry.sort;
+  const odl = (pamiec.odlozone[a.id] || 0) - (pamiec.odlozone[b.id] || 0);
+  const oA = Boolean(pamiec.odlozone[a.id]), oB = Boolean(pamiec.odlozone[b.id]);
+  if (oA !== oB) return oA ? 1 : -1;            // odłożone zawsze na końcu
+  if (oA && oB && odl) return odl;
+  if (sort === 'cena-rosnaco') return nullNaKoniec(a.cena, b.cena);
+  if (sort === 'm2-rosnaco') return nullNaKoniec(a.cena_m2, b.cena_m2);
+  if (sort === 'metraz-malejaco') return a.metraz === null || b.metraz === null ? nullNaKoniec(a.metraz, b.metraz) : b.metraz - a.metraz;
+  const grupa = (o) => (stan.staniale.has(o.id) ? 0 : stan.nowe.has(o.id) ? 1 : 2);
+  return grupa(a) - grupa(b) || RANGA[a.ocena] - RANGA[b.ocena] || nullNaKoniec(a.odchylenie, b.odchylenie);
 }
 
-function przelaczUkrycie(o, { poCichu = false } = {}) {
-  const id = typeof o === 'string' ? o : o.id;
-  const oferta = typeof o === 'string' ? null : o;
-  const poprzedni = pamiec.ukryte[id] ? { ...pamiec.ukryte[id] } : null;
-  const wracala = oferta ? wracaPoSpadku(oferta) : false;
-
-  // bez wpisu → ukryj; wróciła po spadku → ukryj ponownie (z nową ceną); w przeciwnym razie → przywróć
-  const akcja = !poprzedni ? 'ukryj' : (wracala ? 'ukryj-ponownie' : 'przywroc');
-
-  const zastosuj = (wpis) => {
-    if (wpis) pamiec.ukryte[id] = wpis; else delete pamiec.ukryte[id];
-    zapisz();
-    most.wspolne('ukryte', id);
-    if (!poCichu) { odswiezWidok(); odswiezDeck(); }
-  };
-
-  const nowy = akcja === 'przywroc' ? null : {
-    ts: Date.now(),
-    cena: oferta && oferta.cena !== null ? oferta.cena : (poprzedni ? poprzedni.cena : null),
-    kopia: oferta ? kopiaOferty(oferta) : (poprzedni ? poprzedni.kopia : null),
-  };
-  zastosuj(nowy);
-
-  const tekst = akcja === 'przywroc' ? 'Przywrócono ofertę'
-    : akcja === 'ukryj-ponownie' ? 'Ukryto ponownie — zapamiętaliśmy nową cenę'
-    : 'Ukryto ofertę';
-  if (!poCichu) pokazToast(tekst, () => zastosuj(poprzedni));
-  return { akcja, cofnij: () => zastosuj(poprzedni) };
+function kolejka() {
+  return stan.oferty.filter((o) => stanOferty(o) === 'przejrzenie' && pasujeFiltrom(o)).sort(porownaj);
 }
+function wszystkieDoPrzejrzenia() { return stan.oferty.filter((o) => stanOferty(o) === 'przejrzenie'); }
+function ciekawe() { return wszystkieOferty().filter((o) => stanOferty(o) === 'ciekawe'); }
+function odrzucone() { return wszystkieOferty().filter((o) => stanOferty(o) === 'odrzucone'); }
 
-/** „Otwarta” zapala się wyłącznie po otwarciu ogłoszenia — nigdy po przewinięciu. */
-function oznaczOtwarta(id, { odswiez = true, natychmiast = true } = {}) {
-  if (pamiec.otwarte[id]) { if (natychmiast) zapiszTeraz(); return; }
-  pamiec.otwarte[id] = Date.now();
-  if (natychmiast) zapiszTeraz();   // przejście do ogłoszenia nie może zgubić zapisu
-  else zapisz();
-  most.osobiste('otwarte', id);
-  if (odswiez) {
-    const karta = $(`.card[data-id="${CSS.escape(id)}"]`, $('#cards'));
-    if (karta) {
-      karta.classList.add('card--open');
-      const chip = $('.chip--open', karta);
-      if (chip) chip.hidden = false;
-    }
-    rysujNaglowek();
-    rysujLiczniki();
-    const naDzien = stan.oferty.filter((o) => !czySchowana(o));
-    $('#state-all-seen').hidden = !(stan.widok === 'dzien' && naDzien.length && naDzien.every(czyOtwarta));
-  }
+/* =========================================================================
+   OTWIERANIE OFERTY W DRUGIM OKNIE
+   Nazwane okno: gdy portal pozwala, ta sama karta dostaje kolejną ofertę.
+   Otodom i Adresowo wysyłają nagłówek Cross-Origin-Opener-Policy, który zrywa
+   to powiązanie — wtedy przeglądarka otwiera nową kartę, ale strona i tak
+   pamięta, o której ofercie decydujesz.
+   ========================================================================= */
+function otworz(o) {
+  if (!o || !o.url) return false;
+  const w = window.open(o.url, OKNO);
+  if (!w) { pokazToast('Przeglądarka zablokowała okno. Kliknij „Otwórz ofertę”.'); return false; }
+  return true;
 }
 
 /* =========================================================================
-   TOAST Z COFNIĘCIEM
+   RYSOWANIE
    ========================================================================= */
-let toastTimer = null;
-function pokazToast(tekst, akcja, etykieta = 'Cofnij') {
-  const toast = $('#toast');
+const widok = $('#view');
+
+function dataKrotko(iso) {
+  const d = new Date(`${iso}T12:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long' }).format(d);
+}
+
+function miejsce(o) { return [o.miasto, o.dzielnica].filter(Boolean).join(' · ') || 'Bez lokalizacji'; }
+
+const SLOWA_PIETRA = { pierwsze: 1, drugie: 2, trzecie: 3, czwarte: 4, piąte: 5, piate: 5, szóste: 6, szoste: 6 };
+function ukladLokalu(o) {
+  let { pietro, poziomy, parking } = o;
+  const zuzyte = new Set();
+  o.uwagi.forEach((u, i) => {
+    if (u.length > 28) return;
+    const t = u.toLowerCase();
+    if (/^(wysoki\s+)?parter$/.test(t)) { if (pietro === null) pietro = 0; zuzyte.add(i); return; }
+    const c = t.match(/^(\d+)\.?\s*pi[ęe]tro$/);
+    if (c) { if (pietro === null) pietro = Number(c[1]); zuzyte.add(i); return; }
+    const s = t.match(/^(pierwsze|drugie|trzecie|czwarte|piąte|piate|szóste|szoste)\s+pi[ęe]tro$/);
+    if (s) { if (pietro === null) pietro = SLOWA_PIETRA[s[1]]; zuzyte.add(i); return; }
+    const p = t.match(/^(\d+)\s*poziom/);
+    if (p) { if (poziomy === null) poziomy = Number(p[1]); zuzyte.add(i); return; }
+    if (/^(wiele poziomów|dwupoziomowe|wielopoziomowe)$/.test(t)) { if (poziomy === null) poziomy = 2; zuzyte.add(i); return; }
+    if (/^(garaż|garaz|miejsce postojowe|garaż\/postojowe|🅿️?)/.test(t)) { if (parking === null) parking = u.replace(/^🅿️?\s*/, '') || 'jest'; zuzyte.add(i); }
+  });
+  return { pietro, poziomy, parking, zuzyte };
+}
+
+/** Karta oferty (szczegóły). `tryb`: 'teraz' | 'ciekawa' | 'odrzucona' */
+function karta(o, { tryb = 'lista', licznik = null } = {}) {
+  const w = wpis(o);
+  const przed = stan.staniale.has(o.id) ? stan.staniale.get(o.id) : null;
+  const uklad = ukladLokalu(o);
+  const niepewna = o.uwagi.some((u) => /mediana\s+niepewna/i.test(u));
+
+  const znaczki = [h('span', { class: `badge badge--${o.ocena}` }, OCENY[o.ocena].ikona, ' ', OCENY[o.ocena].nazwa)];
+  if (stan.nowe.has(o.id)) znaczki.push(h('span', { class: 'chip chip--info' }, '✨ Nowa'));
+  if (w && wrocilaPoSpadku(o, w)) znaczki.push(h('span', { class: 'chip chip--info' }, '↩ Wraca: cena spadła po odrzuceniu'));
+  if (o.wygasla) znaczki.push(h('span', { class: 'chip chip--warn' }, '👋 Nie ma już w zestawieniu'));
+  if (o.zniknela) znaczki.push(h('span', { class: 'chip chip--warn' }, `👋 Zniknęła z rynku · ${dataKrotko(o.zniknela)}`));
+  const dniNaRynku = o.pierwszy_raz && stan.data
+    ? Math.round((new Date(`${stan.data}T12:00:00`) - new Date(`${o.pierwszy_raz}T12:00:00`)) / 864e5) : null;
+  if (dniNaRynku !== null && dniNaRynku >= 1 && !o.zniknela) znaczki.push(h('span', { class: 'chip' }, `🗓 od ${dniNaRynku} ${dniNaRynku === 1 ? 'dnia' : 'dni'}`));
+  if (w && w.uwaga) znaczki.push(h('span', { class: 'chip chip--warn' }, w.uwaga));
+
+  const cena = [h('span', { class: 'price-now' }, o.cena !== null ? fmtCena.format(o.cena) : 'Cena nieznana')];
+  const wczesniej = przed !== null && przed !== undefined ? przed : o.cena_poprzednia;
+  if (wczesniej && o.cena !== null && wczesniej > o.cena) {
+    cena.push(h('span', { class: 'price-was' }, fmtCena.format(wczesniej)));
+    cena.push(h('span', { class: 'price-drop' }, `−${fmtProcent.format(((wczesniej - o.cena) / wczesniej) * 100)}%`));
+  }
+
+  const fakty = [];
+  if (o.metraz !== null) fakty.push(h('li', {}, h('b', {}, `${fmtMetraz.format(o.metraz)} m²`)));
+  if (o.pokoje !== null) fakty.push(h('li', {}, h('b', {}, o.pokoje), ' ', odmiana(o.pokoje, 'pokój', 'pokoje', 'pokoi')));
+  if (o.cena_m2 !== null) fakty.push(h('li', {}, h('b', {}, `${fmtLiczba.format(o.cena_m2)} zł`), ' za m²'));
+
+  const uk = [];
+  if (uklad.pietro === null) uk.push(h('li', { class: 'chip' }, 'Piętro: brak danych'));
+  else if (uklad.pietro === 0) uk.push(h('li', { class: 'chip chip--warn' }, '⚠ Parter'));
+  else uk.push(h('li', { class: 'chip' }, `Piętro ${uklad.pietro}`));
+  if (uklad.poziomy !== null && uklad.poziomy >= 2) uk.push(h('li', { class: 'chip chip--warn' }, `🪜 ${uklad.poziomy === 2 ? '2 poziomy' : `${uklad.poziomy} poziomów`}`));
+  if (uklad.parking !== null) uk.push(h('li', { class: `chip ${/podziemn|gara/i.test(uklad.parking) ? 'chip--good' : ''}` }, `🅿️ ${uklad.parking === 'jest' ? 'parking' : uklad.parking}`));
+
+  let mediana = null;
+  if (o.odchylenie !== null) {
+    const nizej = o.odchylenie < 0;
+    const zrodlo = o.dzielnica ? 'mediany dzielnicy' : 'mediany miasta';
+    mediana = h('p', { class: `median ${nizej ? 'median--below' : 'median--above'}` },
+      Math.abs(o.odchylenie) < 0.5 ? `W okolicach ${zrodlo}` : [h('b', {}, `${fmtProcent.format(Math.abs(o.odchylenie))}%`), ` ${nizej ? 'poniżej' : 'powyżej'} ${zrodlo}`],
+      niepewna ? ' · szacunkowo' : '');
+  }
+
+  const uwagi = o.uwagi.filter((u, i) => !uklad.zuzyte.has(i) && !/mediana\s+niepewna/i.test(u));
+  const inne = o.inne.length
+    ? h('p', { class: 'also' }, 'To samo mieszkanie jest też w: ',
+      o.inne.map((x, i) => [i ? ' · ' : '', h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer' },
+        `${[x.zrodlo || `ogłoszenie ${i + 2}`, x.cena !== null ? fmtCena.format(x.cena) : null].filter(Boolean).join(', ')} ↗`)]))
+    : null;
+
+  const el = h('article', { class: `card ${tryb === 'teraz' ? 'card--teraz' : ''}`, 'data-id': o.id },
+    licznik ? h('p', { class: 'remaining' }, licznik) : null,
+    h('div', { class: 'card__top' }, znaczki),
+    h('p', { class: 'card__place' }, miejsce(o)),
+    h('div', { class: 'card__price' }, cena),
+    h('ul', { class: 'facts' }, fakty),
+    h('ul', { class: 'layout' }, uk),
+    mediana,
+    o.opis ? h('p', { class: 'card__desc' }, o.opis) : null,
+    uwagi.length ? h('ul', { class: 'notes' }, uwagi.map((u) => h('li', {}, u))) : null,
+    inne,
+  );
+  return el;
+}
+
+/* ---------- zakładka: do przejrzenia ---------- */
+function rysujZniknely() {
+  widok.replaceChildren(paskiFiltrow(),
+    h('p', { class: 'info' }, 'Te ogłoszenia nie były widziane od kilku dni, więc mogły zniknąć z rynku. Ogłoszenie mogło też wygasnąć tylko na portalu.'),
+    h('div', { class: 'cards' }, stan.zniknely.map((o) => {
+      const k = karta(o);
+      if (o.url) k.append(h('div', { class: 'card__actions' }, h('a', { class: 'ghost', href: o.url, target: '_blank', rel: 'noopener noreferrer' }, 'Sprawdź ogłoszenie ↗')));
+      return k;
+    })));
+}
+
+function rysujPrzejrzenie() {
+  if (stan.pokazZniknely && stan.zniknely.length) { rysujZniknely(); return; }
+  const q = kolejka();
+  const wszystkie = wszystkieDoPrzejrzenia().length;
+  let biezaca = pamiec.biezaca ? stan.mapaId.get(pamiec.biezaca) : null;
+  if (biezaca && stanOferty(biezaca) !== 'przejrzenie') biezaca = null;     // ktoś już zdecydował
+  const frag = [];
+
+  if (biezaca) {
+    const zostalo = q.length;
+    const kartaEl = karta(biezaca, { tryb: 'teraz', licznik: `Teraz decydujesz · w kolejce jeszcze ${zostalo}` });
+    frag.push(kartaEl);
+    const otwieraj = h('div', { class: 'open-row' },
+      h('a', {
+        class: 'btn', href: biezaca.url || '#', target: OKNO, rel: biezaca.url ? null : 'nofollow',
+        'aria-disabled': biezaca.url ? null : 'true',
+        on: { click: (ev) => { ev.preventDefault(); if (!otworz(biezaca)) pokazToast('Brak poprawnego linku do tej oferty.'); } },
+      }, 'Otwórz ofertę ↗'),
+      h('button', { type: 'button', class: 'ghost', on: { click: () => { pamiec.biezaca = null; zapisz(); rysuj(); } } }, 'Wróć do listy'));
+    kartaEl.append(otwieraj);
+    const noteka = h('label', { class: 'field' }, h('span', {}, 'Notatka (nieobowiązkowa)'),
+      h('input', { class: 'input', type: 'text', maxlength: '140', value: notatkaDla(biezaca), placeholder: 'np. głośna ulica, dobry rozkład',
+        on: { change: (ev) => ustawNotatke(biezaca, ev.target.value) } }));
+    kartaEl.append(h('div', { class: 'ctl' }, noteka));
+    frag.push(h('div', { class: 'decide', id: 'decide' },
+      h('button', { type: 'button', class: 'd-odrzuc', on: { click: () => decyzja('odrzucona') } }, h('span', {}, '✕'), 'Odrzuć', h('kbd', {}, 'O')),
+      h('button', { type: 'button', class: 'd-pozniej', on: { click: () => odloz() } }, h('span', {}, '⏭'), 'Później', h('kbd', {}, 'P')),
+      h('button', { type: 'button', class: 'd-ciekawa', on: { click: () => decyzja('ciekawa') } }, h('span', {}, '❤'), 'Ciekawa', h('kbd', {}, 'C'))));
+  } else if (q.length) {
+    frag.push(paskiFiltrow());
+    const start = q[0];
+    frag.push(h('section', { class: 'card start' },
+      h('p', {}, `${q.length} ${odmiana(q.length, 'oferta czeka', 'oferty czekają', 'ofert czeka')} na Twoją decyzję.`,
+        wszystkie > q.length ? h('span', { class: 'muted' }, ` Filtry chowają jeszcze ${wszystkie - q.length} (domyślnie oferty „drogie”).`) : null),
+      h('button', { type: 'button', class: 'btn btn--wide', on: { click: () => zacznij(start) } }, `▶ Przejrzyj po kolei (${q.length})`),
+      h('p', { class: 'muted' }, 'Przejdziesz tylko oferty pasujące do filtrów powyżej. Każda otworzy się w drugim oknie, a tu zobaczysz trzy przyciski. Po kliknięciu od razu pojawi się następna.')));
+  } else {
+    frag.push(paskiFiltrow());
+    frag.push(h('div', { class: 'empty' },
+      h('b', {}, wszystkie ? 'Nic nie pasuje do filtrów' : 'Wszystko przejrzane 🎉'),
+      wszystkie ? 'Poluzuj filtry, żeby zobaczyć pozostałe oferty.' : 'Nowe oferty pojawią się po kolejnym zestawieniu.',
+      wszystkie ? h('button', { type: 'button', class: 'ghost more', on: { click: wyczyscFiltry } }, 'Wyczyść filtry') : null));
+  }
+
+  if (biezaca) frag.push(h('h2', { class: 'list-title' }, 'Zawęź kolejkę'), paskiFiltrow());
+  if (q.length) {
+    frag.push(h('h2', { class: 'list-title' }, biezaca ? 'Kolejka' : 'Cała kolejka'));
+    const limit = wiecejLimit;
+    const rzedy = q.slice(0, limit).map((o) => h('button', {
+      type: 'button', class: `row ${biezaca && biezaca.id === o.id ? 'row--teraz' : ''}`,
+      on: { click: () => zacznij(o) },
+    },
+      h('span', { class: 'row__main' }, `${OCENY[o.ocena].ikona} ${miejsce(o)}`),
+      h('span', { class: 'row__go' }, 'Oceń ›'),
+      h('span', { class: 'row__sub' }, [
+        o.cena !== null ? fmtCena.format(o.cena) : 'cena ?',
+        o.metraz !== null ? `${fmtMetraz.format(o.metraz)} m²` : null,
+        o.pokoje !== null ? `${o.pokoje} pok.` : null,
+        stan.staniale.has(o.id) ? '🔻 staniała' : stan.nowe.has(o.id) ? '✨ nowa' : null,
+        pamiec.odlozone[o.id] ? '⏭ odłożona' : null,
+      ].filter(Boolean).join(' · '))));
+    frag.push(h('div', { class: 'rows' }, rzedy));
+    if (q.length > limit) {
+      frag.push(h('button', { type: 'button', class: 'ghost more', on: { click: () => { wiecejLimit += 40; rysuj(); } } }, `Pokaż więcej (${q.length - limit})`));
+    }
+  }
+  widok.replaceChildren(...frag);
+}
+let wiecejLimit = 25;
+
+function zacznij(o) {
+  pamiec.biezaca = o.id;
+  zapisz();
+  otworz(o);             // to jest kliknięcie użytkownika, więc okno się otworzy
+  rysuj();
+  window.scrollTo({ top: 0 });
+}
+
+function nastepna(po) {
+  const q = kolejka().filter((o) => o.id !== po.id);
+  return q[0] || null;
+}
+
+function decyzja(d) {
+  const o = stan.mapaId.get(pamiec.biezaca);
+  if (!o || !zapisDozwolony()) return;
+  const dalej = nastepna(o);
+  const cofnij = zdecyduj(o, d);
+  pamiec.biezaca = dalej ? dalej.id : null;
+  zapisz();
+  rysuj();
+  window.scrollTo({ top: 0 });
+  pokazToast(d === 'ciekawa' ? `❤ Ciekawa: ${miejsce(o)}` : `✕ Odrzucona: ${miejsce(o)}`, () => { cofnij(); zapisz(); rysuj(); });
+  if (dalej && pamiec.auto) otworz(dalej);
+}
+
+function odloz() {
+  const o = stan.mapaId.get(pamiec.biezaca);
+  if (!o) return;
+  const dalej = nastepna(o);
+  const staraBiezaca = pamiec.biezaca;
+  pamiec.odlozone[o.id] = Date.now();
+  pamiec.biezaca = dalej ? dalej.id : null;
+  zapisz();
+  rysuj();
+  window.scrollTo({ top: 0 });
+  pokazToast(`⏭ Odłożona na koniec: ${miejsce(o)}`, () => { delete pamiec.odlozone[o.id]; pamiec.biezaca = staraBiezaca; zapisz(); rysuj(); });
+  if (dalej && pamiec.auto) otworz(dalej);
+}
+
+function ustawNotatke(o, tekst) {
+  if (!zapisDozwolony()) return;
+  const t = String(tekst || '').trim().slice(0, DLUGOSC_NOTATKI);
+  const k = pamiec.notatki[o.id] ? o.id : (o.poprzednie_id.find((x) => pamiec.notatki[x]) || o.id);
+  wstawNotatke(k, t);
+  if (k !== o.id) wstawNotatke(o.id, t);
+  zapisz();
+}
+
+/* ---------- zakładka: ciekawe ---------- */
+function rysujCiekawe() {
+  const lista = ciekawe();
+  const kolejnosc = { umowione: 0, zadzwonic: 1, '': 2, obejrzane: 3 };
+  lista.sort((a, b) => (kolejnosc[wpis(a).etap || ''] - kolejnosc[wpis(b).etap || '']) || (wpis(b).ts - wpis(a).ts));
+  if (!lista.length) {
+    widok.replaceChildren(h('div', { class: 'empty' }, h('b', {}, 'Jeszcze nic tu nie ma'), 'Oferty oznaczone jako „Ciekawa” pojawią się tutaj. Dopiero tu ustawiasz, czy trzeba dzwonić, umawiać się albo że już oglądaliście.'));
+    return;
+  }
+  const etapOf = (o) => wpis(o).etap || '';
+  const liczEtap = (e) => lista.filter((o) => e === 'wszystkie' || etapOf(o) === e).length;
+  const wybrany = pamiec.etapCiekawe;
+  const pasek = h('div', { class: 'quick', role: 'group', 'aria-label': 'Etap' },
+    [['wszystkie', 'Wszystkie'], ['zadzwonic', '📞 Zadzwonić'], ['umowione', '📅 Umówione'], ['obejrzane', '👀 Obejrzane'], ['', 'Bez etapu']]
+      .map(([e, t]) => h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(wybrany === e),
+        on: { click: () => { pamiec.etapCiekawe = e; zapisz(); rysuj(); } } }, `${t} ${liczEtap(e)}`)));
+  const widoczne = lista.filter((o) => wybrany === 'wszystkie' || etapOf(o) === wybrany);
+  const karty = widoczne.map((o) => {
+    const w = wpis(o);
+    const k = karta(o);
+    const etap = h('select', { class: 'input', 'aria-label': 'Etap', on: { change: (ev) => { if (!zapisDozwolony()) return; wstaw(kluczWpisu(o), { ...w, etap: ev.target.value }); zapisz(); } } },
+      Object.entries(ETAPY).map(([v, t]) => h('option', { value: v, selected: (w.etap || '') === v }, t)));
+    const note = h('input', { class: 'input', type: 'text', maxlength: '140', value: notatkaDla(o), placeholder: 'np. zadzwonić po 18',
+      on: { change: (ev) => ustawNotatke(o, ev.target.value) } });
+    k.append(h('div', { class: 'ctl' },
+      h('label', { class: 'field' }, h('span', {}, 'Etap'), etap),
+      h('label', { class: 'field' }, h('span', {}, 'Notatka'), note)));
+    k.append(h('div', { class: 'card__actions' },
+      o.url ? h('a', { class: 'btn', href: o.url, target: OKNO, on: { click: (ev) => { ev.preventDefault(); otworz(o); } } }, 'Otwórz ofertę ↗') : null,
+      h('button', { type: 'button', class: 'ghost', on: { click: () => zmien(o, 'przejrzenie') } }, 'Wróć do przejrzenia'),
+      h('button', { type: 'button', class: 'ghost', on: { click: () => zmien(o, 'odrzucona') } }, '✕ Odrzuć')));
+    return k;
+  });
+  widok.replaceChildren(pasek, h('p', { class: 'info' }, 'Wspólna lista ciekawych. Etap i notatka są tylko tutaj.'),
+    karty.length ? h('div', { class: 'cards' }, karty) : h('div', { class: 'empty' }, 'Nic w tym etapie.'));
+}
+
+/* ---------- zakładka: odrzucone ---------- */
+function rysujOdrzucone() {
+  const lista = odrzucone().sort((a, b) => wpis(b).ts - wpis(a).ts);
+  if (!lista.length) {
+    widok.replaceChildren(h('div', { class: 'empty' }, h('b', {}, 'Nic nie odrzucono'), 'Odrzucone oferty znikają z listy i z codziennego maila.'));
+    return;
+  }
+  const rzedy = lista.map((o) => {
+    const w = wpis(o);
+    return h('div', { class: 'row' },
+      h('span', { class: 'row__main' }, `${OCENY[o.ocena].ikona} ${miejsce(o)}`),
+      h('button', { type: 'button', class: 'ghost row__go', on: { click: () => zmien(o, 'przejrzenie') } }, 'Przywróć'),
+      h('span', { class: 'row__sub' }, [
+        o.cena !== null ? fmtCena.format(o.cena) : null,
+        o.metraz !== null ? `${fmtMetraz.format(o.metraz)} m²` : null,
+        typeof w.cena === 'number' && w.cena !== o.cena && o.cena !== null ? `przy odrzuceniu ${fmtCena.format(w.cena)}` : null,
+        o.wygasla ? 'nie ma już w zestawieniu' : null,
+        w.uwaga || null,
+      ].filter(Boolean).join(' · ')));
+  });
+  widok.replaceChildren(
+    h('p', { class: 'info' }, `Odrzucone nie pokazują się na liście ani w mailu. Wracają same, gdy cena spadnie o co najmniej ${Math.round(PROG_POWROTU * 100)}% od odrzucenia.`),
+    h('div', { class: 'rows' }, rzedy));
+}
+
+/** Zmiana decyzji z zakładek Ciekawe / Odrzucone. */
+function zmien(o, cel) {
+  if (!zapisDozwolony()) return;
+  const k = kluczWpisu(o);
+  const stary = pamiec.decyzje[k] ? { ...pamiec.decyzje[k] } : null;
+  if (cel === 'przejrzenie') {
+    wstaw(k, null);
+    pokazToast(`Wróciła do przejrzenia: ${miejsce(o)}`, () => { if (stary) wstaw(k, stary); zapisz(); rysuj(); });
+  } else {
+    const cofnij = zdecyduj(o, cel);
+    pokazToast(`✕ Odrzucona: ${miejsce(o)}`, () => { cofnij(); zapisz(); rysuj(); });
+  }
+  zapisz();
+  rysuj();
+}
+
+/* ---------- całość ---------- */
+function rysuj() {
+  const wybrana = pamiec.zakladka;
+  if (stan.czekamNaChmure && !pamiec.migracja) {
+    widok.replaceChildren(h('div', { class: 'empty' }, h('b', {}, 'Łączę ze wspólną listą…'), 'To potrwa chwilę.'));
+    rysujSync();
+    return;
+  }
+  for (const t of $$('.tab')) t.setAttribute('aria-selected', String(t.dataset.tab === wybrana));
+  $('#n-przejrzenie').textContent = kolejka().length;
+  $('#n-ciekawe').textContent = ciekawe().length;
+  $('#n-odrzucone').textContent = odrzucone().length;
+  const m = pamiec.migracja;
+  const pokazRaport = Boolean(m && !m.brak && m.ts !== pamiec.migracjaWidziana);
+  $('#banner').hidden = !pokazRaport;
+  $('#banner-migracja').textContent = pokazRaport ? opisMigracji() : '';
+  rysujSync();
+  if (wybrana === 'ciekawe') rysujCiekawe();
+  else if (wybrana === 'odrzucone') rysujOdrzucone();
+  else rysujPrzejrzenie();
+}
+
+for (const t of $$('.tab')) {
+  t.addEventListener('click', () => { pamiec.zakladka = t.dataset.tab; zapisz(); rysuj(); window.scrollTo({ top: 0 }); });
+}
+$('#banner-ok').addEventListener('click', () => { if (pamiec.migracja) pamiec.migracjaWidziana = pamiec.migracja.ts; zapisz(); rysuj(); });
+
+/* ---------- toast ---------- */
+let toastCzas = null, toastAkcja = null;
+function pokazToast(tekst, cofnij = null) {
   $('#toast-text').textContent = tekst;
-  const btn = $('#toast-undo');
-  btn.hidden = !akcja;
-  btn.textContent = etykieta;
-  stan.cofnij = akcja || null;
-  toast.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toast.hidden = true; stan.cofnij = null; }, 5200);
+  toastAkcja = cofnij;
+  $('#toast-undo').hidden = !cofnij;
+  $('#toast').hidden = false;
+  clearTimeout(toastCzas);
+  toastCzas = setTimeout(() => { $('#toast').hidden = true; toastAkcja = null; }, 7000);
 }
 $('#toast-undo').addEventListener('click', () => {
-  const akcja = stan.cofnij;
-  $('#toast').hidden = true;
-  stan.cofnij = null;
-  clearTimeout(toastTimer);
-  if (akcja) akcja();
+  const a = toastAkcja; toastAkcja = null; $('#toast').hidden = true;
+  if (a) a();
 });
 
-/* =========================================================================
-   OTWIERANIE WIELU KART
-   ========================================================================= */
-let doOtwarcia = [];
+/* ---------- filtry ---------- */
+const CENY = [1200000, 1400000, 1500000, 1600000, 1700000, 1800000];
+const METRAZE = [78, 80, 85, 90, 100];
+const mln = (c) => `${fmtProcent.format(c / 1e6)} mln`;
 
-function otworzListe(lista, { reszta = null } = {}) {
-  const zablokowane = [];
-  let otwarte = 0;
-  for (let i = 0; i < lista.length; i++) {
-    const o = lista[i];
-    if (!o.url) continue;
-    // Bez opcji "noopener": z nią window.open zawsze zwraca null
-    // i nie dałoby się odróżnić sukcesu od blokady przeglądarki.
-    const w = window.open(o.url, '_blank');
-    if (w) {
-      try { w.opener = null; } catch { /* część przeglądarek nie pozwala — trudno */ }
-      oznaczOtwarta(o.id, { odswiez: false, natychmiast: false });
-      otwarte++;
-    } else {
-      zablokowane.push(...lista.slice(i).filter((x) => x.url));
-      break;
-    }
-  }
-  zapiszTeraz();
-  rysujListe();
-  rysujNaglowek();
-  rysujLiczniki();
-
-  if (zablokowane.length) {
-    doOtwarcia = zablokowane;
-    pokazBlokade(otwarte, zablokowane.length);
-  } else if (otwarte) {
-    const tekst = `Otwarto ${otwarte} ${odmiana(otwarte, 'kartę', 'karty', 'kart')}`;
-    if (reszta && reszta.length) {
-      pokazToast(tekst, () => otworzListe(reszta), `Otwórz też otwarte wcześniej (${reszta.length})`);
-    } else {
-      pokazToast(tekst);
-    }
-  }
+function liczbaFiltrow() {
+  const f = pamiec.filtry, d = pusty().filtry;
+  let n = 0;
+  if (f.oceny.slice().sort().join() !== d.oceny.slice().sort().join()) n++;
+  for (const k of ['dzielnice', 'miasta', 'zmiany', 'pokoje']) if (f[k].length) n++;
+  if (f.cenaMax !== null) n++;
+  if (f.metrazMin !== null) n++;
+  if (f.bezParteru) n++;
+  if (f.zParkingiem) n++;
+  if (f.sort !== 'domyslna') n++;
+  return n;
 }
-
-function otworzZPlanu() {
-  const plan = planOtwarcia();
-  if (!plan.lista.length) return;
-  // to, co przycisk świadomie pomija — można dootwierać jednym kliknięciem z toasta
-  const pominiete = ofertyWidoku().filter((o) => o.url && !plan.lista.includes(o));
-  otworzListe(plan.lista, { reszta: pominiete });
+function chip(tekst, aktywny, klik) {
+  return h('button', { type: 'button', 'aria-pressed': String(aktywny), on: { click: klik } }, tekst);
 }
+function przelacz(tab, v) { const i = tab.indexOf(v); if (i >= 0) tab.splice(i, 1); else tab.push(v); }
+function zmienFiltr(fn) { stan.pokazZniknely = false; fn(pamiec.filtry); wiecejLimit = 25; zapisz(); rysuj(); }
 
-function pokazBlokade(otwarte, ile) {
-  $('#blocked-text').textContent = otwarte
-    ? `Udało się otworzyć ${otwarte} ${odmiana(otwarte, 'kartę', 'karty', 'kart')}, a przy kolejnej przeglądarka powiedziała „dość”. Zostało ${ile}.`
-    : `Przeglądarka nie pozwoliła otworzyć ani jednej karty. Czeka ${ile} ${odmiana(ile, 'oferta', 'oferty', 'ofert')}.`;
-  $('#blocked-retry').textContent = `Otwórz pozostałe (${ile})`;
-  $('#blocked').hidden = false;
-  $('#blocked-retry').focus();
-}
-
-$('#blocked-retry').addEventListener('click', () => {
-  const lista = doOtwarcia;
-  doOtwarcia = [];
-  $('#blocked').hidden = true;
-  otworzListe(lista);
-});
-$('#blocked-close').addEventListener('click', () => { $('#blocked').hidden = true; });
-$('#blocked-deck').addEventListener('click', () => {
-  const lista = doOtwarcia.length ? doOtwarcia.map((o) => ({ o, meta: null })) : pozycjeWidoku();
-  doOtwarcia = [];
-  $('#blocked').hidden = true;
-  otworzDeck(lista);
-});
-$('#blocked').addEventListener('click', (e) => { if (e.target.id === 'blocked') $('#blocked').hidden = true; });
-
-/* =========================================================================
-   WYSYŁANIE ULUBIONYCH
-   ========================================================================= */
-function opisOferty(o) {
-  const czesci = [
-    [o.miasto, o.dzielnica].filter(Boolean).join(', '),
-    o.metraz !== null ? `${fmtMetraz.format(o.metraz)} m²` : null,
-    o.pokoje !== null ? pokojeSlowo(o.pokoje) : null,
-    o.cena !== null ? fmtCena.format(o.cena) : null,
-  ].filter(Boolean);
-  return czesci.join(' · ') || o.id;
-}
-
-async function wyslijUlubione() {
-  if (!ileUlubionych()) { pokazToast('Nie ma jeszcze ulubionych ofert.'); return; }
-  await zapewnijArchiwum();
-  const lista = pozycjeUlubionych().map((p) => p.o).filter((o) => o.url);
-  if (!lista.length) { pokazToast('Ulubione oferty nie mają poprawnych linków.'); return; }
-  const naglowek = `Ulubione mieszkania (${lista.length})`;
-  const tresc = `${naglowek}\n\n` + lista.map((o) => `${opisOferty(o)}\n${o.url}`).join('\n\n');
-
-  // Na telefonie systemowe udostępnianie, na komputerze zwykłe kopiowanie.
-  const dotykowy = window.matchMedia('(pointer: coarse)').matches;
-  if (dotykowy && navigator.share) {
-    try {
-      await navigator.share({ title: naglowek, text: tresc });
-      return;
-    } catch (e) {
-      if (e && e.name === 'AbortError') return;    // użytkownik zrezygnował
-      // inny błąd — spróbuj schowka
-    }
-  }
-  if (await skopiuj(tresc)) {
-    pokazToast(`Skopiowano ${lista.length} ${odmiana(lista.length, 'ofertę', 'oferty', 'ofert')} do schowka 📋`);
-  } else if (navigator.share) {
-    try { await navigator.share({ title: naglowek, text: tresc }); }
-    catch { pokazToast('Nie udało się wysłać ani skopiować listy.'); }
-  } else {
-    pokazToast('Nie udało się skopiować — zaznacz linki ręcznie.');
-  }
-}
-
-async function skopiuj(tekst) {
-  try {
-    await navigator.clipboard.writeText(tekst);
-    return true;
-  } catch { /* brak uprawnień albo starsza przeglądarka */ }
-  const ta = document.createElement('textarea');
-  ta.value = tekst;
-  ta.setAttribute('readonly', '');
-  ta.style.cssText = 'position:fixed;top:-1000px;left:0;opacity:0';
-  document.body.append(ta);
-  ta.select();
-  let ok = false;
-  try { ok = document.execCommand && document.execCommand('copy'); } catch { ok = false; }
-  ta.remove();
-  return ok;
-}
-
-/* =========================================================================
-   TRYB „PRZEGLĄDAJ PO KOLEI”
-   ========================================================================= */
-const deck = $('#deck');
-const track = $('#deck-track');
-let deckAktywny = false;
-let ostatnieOgnisko = null;
-
-function otworzDeck(pozycje, index = 0) {
-  const dane = pozycje && pozycje.length ? pozycje : pozycjeWidoku();
-  if (!dane.length) { pokazToast('Nie ma ofert do przeglądania.'); return; }
-  stan.deckLista = dane;
-  stan.deckIndex = Math.min(Math.max(index, 0), dane.length - 1);
-  ostatnieOgnisko = document.activeElement;
-
-  track.replaceChildren();
-  for (const { o, meta } of dane) {
-    const slide = document.createElement('div');
-    slide.className = 'deck__slide';
-    slide.dataset.id = o.id;
-    slide.append(budujKarte(o, { wDecku: true, meta }));
-    track.append(slide);
-  }
-
-  deck.hidden = false;
-  deckAktywny = true;
-  document.body.style.overflow = 'hidden';
-  aktualizujDeck();                 // od razu, nie czekając na klatkę
-  requestAnimationFrame(() => {
-    track.scrollLeft = stan.deckIndex * track.clientWidth;
-    $('#deck-open').focus({ preventScroll: true });
-  });
-}
-
-function zamknijDeck() {
-  deckAktywny = false;
-  deck.hidden = true;
-  document.body.style.overflow = '';
-  pamiec.deck = null;
-  zapisz();
-  odswiezWidok();
-  if (ostatnieOgnisko && ostatnieOgnisko.isConnected) ostatnieOgnisko.focus({ preventScroll: true });
-}
-
-function aktualizujDeck() {
-  const n = stan.deckLista.length;
-  if (!n) return;
-  const poz = stan.deckLista[stan.deckIndex];
-  if (!poz) return;
-  const o = poz.o;
-  $('#deck-counter').textContent = `${stan.deckIndex + 1} / ${n}`;
-  $('#deck-progress').style.width = `${((stan.deckIndex + 1) / n) * 100}%`;
-
-  const lubi = czyUlubiona(o);
-  const like = $('#deck-like');
-  like.setAttribute('aria-pressed', String(lubi));
-  like.setAttribute('aria-label', lubi ? 'Usuń z ulubionych' : 'Podoba się');
-  like.textContent = lubi ? '❤️' : '🤍';
-
-  const hide = $('#deck-hide');
-  const ukryta = Boolean(wpisUkrycia(o));
-  hide.classList.toggle('is-on', ukryta && !wracaPoSpadku(o));
-  hide.setAttribute('aria-label', etykietaUkrycia(o));
-  hide.textContent = ukryta && !wracaPoSpadku(o) ? '↩️' : '🚫';
-
-  const open = $('#deck-open');
-  if (o.url) {
-    open.href = o.url;
-    open.removeAttribute('aria-disabled');
-    open.textContent = 'Otwórz ofertę';
-  } else {
-    open.removeAttribute('href');
-    open.setAttribute('aria-disabled', 'true');
-    open.textContent = 'Brak poprawnego linku';
-  }
-
-  $('#deck-prev').disabled = stan.deckIndex === 0;
-  $('#deck-next').disabled = stan.deckIndex === n - 1;
-
-  zapiszDeck();
-}
-
-let przewijamySami = 0;
-function idzDo(i) {
-  const n = stan.deckLista.length;
-  const cel = Math.min(Math.max(i, 0), n - 1);
-  const plynnie = ruchDozwolony();
-  przewijamySami = Date.now() + (plynnie ? 700 : 50);   // nie licz pozycji w trakcie animacji
-  track.scrollTo({ left: cel * track.clientWidth, behavior: plynnie ? 'smooth' : 'auto' });
-  stan.deckIndex = cel;
-  aktualizujDeck();
-}
-
-let deckRaf = null;
-track.addEventListener('scroll', () => {
-  if (deckRaf || Date.now() < przewijamySami) return;
-  deckRaf = requestAnimationFrame(() => {
-    deckRaf = null;
-    const szer = track.clientWidth || 1;
-    const i = Math.round(track.scrollLeft / szer);
-    if (i !== stan.deckIndex && i >= 0 && i < stan.deckLista.length) {
-      stan.deckIndex = i;
-      aktualizujDeck();
-    }
-  });
-}, { passive: true });
-
-function odswiezDeck() {
-  if (!deckAktywny) return;
-  const poz = stan.deckLista[stan.deckIndex];
-  if (!poz) return;
-  const slide = track.children[stan.deckIndex];
-  if (slide) slide.replaceChildren(budujKarte(poz.o, { wDecku: true, meta: poz.meta }));
-  aktualizujDeck();
-}
-
-function zapiszDeck() {
-  if (!deckAktywny || !stan.dzien) return;
-  const poz = stan.deckLista[stan.deckIndex];
-  pamiec.deck = { dzien: stan.dzien.data, widok: stan.widok, id: poz ? poz.o.id : null, ts: Date.now() };
-  zapisz();
-}
-
-/** Po powrocie z ogłoszenia wracamy dokładnie tam, gdzie byliśmy. */
-function przywrocDeck() {
-  const z = pamiec.deck;
-  if (!z || deckAktywny || !stan.dzien) return;
-  if (z.dzien !== stan.dzien.data || (z.widok || 'dzien') !== stan.widok) { pamiec.deck = null; zapisz(); return; }
-  if (Date.now() - (z.ts || 0) > 24 * 3600 * 1000) { pamiec.deck = null; zapisz(); return; }
-  const pozycje = pozycjeWidoku();
-  const i = pozycje.findIndex((p) => p.o.id === z.id);
-  if (i < 0) { pamiec.deck = null; zapisz(); return; }
-  otworzDeck(pozycje, i);
-}
-
-/** Ukrycie w trybie „po kolei” przesuwa od razu na następną ofertę — z cofnięciem. */
-function ukryjWDecku() {
-  const poz = stan.deckLista[stan.deckIndex];
-  if (!poz) return;
-  const skad = stan.deckIndex;
-  const wynik = przelaczUkrycie(poz.o, { poCichu: true });
-
-  const cofnij = () => {
-    wynik.cofnij();
-    stan.deckIndex = Math.min(skad, stan.deckLista.length - 1);
-    idzDo(stan.deckIndex);
-    odswiezDeck();
-    odswiezWidok();
+/** Pasek filtrów widoczny zawsze nad listą: jedno kliknięcie, przewijany w bok. */
+function paskiFiltrow() {
+  const f = pamiec.filtry;
+  const baza = wszystkieDoPrzejrzenia();
+  const licz = (pred) => baza.filter((o) => pasujeFiltrom(o, ['zmiany']) && pred(o)).length;
+  const selChip = (etykieta, wartosc, opcje, ustaw) => {
+    const el = h('select', {
+      class: `qsel ${wartosc !== '' ? 'qsel--on' : ''}`, 'aria-label': etykieta,
+      on: { change: (ev) => ustaw(ev.target.value) },
+    }, h('option', { value: '' }, etykieta), opcje.map(([v, t]) => h('option', { value: String(v), selected: String(v) === String(wartosc) }, t)));
+    el.value = String(wartosc);
+    return el;
   };
-
-  if (wynik.akcja === 'przywroc') {
-    odswiezDeck();
-    odswiezWidok();
-    pokazToast('Przywrócono ofertę', cofnij);
-    return;
-  }
-
-  const ostatnia = skad >= stan.deckLista.length - 1;
-  if (!ostatnia) {
-    idzDo(skad + 1);
-    const slide = track.children[skad];
-    if (slide) slide.replaceChildren(budujKarte(poz.o, { wDecku: true, meta: poz.meta }));
-  } else {
-    odswiezDeck();
-  }
-  odswiezWidok();
-  pokazToast(ostatnia ? 'Ukryto ofertę — to była ostatnia' : 'Ukryto ofertę — przechodzę dalej', cofnij);
+  const miasta = [...new Set(baza.map((o) => o.miasto).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pl'));
+  const dzielnice = f.dzielnice.length;
+  const wiecej = liczbaFiltrow() - [f.zmiany.length, f.miasta.length, f.dzielnice.length, f.cenaMax !== null, f.metrazMin !== null].filter(Boolean).length;
+  const pasek = h('div', { class: 'quick', role: 'group', 'aria-label': 'Filtry' },
+    h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(f.zmiany.includes('nowe')),
+      on: { click: () => zmienFiltr((x) => przelacz(x.zmiany, 'nowe')) } }, `✨ Nowe ${licz((o) => stan.nowe.has(o.id))}`),
+    h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(f.zmiany.includes('stanialy')),
+      on: { click: () => zmienFiltr((x) => przelacz(x.zmiany, 'stanialy')) } }, `🔻 Staniały ${licz((o) => stan.staniale.has(o.id))}`),
+    stan.zniknely.length ? h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(stan.pokazZniknely),
+      on: { click: () => { stan.pokazZniknely = !stan.pokazZniknely; rysuj(); } } }, `👋 Zniknęły ${stan.zniknely.length}`) : null,
+    miasta.map((m) => h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(f.miasta.includes(m)),
+      on: { click: () => zmienFiltr((x) => przelacz(x.miasta, m)) } }, m)),
+    h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(dzielnice > 0),
+      on: { click: () => { rysujDzielnice(); $('#dlg-dzielnice').showModal(); } } }, dzielnice ? `Dzielnice (${dzielnice})` : 'Dzielnice ▾'),
+    selChip('Cena', f.cenaMax === null ? '' : f.cenaMax, CENY.map((c) => [c, `do ${mln(c)}`]), (v) => zmienFiltr((x) => { x.cenaMax = v ? Number(v) : null; })),
+    selChip('Metraż', f.metrazMin === null ? '' : f.metrazMin, METRAZE.map((m) => [m, `od ${m} m²`]), (v) => zmienFiltr((x) => { x.metrazMin = v ? Number(v) : null; })),
+    h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(wiecej > 0),
+      on: { click: () => { rysujFiltry(); $('#dlg-filtry').showModal(); } } }, wiecej > 0 ? `Więcej (${wiecej})` : 'Więcej ⚙'),
+    liczbaFiltrow() > 0 ? h('button', { type: 'button', class: 'qchip qchip--clear', on: { click: wyczyscFiltry } }, '✕ Wyczyść') : null);
+  return pasek;
 }
+function wyczyscFiltry() { zmienFiltr(() => { pamiec.filtry = pusty().filtry; }); }
 
-$('#deck-close').addEventListener('click', zamknijDeck);
-$('#deck-prev').addEventListener('click', () => idzDo(stan.deckIndex - 1));
-$('#deck-next').addEventListener('click', () => idzDo(stan.deckIndex + 1));
-$('#deck-like').addEventListener('click', () => {
-  const poz = stan.deckLista[stan.deckIndex];
-  if (poz) przelaczUlubione(poz.o);
-});
-$('#deck-hide').addEventListener('click', ukryjWDecku);
-$('#deck-open').addEventListener('click', () => {
-  const poz = stan.deckLista[stan.deckIndex];
-  if (poz) { oznaczOtwarta(poz.o.id, { odswiez: false }); zapiszDeck(); zapiszTeraz(); }
-});
-
-document.addEventListener('keydown', (e) => {
-  if (!deck.hidden) {
-    if (e.key === 'Escape') { e.preventDefault(); zamknijDeck(); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); idzDo(stan.deckIndex + 1); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); idzDo(stan.deckIndex - 1); }
-    return;
-  }
-  if (!$('#blocked').hidden && e.key === 'Escape') { $('#blocked').hidden = true; }
-});
-
-/* =========================================================================
-   PODPIĘCIE INTERFEJSU
-   ========================================================================= */
-$('#btn-theme').addEventListener('click', () => {
-  const kolejny = { auto: 'jasny', jasny: 'ciemny', ciemny: 'auto' }[pamiec.motyw];
-  ustawMotyw(kolejny);
-});
-
-for (const [k, w] of Object.entries(WIDOKI)) {
-  $(w.przycisk).addEventListener('click', () => pokazWidok(k));
+function rysujFiltry() {
+  const f = pamiec.filtry;
+  const ponow = () => { zapisz(); rysujFiltry(); rysuj(); };
+  $('#f-oceny').replaceChildren(...Object.entries(OCENY).map(([k, o]) =>
+    chip(`${o.ikona} ${o.nazwa}`, f.oceny.includes(k), () => { przelacz(f.oceny, k); ponow(); })));
+  $('#f-pokoje').replaceChildren(...[3, 4, 5].map((p) =>
+    chip(p === 5 ? '5 i więcej' : `${p} pokoje`, f.pokoje.includes(p), () => { przelacz(f.pokoje, p); ponow(); })));
+  $('#f-uklad').replaceChildren(
+    chip('Bez parteru', f.bezParteru, () => { f.bezParteru = !f.bezParteru; ponow(); }),
+    chip('🅿️ Z parkingiem', f.zParkingiem, () => { f.zParkingiem = !f.zParkingiem; ponow(); }));
+  $('#f-sort').value = f.sort;
 }
-
-$('#f-pokoje').addEventListener('change', (e) => { f.pokoje = e.target.value; zapisz(); odswiezWidok(); });
-$('#f-sort').addEventListener('change', (e) => { f.sort = e.target.value; zapisz(); odswiezWidok(); });
-
-function wyczyscFiltry() {
-  Object.assign(f, FILTRY_DOMYSLNE());
-  stan.zmiana = '';
-  zapisz();
-  stan.widok = 'dzien';
-  rysujPokoje();
-  odswiezWidok();
-}
-$('#f-reset').addEventListener('click', wyczyscFiltry);
-$('#state-empty-reset').addEventListener('click', wyczyscFiltry);
-$('#state-error-retry').addEventListener('click', () => wczytajWszystko());
-$('#hidden-note-btn').addEventListener('click', () => pokazWidok('ukryte'));
-
-$('#btn-open-all').addEventListener('click', otworzZPlanu);
-$('#btn-open-all-mobile').addEventListener('click', otworzZPlanu);
-$('#btn-share').addEventListener('click', wyslijUlubione);
-$('#btn-share-mobile').addEventListener('click', wyslijUlubione);
-$('#btn-deck').addEventListener('click', () => otworzDeck(pozycjeWidoku()));
-$('#btn-deck-mobile').addEventListener('click', () => otworzDeck(pozycjeWidoku()));
-
-/* zamykanie panelu filtrów kliknięciem obok */
-document.addEventListener('click', (e) => {
-  const d = $('#filters');
-  if (d.open && !d.contains(e.target)) d.open = false;
-});
-
-/* po otwarciu filtrów przyklej pasek do góry, żeby cały panel był widoczny */
-$('#filters').addEventListener('toggle', () => {
-  if (!$('#filters').open) return;
-  const gora = $('#toolbar').getBoundingClientRect().top;
-  if (gora > 4) window.scrollBy({ top: gora, behavior: 'instant' });
-});
-
-/* cień pod paskiem narzędzi dopiero po przewinięciu */
-const strazPaska = document.createElement('div');
-strazPaska.style.cssText = 'position:absolute;top:0;height:1px;width:1px;';
-document.body.prepend(strazPaska);
-new IntersectionObserver(([w]) => {
-  $('#toolbar').classList.toggle('is-stuck', !w.isIntersecting);
-}, { threshold: 0 }).observe(strazPaska);
-
-/* Na telefonie pasek narzędzi zajmuje ok. 1/4 ekranu, więc chowa się przy przewijaniu w dół
-   i wraca przy przewijaniu w górę (bez zmiany układu strony, tylko przesunięcie). */
-{
-  const waski = window.matchMedia('(max-width: 760px)');
-  const pasek = $('#toolbar');
-  const naglowekStrony = $('.hero');
-  let ostatnieY = window.scrollY;
-  let czeka = false;
-  const sprawdz = () => {
-    czeka = false;
-    const y = window.scrollY;
-    const roznica = y - ostatnieY;
-    const pozaGora = y > naglowekStrony.offsetTop + naglowekStrony.offsetHeight + 40;   // offsetTop przypiętego paska się zmienia, nagłówka nie
-    const trzymaj = !waski.matches || !pozaGora || $('#filters').open || pasek.contains(document.activeElement);
-    if (trzymaj || roznica < -6) pasek.classList.remove('is-hidden');
-    else if (roznica > 6) pasek.classList.add('is-hidden');
-    if (Math.abs(roznica) > 6) ostatnieY = y;
-  };
-  window.addEventListener('scroll', () => { if (!czeka) { czeka = true; requestAnimationFrame(sprawdz); } }, { passive: true });
-}
-
-/* świeże dane po powrocie na stronę */
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return;
-  if (Date.now() - stan.wczytanoO > 90_000) wczytajWszystko({ cichoNaBledzie: true });
-});
-window.addEventListener('pageshow', (e) => {
-  if (e.persisted && Date.now() - stan.wczytanoO > 90_000) wczytajWszystko({ cichoNaBledzie: true });
-});
-
-/* =========================================================================
-   WSPÓLNA LISTA — logowanie i synchronizacja
-   ========================================================================= */
-const OPISY_SYNC = {
-  zapisano: { krotko: 'zapisano', pelny: 'Wszystko zapisane we wspólnej bazie.' },
-  czekam:   { krotko: 'czekam',   pelny: 'Zmiany czekają w kolejce i wyruszą, gdy wróci połączenie.' },
-  offline:  { krotko: 'bez sieci', pelny: 'Pracujecie bez sieci. Zmiany zapisują się na urządzeniu i dogonią bazę później.' },
-};
-
-const mojPodpis = () => (stan.uid && stan.nazwy[stan.uid]) || '';
-
-/** Jeden znak na przycisk: emoji w całości, imię — pierwszą literą. */
-function znakPodpisu() {
-  const n = mojPodpis();
-  if (!n) return '👤';
-  const znaki = [...n];
-  return znaki.length === 1 ? n : znaki[0].toUpperCase();
-}
-
-function rysujKonto() {
-  const zalogowany = Boolean(stan.uid);
-  const btn = $('#btn-konto');
-  $('#konto-glyph').textContent = zalogowany ? znakPodpisu() : '👤';
-  btn.classList.toggle('icon-btn--on', zalogowany);
-  btn.setAttribute('aria-label', zalogowany ? 'Wspólna lista — zalogowano' : 'Wspólna lista — zaloguj się');
-  btn.title = zalogowany ? 'Wspólna lista' : 'Wspólna lista — zaloguj się';
-
-  $('#konto-out').hidden = zalogowany;
-  $('#konto-in').hidden = !zalogowany;
-
-  if (zalogowany) {
-    const kto = $('#konto-kto');
-    kto.replaceChildren();
-    kto.append(document.createTextNode('Jesteś zalogowany jako '));
-    const ja = document.createElement('b');
-    ja.textContent = mojPodpis() || 'bez podpisu';   // podpis od człowieka — przez textContent
-    kto.append(ja);
-    const inni = nazwaInnych();
-    if (inni !== 'druga osoba') {
-      kto.append(document.createTextNode('. Druga osoba podpisuje się jako '));
-      const b = document.createElement('b');
-      b.textContent = inni;
-      kto.append(b);
-    }
-    kto.append(document.createTextNode('.'));
-    const pole = $('#konto-nazwa');
-    if (document.activeElement !== pole) pole.value = mojPodpis();
-  }
-
-  $('#footer-note').textContent = zalogowany
-    ? 'Ukryte oferty, statusy i notatki macie wspólne. Serduszka i otwarte oferty są osobne, ale widoczne na wszystkich Waszych urządzeniach.'
-    : 'Zaznaczenia zapisują się tylko w tej przeglądarce, na tym urządzeniu.';
-
-  rysujSync();
-}
-
-function rysujSync() {
-  const el = $('#sync');
-  const opis = stan.uid && stan.sync ? OPISY_SYNC[stan.sync] : null;
-  el.hidden = !opis;
-  $('#konto-sync').textContent = opis ? opis.pelny : '';
-  if (!opis) return;
-  el.dataset.stan = stan.sync;
-  $('#sync-text').textContent = opis.krotko;
-  el.title = opis.pelny;
-}
-
-function rysujFiltrStatusu() {
-  const pole = $('#field-status');
-  const sel = $('#f-status');
-  pole.hidden = !stan.uid;
-  if (!stan.uid) {
-    if (f.status) { f.status = ''; zapisz(); }
-    sel.value = '';
-    return;
-  }
-  if (sel.options.length <= 1) {
-    sel.replaceChildren(opcja('', 'Dowolny'), opcja('brak', 'Bez statusu'));
-    for (const [k, s] of Object.entries(STATUSY)) sel.append(opcja(k, `${s.ikona} ${s.nazwa}`));
-  }
-  sel.value = f.status;
-}
-
-/* ---------- okno konta ---------- */
-function otworzKonto() {
-  $('#konto-blad').hidden = true;
-  rysujKonto();
-  $('#konto').hidden = false;
-  const cel = stan.uid ? $('#konto-nazwa') : $('#konto-email');
-  setTimeout(() => cel.focus(), 30);
-}
-function zamknijKonto() { $('#konto').hidden = true; }
-
-/* ---------- odbieranie danych z bazy ---------- */
-let kopiaPrzedScaleniem = null;
-let scalono = false;
-let czekamNaScalenie = null;
-const widziane = { wspolne: false, osoby: false };
-
-/** Migawka tego, co urządzenie miało u siebie tuż przed pierwszym zalogowaniem. */
-function kopiaStanu() {
-  return JSON.parse(JSON.stringify({
-    ulubione: pamiec.ulubione,
-    ukryte: pamiec.ukryte,
-    otwarte: pamiec.otwarte,
-    status: pamiec.status,
-    notatki: pamiec.notatki,
+function rysujDzielnice() {
+  const f = pamiec.filtry;
+  const liczby = new Map();
+  for (const o of wszystkieDoPrzejrzenia()) liczby.set(dzielnicaKlucz(o), (liczby.get(dzielnicaKlucz(o)) || 0) + 1);
+  const klucze = [...liczby.keys()].sort((a, b) => a.localeCompare(b, 'pl'));
+  $('#f-dzielnice').replaceChildren(...klucze.map((k) => {
+    const [m, d] = k.split('|');
+    return chip(`${[m, d].filter(Boolean).join(' · ') || 'Bez lokalizacji'} (${liczby.get(k)})`, f.dzielnice.includes(k),
+      () => { przelacz(f.dzielnice, k); wiecejLimit = 25; zapisz(); rysujDzielnice(); rysuj(); });
   }));
 }
+$('#f-dzielnice-reset').addEventListener('click', () => { pamiec.filtry.dzielnice = []; zapisz(); rysujDzielnice(); rysuj(); });
+$('#f-sort').addEventListener('change', (ev) => { pamiec.filtry.sort = ev.target.value; zapisz(); rysuj(); });
+$('#f-reset').addEventListener('click', () => { pamiec.filtry = pusty().filtry; zapisz(); rysujFiltry(); rysuj(); });
 
-/** Przerysowanie, które nie wyrzuca kursora z notatki pisanej właśnie na karcie. */
-function zachowujacSkupienie(rysuj) {
-  const akt = document.activeElement;
-  const karta = akt && akt.closest ? akt.closest('.card') : null;
-  const id = karta && akt.classList.contains('card__note') ? karta.dataset.id : null;
-  const pozycja = id ? akt.selectionStart : null;
-
-  rysuj();
-
-  if (!id) return;
-  const nowe = $(`.card[data-id="${CSS.escape(id)}"] .card__note`, $('#cards'));
-  if (!nowe) return;
-  nowe.focus();
-  if (pozycja !== null) { try { nowe.setSelectionRange(pozycja, pozycja); } catch { /* nieistotne */ } }
+/* ---------- przeniesienie: opis i zasady ---------- */
+function opisMigracji() {
+  const m = pamiec.migracja;
+  if (!m || m.brak) return '';
+  const konf = Array.isArray(m.konflikty) ? m.konflikty.length : 0;
+  return `Przeniosłem dotychczasowe zaznaczenia${m.zrodlo === 'lokalnie' ? ' zapisane w tej przeglądarce' : ''}: `
+    + `${m.ciekawe} ciekawych${m.oboje ? ` (w tym ${m.oboje} wybranych przez oboje)` : ''}, ${m.odrzucone} odrzuconych, ${m.notatki} notatek.`
+    + (konf ? ` ${konf} do sprawdzenia: mają czerwoną uwagę na karcie.` : '')
+    + ' Stare dane zostały nietknięte jako kopia.';
 }
 
-/** Baza jest źródłem prawdy po zalogowaniu — przepisujemy ją do pamięci urządzenia. */
-function lustro(zdalne) {
-  pamiec.ukryte = mapaWpisow(zdalne.wspolne.ukryte);
-  pamiec.status = mapaStatusow(zdalne.wspolne.status);
-  pamiec.notatki = mapaNotatek(zdalne.wspolne.notatki);
-
-  const moja = zdalne.osoby[stan.uid] || {};
-  pamiec.ulubione = mapaWpisow(moja.ulubione);
-  pamiec.otwarte = mapaLiczb(moja.otwarte);
-
-  stan.nazwy = {};
-  stan.ulubioneInnych = {};
-  for (const [u, dane] of Object.entries(zdalne.osoby)) {
-    if (dane.nazwa) stan.nazwy[u] = String(dane.nazwa).slice(0, DLUGOSC_NAZWY);
-    if (u === stan.uid) continue;
-    Object.assign(stan.ulubioneInnych, mapaWpisow(dane.ulubione));
-  }
-
+/**
+ * Bez logowania: jednorazowe przeniesienie zaznaczeń zapisanych przez poprzednią wersję
+ * strony w tej przeglądarce (mieszkania.v2, tylko odczyt). Zasady — w js/migracja.js.
+ * Po zalogowaniu stan pochodzi z bazy (przeniesionej tam osobno, patrz js/chmura.js).
+ */
+function przeniesLokalnie() {
+  const g = czytajKlucz(KLUCZ_STARY);
+  if (!g) { pamiec.migracja = { brak: true }; return; }
+  const { decyzje, notatki, raport } = zbudujNowyStan({
+    stan: { ukryte: g.ukryte, status: g.status, notatki: g.notatki },
+    osoby: { ja: { ulubione: g.ulubione } },
+  });
+  pamiec.decyzje = decyzje;
+  pamiec.notatki = notatki;
+  pamiec.migracja = { ts: Date.now(), zrodlo: 'lokalnie', ...raport };
+}
+function zapewnijLokalnie() {
+  if (pamiec.migracja) return;
+  przeniesLokalnie();
   zapisz();
-  rysujKonto();
-  zachowujacSkupienie(() => { odswiezWidok(); odswiezDeck(); });
 }
 
-function naStan(zdalne, zrodlo) {
-  widziane[zrodlo] = true;
-  if (!widziane.wspolne || !widziane.osoby) return;
+/* =========================================================================
+   WSPÓLNA BAZA
+   ========================================================================= */
+let chmura = null;
+async function zapewnijChmure() {
+  if (chmura) return chmura;
+  const mod = await import('./chmura.js');
+  chmura = mod.utworzChmure({ naStan: naStanZdalny, naLogowanie, naSync, naBlad });
+  return chmura;
+}
 
-  if (!scalono) {
-    scalono = true;
-    const cokolwiekZapisano = most.chmura.scal(kopiaPrzedScaleniem);
-    kopiaPrzedScaleniem = null;
-    if (cokolwiekZapisano) {
-      // Zapis z pamięci podręcznej wróci zaraz kolejną migawką — ale gdyby
-      // z jakiegoś powodu nie wrócił, i tak pokażemy to, co mamy.
-      czekamNaScalenie = setTimeout(() => { czekamNaScalenie = null; lustro(most.chmura.zdalne); }, 1500);
-      return;
-    }
+const ETAPY_KLUCZE = Object.keys(ETAPY);
+function czystaDecyzja(w) {
+  if (!w || typeof w !== 'object' || (w.d !== 'ciekawa' && w.d !== 'odrzucona')) return null;
+  const out = {
+    d: w.d,
+    ts: typeof w.ts === 'number' && Number.isFinite(w.ts) ? w.ts : 0,
+    cena: typeof w.cena === 'number' && Number.isFinite(w.cena) ? w.cena : null,
+    etap: ETAPY_KLUCZE.includes(w.etap) ? w.etap : '',
+  };
+  if (w.kopia && typeof w.kopia === 'object') out.kopia = w.kopia;
+  if (typeof w.uwaga === 'string' && w.uwaga) out.uwaga = w.uwaga;
+  return out;
+}
+
+/** Przyszedł stan z bazy: jest źródłem prawdy i zastępuje lokalną kopię. */
+function naStanZdalny(z) {
+  stan.zdalnaGotowa = true;
+  stan.czekamNaChmure = false;
+  const decyzje = {};
+  for (const [id, w] of Object.entries(z.decyzje || {})) {
+    const c = czystaDecyzja(w);
+    if (c) decyzje[id] = c;
   }
-  if (czekamNaScalenie) { clearTimeout(czekamNaScalenie); czekamNaScalenie = null; }
-  lustro(zdalne);
+  const notatki = {};
+  for (const [id, t] of Object.entries(z.notatki || {})) {
+    if (typeof t === 'string' && t.trim()) notatki[id] = t.trim().slice(0, DLUGOSC_NOTATKI);
+  }
+  pamiec.decyzje = decyzje;
+  pamiec.notatki = notatki;
+  if (z.migracja && typeof z.migracja === 'object' && typeof z.migracja.ts === 'number') {
+    pamiec.migracja = { ...z.migracja, zrodlo: 'baza' };
+  }
+  uzupelnijKopie();
+  zapisz();
+  odswiezBezpiecznie();
+}
+
+/** Decyzje bez kopii oferty (np. z przeniesienia) dostają ją, gdy oferta jest w dzisiejszym pliku. */
+function uzupelnijKopie() {
+  if (!chmura || !chmura.uid) return;
+  for (const [id, w] of Object.entries(pamiec.decyzje)) {
+    if (w.kopia) continue;
+    const o = stan.mapaId.get(id) || stan.oferty.find((x) => x.poprzednie_id.includes(id));
+    const k = o && kopia(o);
+    if (k) { w.kopia = k; chmura.zapiszDecyzje(id, w); }
+  }
 }
 
 function naLogowanie(uid) {
   stan.uid = uid;
-  if (uid) {
-    kopiaPrzedScaleniem = kopiaStanu();
-    scalono = false;
-    widziane.wspolne = false;
-    widziane.osoby = false;
-    pamiec.chmura = true;
-  } else {
-    stan.nazwy = {};
-    stan.ulubioneInnych = {};
-    stan.sync = null;
-    pamiec.chmura = false;
-  }
-  zapiszTeraz();
+  stan.zdalnaGotowa = false;
+  stan.czekamNaChmure = Boolean(uid);
+  pamiec.chmura = Boolean(uid);
+  if (!uid) zapewnijLokalnie();
+  zapisz();
   rysujKonto();
-  odswiezWidok();
-  odswiezDeck();
+  rysuj();
 }
-
 function naSync(s) { stan.sync = s; rysujSync(); }
+function naBlad(tekst) { pokazToast(tekst); }
 
-function naBlad(tekst) {
-  stan.bladChmury = tekst;
-  pokazToast(tekst, null);
+function rysujSync() {
+  const el = $('#sync');
+  if (!stan.uid) { el.hidden = true; return; }
+  el.hidden = false;
+  el.textContent = !stan.zdalnaGotowa ? '☁ łączę…' : stan.sync === 'offline' ? '☁ offline' : stan.sync === 'czekam' ? '☁ zapisuję…' : '☁ zapisano';
 }
 
-/* ---------- połączenie ---------- */
-let polaczenie = null;
-async function zapewnijChmure() {
-  if (polaczenie) return polaczenie;
-  polaczenie = (async () => {
-    const { utworzChmure } = await import('./chmura.js');
-    most.chmura = utworzChmure({ naStan, naLogowanie, naSync, naBlad });
-    await most.chmura.polacz();
-    return most.chmura;
-  })();
-  try {
-    return await polaczenie;
-  } catch (e) {
-    polaczenie = null;
-    most.chmura = null;
-    throw e;
-  }
+let odroczone = false;
+/** Nie odrysowujemy widoku w trakcie pisania notatki — robimy to, gdy pole straci fokus. */
+function odswiezBezpiecznie() {
+  const a = document.activeElement;
+  if (a && a.closest && a.closest('#view') && /^(INPUT|SELECT)$/.test(a.tagName)) { odroczone = true; return; }
+  rysuj();
 }
-
-$('#btn-konto').addEventListener('click', async () => {
-  otworzKonto();
-  try { await zapewnijChmure(); } catch { /* formularz i tak spróbuje jeszcze raz */ }
+document.addEventListener('focusout', () => {
+  if (!odroczone) return;
+  setTimeout(() => { odroczone = false; rysuj(); }, 60);
 });
-$('#konto-close').addEventListener('click', zamknijKonto);
-$('#konto-close-in').addEventListener('click', zamknijKonto);
-$('#konto').addEventListener('click', (e) => { if (e.target === $('#konto')) zamknijKonto(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#konto').hidden) zamknijKonto(); });
 
-$('#konto-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
+/* ---------- menu i logowanie ---------- */
+function rysujKonto() {
+  $('#m-konto-stan').textContent = stan.uid
+    ? 'Zalogowano: zaznaczenia są wspólne dla Was obojga i chodzą za Wami po urządzeniach.'
+    : 'Bez logowania zaznaczenia zostają tylko w tej przeglądarce. Po zalogowaniu są wspólne dla Was obojga.';
+  $('#m-zaloguj').hidden = Boolean(stan.uid);
+  $('#m-wyloguj').hidden = !stan.uid;
+}
+$('#btn-menu').addEventListener('click', () => {
+  $('#m-auto').checked = pamiec.auto;
+  rysujKonto();
+  $('#dlg-menu').showModal();
+});
+$('#m-auto').addEventListener('change', (ev) => { pamiec.auto = ev.target.checked; zapisz(); });
+
+$('#m-zaloguj').addEventListener('click', () => {
+  $('#dlg-menu').close();
+  $('#konto-blad').hidden = true;
+  $('#dlg-konto').showModal();
+});
+$('#konto-anuluj').addEventListener('click', () => $('#dlg-konto').close());
+$('#konto-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
   const btn = $('#konto-submit');
-  const blad = $('#konto-blad');
-  blad.hidden = true;
   btn.disabled = true;
-  btn.textContent = 'Loguję…';
+  $('#konto-blad').hidden = true;
   try {
-    const chmura = await zapewnijChmure();
-    const wynik = await chmura.zaloguj($('#konto-email').value.trim(), $('#konto-haslo').value);
-    if (wynik.ok) {
-      $('#konto-haslo').value = '';
-      zamknijKonto();
-      pokazToast('Zalogowano — lista jest teraz wspólna', null);
-    } else {
-      blad.textContent = wynik.blad;
-      blad.hidden = false;
-    }
-  } catch {
-    blad.textContent = 'Nie udało się połączyć z bazą. Sprawdź internet.';
-    blad.hidden = false;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Zaloguj';
-  }
+    const c = await zapewnijChmure();
+    // polacz() tylko raz — potem logujemy na istniejącym połączeniu
+    if (!c.polaczono) { c.polaczono = true; await c.polacz(); }
+    const r = await c.zaloguj($('#konto-email').value.trim(), $('#konto-haslo').value);
+    if (r.ok) { $('#konto-haslo').value = ''; $('#dlg-konto').close(); }
+    else { $('#konto-blad').textContent = r.blad; $('#konto-blad').hidden = false; }
+  } catch (e) {
+    console.warn('Logowanie: nie udało się połączyć z bazą:', e);
+    $('#konto-blad').textContent = 'Nie udało się połączyć z bazą. Sprawdź internet.';
+    $('#konto-blad').hidden = false;
+  } finally { btn.disabled = false; }
+});
+$('#m-wyloguj').addEventListener('click', async () => {
+  if (chmura) await chmura.wyloguj();
+  $('#dlg-menu').close();
 });
 
-$('#konto-zapisz').addEventListener('click', () => {
-  if (!most.zalogowany()) return;
-  const nazwa = $('#konto-nazwa').value.trim().slice(0, DLUGOSC_NAZWY);
-  most.chmura.ustawNazwe(nazwa);
-  pokazToast(nazwa ? 'Zapisano podpis' : 'Usunięto podpis', null);
-});
-
-$('#konto-wyloguj').addEventListener('click', async () => {
-  if (!most.chmura) return;
-  await most.chmura.wyloguj();
-  zamknijKonto();
-  pokazToast('Wylogowano. Zaznaczenia zostają na tym urządzeniu.', null);
-});
-
-$('#f-status').addEventListener('change', (e) => { f.status = e.target.value; zapisz(); odswiezWidok(); });
-
-/* =========================================================================
-   START
-   ========================================================================= */
-// ?motyw=jasny|ciemny|auto — wymuszenie motywu adresem (przydatne przy testach)
-const motywZAdresu = new URLSearchParams(location.search).get('motyw');
-ustawMotyw(['jasny', 'ciemny', 'auto'].includes(motywZAdresu) ? motywZAdresu : pamiec.motyw);
-rysujKonto();
-wczytajWszystko();
-
-// Tylko dla testów (adres z ?dane=): wczytanie starszego pliku dnia, bez którego
-// nie da się sprawdzić ulubionych i ukrytych ofert z poprzednich dni.
-if (DANE !== 'data/') {
-  window.__testy = {
-    pokazDzien(iso) { pamiec.deck = null; zapisz(); stan.widok = 'dzien'; stan.zmiana = ''; return wczytajDzien(iso); },
-    dzien() { return stan.dzien && stan.dzien.data; },
+$('#m-kopia').addEventListener('click', () => {
+  const dane = {
+    wersja: 3, wykonano: new Date().toISOString(),
+    decyzje: pamiec.decyzje, notatki: pamiec.notatki,
+    zapisPoprzedniejWersjiStrony: czytajKlucz(KLUCZ_STARY),
   };
-}
+  const url = URL.createObjectURL(new Blob([JSON.stringify(dane, null, 2)], { type: 'application/json' }));
+  const a = h('a', { href: url, download: `mieszkania-kopia-${new Date().toISOString().slice(0, 10)}.json` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+});
 
-// Jeżeli na tym urządzeniu ktoś się już logował, wracamy do wspólnej listy
-// sami, bez pytania — logowanie ma być raz na urządzenie. Gdy nic z tego nie
-// wyjdzie, strona zostaje przy pamięci przeglądarki i nic nie traci.
-if (pamiec.chmura) {
-  zapewnijChmure().catch(() => { /* bez sieci po prostu działamy lokalnie */ });
-}
+document.addEventListener('visibilitychange', () => {
+  // po powrocie z drugiego okna strona ma od razu pokazywać ofertę, o której decydujesz
+  if (document.visibilityState === 'visible' && stan.oferty.length) { rysuj(); window.scrollTo({ top: 0 }); }
+});
+
+document.addEventListener('keydown', (ev) => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName)) return;
+  if ($('dialog[open]')) return;
+  if (pamiec.zakladka !== 'przejrzenie' || !pamiec.biezaca) return;
+  const k = ev.key.toLowerCase();
+  if (k === 'c') { ev.preventDefault(); decyzja('ciekawa'); }
+  else if (k === 'o') { ev.preventDefault(); decyzja('odrzucona'); }
+  else if (k === 'p') { ev.preventDefault(); odloz(); }
+});
+
+/* Do testów w przeglądarce — tylko na hostach lokalnych. */
+if (['localhost', '127.0.0.1'].includes(location.hostname)) window.__testy = { stan, pamiec, kolejka, stanOferty, decyzja, zacznij, rysuj, odloz };
+
+(async function start() {
+  try {
+    await wczytajDane();
+  } catch (e) {
+    widok.replaceChildren(h('div', { class: 'empty' }, h('b', {}, 'Nie udało się wczytać ofert'), String(e.message || e)));
+    return;
+  }
+  if (!pamiec.chmura) zapewnijLokalnie();
+  // oferta, o której zdecydowano gdzie indziej albo która zniknęła — nie trzymamy jej jako bieżącej
+  if (pamiec.biezaca && !stan.mapaId.has(pamiec.biezaca)) pamiec.biezaca = null;
+  rysuj();
+  // ktoś był tu zalogowany: wracamy do wspólnej bazy sami
+  if (pamiec.chmura) {
+    try {
+      const c = await zapewnijChmure();
+      c.polaczono = true;
+      await c.polacz();
+      // baza milczy (np. brak internetu przy pierwszym uruchomieniu): pokazujemy zapis z tego urządzenia
+      setTimeout(() => {
+        if (!stan.czekamNaChmure) return;
+        stan.czekamNaChmure = false;
+        naBlad('Wspólna baza nie odpowiada. Pokazuję zapis z tego urządzenia.');
+        zapewnijLokalnie();
+        rysuj();
+      }, 8000);
+    } catch (e) {
+      console.warn('Nie udało się połączyć z bazą:', e);
+      stan.czekamNaChmure = false;
+      naBlad('Nie udało się połączyć ze wspólną bazą. Pokazuję zapis z tego urządzenia.');
+      zapewnijLokalnie();
+      rysuj();
+    }
+  }
+})();
