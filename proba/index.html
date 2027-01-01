@@ -17,7 +17,6 @@
   <div class="top__row">
     <h1 class="top__title">Mieszkania <span class="pill pill--proba">próba</span></h1>
     <div class="top__tools">
-      <button type="button" class="ghost" id="btn-filtry">Filtry <span class="count" id="filtry-n" hidden></span></button>
       <button type="button" class="ghost ghost--icon" id="btn-menu" aria-label="Menu">⋯</button>
     </div>
   </div>
@@ -36,14 +35,13 @@
   <div id="view"></div>
 </main>
 
-<!-- filtry -->
+<!-- więcej filtrów -->
 <dialog id="dlg-filtry" class="sheet">
   <form method="dialog" class="sheet__in">
-    <h2>Filtry i sortowanie</h2>
-    <p class="muted">Dotyczą zakładki „Do przejrzenia”.</p>
+    <h2>Więcej filtrów</h2>
     <fieldset><legend>Oceny</legend><div class="chips" id="f-oceny"></div></fieldset>
-    <fieldset><legend>Co się zmieniło</legend><div class="chips" id="f-zmiany"></div></fieldset>
-    <fieldset><legend>Dzielnice (można kilka)</legend><div class="chips" id="f-dzielnice"></div></fieldset>
+    <fieldset><legend>Pokoje</legend><div class="chips" id="f-pokoje"></div></fieldset>
+    <fieldset><legend>Układ i parking</legend><div class="chips" id="f-uklad"></div></fieldset>
     <label class="field"><span>Kolejność przeglądania</span>
       <select id="f-sort" class="input">
         <option value="domyslna">Najpierw staniałe i nowe, potem najlepsze oceny</option>
@@ -53,7 +51,20 @@
       </select>
     </label>
     <div class="sheet__actions">
-      <button type="button" class="ghost" id="f-reset">Wyczyść</button>
+      <button type="button" class="ghost" id="f-reset">Wyczyść wszystkie filtry</button>
+      <button type="submit" class="btn">Gotowe</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- dzielnice -->
+<dialog id="dlg-dzielnice" class="sheet">
+  <form method="dialog" class="sheet__in">
+    <h2>Dzielnice</h2>
+    <p class="muted">Można wybrać kilka. Liczby to oferty do przejrzenia.</p>
+    <div class="chips" id="f-dzielnice"></div>
+    <div class="sheet__actions">
+      <button type="button" class="ghost" id="f-dzielnice-reset">Wszystkie</button>
       <button type="submit" class="btn">Gotowe</button>
     </div>
   </form>

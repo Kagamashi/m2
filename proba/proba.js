@@ -79,7 +79,11 @@ const pusty = () => ({
   auto: true,
   banerOk: false,
   zakladka: 'przejrzenie',
-  filtry: { oceny: ['spadek', 'okazja', 'ciekawa', 'srednia'], dzielnice: [], zmiany: [], sort: 'domyslna' },
+  filtry: {
+    oceny: ['spadek', 'okazja', 'ciekawa', 'srednia'], dzielnice: [], miasta: [], zmiany: [],
+    cenaMax: null, metrazMin: null, pokoje: [], bezParteru: false, zParkingiem: false, sort: 'domyslna',
+  },
+  etapCiekawe: 'wszystkie',
   migracja: null,   // raport z przeniesienia zaznaczeń z głównej strony
 });
 
@@ -224,11 +228,22 @@ function wszystkieOferty() {
 }
 
 const dzielnicaKlucz = (o) => `${o.miasto || ''}|${o.dzielnica || ''}`;
-function pasujeFiltrom(o) {
+
+/** Czy oferta pasuje do filtrów. `pomin` wyłącza wybrane grupy (do liczenia liczb na chipach). */
+function pasujeFiltrom(o, pomin = []) {
   const f = pamiec.filtry;
-  const zmiany = f.zmiany.length > 0;
-  if (!zmiany && !f.oceny.includes(o.ocena)) return false;
+  const zmiany = f.zmiany.length > 0 && !pomin.includes('zmiany');
+  if (!zmiany && !f.oceny.includes(o.ocena)) return false;   // Nowe / Staniały pokazują wszystkie oceny
+  if (f.miasta.length && !f.miasta.includes(o.miasto)) return false;
   if (f.dzielnice.length && !f.dzielnice.includes(dzielnicaKlucz(o))) return false;
+  if (f.cenaMax !== null && o.cena !== null && o.cena > f.cenaMax) return false;
+  if (f.metrazMin !== null && o.metraz !== null && o.metraz < f.metrazMin) return false;
+  if (f.pokoje.length && !(o.pokoje !== null && f.pokoje.some((p) => (p === 5 ? o.pokoje >= 5 : o.pokoje === p)))) return false;
+  if (f.bezParteru || f.zParkingiem) {
+    const u = ukladLokalu(o);
+    if (f.bezParteru && u.pietro === 0) return false;
+    if (f.zParkingiem && u.parking === null) return false;
+  }
   if (zmiany) {
     const nowa = stan.nowe.has(o.id), tanieje = stan.staniale.has(o.id);
     if (!((f.zmiany.includes('nowe') && nowa) || (f.zmiany.includes('stanialy') && tanieje))) return false;
@@ -376,7 +391,8 @@ function rysujPrzejrzenie() {
 
   if (biezaca) {
     const zostalo = q.length;
-    frag.push(karta(biezaca, { tryb: 'teraz', licznik: `Teraz decydujesz · w kolejce jeszcze ${zostalo}` }));
+    const kartaEl = karta(biezaca, { tryb: 'teraz', licznik: `Teraz decydujesz · w kolejce jeszcze ${zostalo}` });
+    frag.push(kartaEl);
     const otwieraj = h('div', { class: 'open-row' },
       h('a', {
         class: 'btn', href: biezaca.url || '#', target: OKNO, rel: biezaca.url ? null : 'nofollow',
@@ -384,28 +400,32 @@ function rysujPrzejrzenie() {
         on: { click: (ev) => { ev.preventDefault(); if (!otworz(biezaca)) pokazToast('Brak poprawnego linku do tej oferty.'); } },
       }, 'Otwórz ofertę ↗'),
       h('button', { type: 'button', class: 'ghost', on: { click: () => { pamiec.biezaca = null; zapisz(); rysuj(); } } }, 'Wróć do listy'));
-    frag[0].append(otwieraj);
+    kartaEl.append(otwieraj);
     const noteka = h('label', { class: 'field' }, h('span', {}, 'Notatka (nieobowiązkowa)'),
       h('input', { class: 'input', type: 'text', maxlength: '140', value: pamiec.notatki[biezaca.id] || '', placeholder: 'np. głośna ulica, dobry rozkład',
         on: { change: (ev) => ustawNotatke(biezaca, ev.target.value) } }));
-    frag[0].append(h('div', { class: 'ctl' }, noteka));
+    kartaEl.append(h('div', { class: 'ctl' }, noteka));
     frag.push(h('div', { class: 'decide', id: 'decide' },
       h('button', { type: 'button', class: 'd-odrzuc', on: { click: () => decyzja('odrzucona') } }, h('span', {}, '✕'), 'Odrzuć', h('kbd', {}, 'O')),
       h('button', { type: 'button', class: 'd-pozniej', on: { click: () => odloz() } }, h('span', {}, '⏭'), 'Później', h('kbd', {}, 'P')),
       h('button', { type: 'button', class: 'd-ciekawa', on: { click: () => decyzja('ciekawa') } }, h('span', {}, '❤'), 'Ciekawa', h('kbd', {}, 'C'))));
   } else if (q.length) {
+    frag.push(paskiFiltrow());
     const start = q[0];
     frag.push(h('section', { class: 'card start' },
       h('p', {}, `${q.length} ${odmiana(q.length, 'oferta czeka', 'oferty czekają', 'ofert czeka')} na Twoją decyzję.`,
         wszystkie > q.length ? h('span', { class: 'muted' }, ` Filtry chowają jeszcze ${wszystkie - q.length} (domyślnie oferty „drogie”).`) : null),
       h('button', { type: 'button', class: 'btn btn--wide', on: { click: () => zacznij(start) } }, `▶ Przejrzyj po kolei (${q.length})`),
-      h('p', { class: 'muted' }, 'Oferta otworzy się w drugim oknie, a tu zobaczysz trzy przyciski. Po kliknięciu od razu pojawi się następna.')));
+      h('p', { class: 'muted' }, 'Przejdziesz tylko oferty pasujące do filtrów powyżej. Każda otworzy się w drugim oknie, a tu zobaczysz trzy przyciski. Po kliknięciu od razu pojawi się następna.')));
   } else {
+    frag.push(paskiFiltrow());
     frag.push(h('div', { class: 'empty' },
       h('b', {}, wszystkie ? 'Nic nie pasuje do filtrów' : 'Wszystko przejrzane 🎉'),
-      wszystkie ? 'Zmień filtry, żeby zobaczyć pozostałe oferty.' : 'Nowe oferty pojawią się po kolejnym zestawieniu.'));
+      wszystkie ? 'Poluzuj filtry, żeby zobaczyć pozostałe oferty.' : 'Nowe oferty pojawią się po kolejnym zestawieniu.',
+      wszystkie ? h('button', { type: 'button', class: 'ghost more', on: { click: wyczyscFiltry } }, 'Wyczyść filtry') : null));
   }
 
+  if (biezaca) frag.push(h('h2', { class: 'list-title' }, 'Zawęź kolejkę'), paskiFiltrow());
   if (q.length) {
     frag.push(h('h2', { class: 'list-title' }, biezaca ? 'Kolejka' : 'Cała kolejka'));
     const limit = wiecejLimit;
@@ -486,7 +506,15 @@ function rysujCiekawe() {
     widok.replaceChildren(h('div', { class: 'empty' }, h('b', {}, 'Jeszcze nic tu nie ma'), 'Oferty oznaczone jako „Ciekawa” pojawią się tutaj. Dopiero tu ustawiasz, czy trzeba dzwonić, umawiać się albo że już oglądaliście.'));
     return;
   }
-  const karty = lista.map((o) => {
+  const etapOf = (o) => wpis(o).etap || '';
+  const liczEtap = (e) => lista.filter((o) => e === 'wszystkie' || etapOf(o) === e).length;
+  const wybrany = pamiec.etapCiekawe;
+  const pasek = h('div', { class: 'quick', role: 'group', 'aria-label': 'Etap' },
+    [['wszystkie', 'Wszystkie'], ['zadzwonic', '📞 Zadzwonić'], ['umowione', '📅 Umówione'], ['obejrzane', '👀 Obejrzane'], ['', 'Bez etapu']]
+      .map(([e, t]) => h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(wybrany === e),
+        on: { click: () => { pamiec.etapCiekawe = e; zapisz(); rysuj(); } } }, `${t} ${liczEtap(e)}`)));
+  const widoczne = lista.filter((o) => wybrany === 'wszystkie' || etapOf(o) === wybrany);
+  const karty = widoczne.map((o) => {
     const w = wpis(o);
     const k = karta(o);
     const etap = h('select', { class: 'input', 'aria-label': 'Etap', on: { change: (ev) => { w.etap = ev.target.value; zapisz(); } } },
@@ -502,7 +530,8 @@ function rysujCiekawe() {
       h('button', { type: 'button', class: 'ghost', on: { click: () => zmien(o, 'odrzucona') } }, '✕ Odrzuć')));
     return k;
   });
-  widok.replaceChildren(h('p', { class: 'info' }, 'Wspólna lista ciekawych. Etap i notatka są tylko tutaj.'), h('div', { class: 'cards' }, karty));
+  widok.replaceChildren(pasek, h('p', { class: 'info' }, 'Wspólna lista ciekawych. Etap i notatka są tylko tutaj.'),
+    karty.length ? h('div', { class: 'cards' }, karty) : h('div', { class: 'empty' }, 'Nic w tym etapie.'));
 }
 
 /* ---------- zakładka: odrzucone ---------- */
@@ -552,10 +581,6 @@ function rysuj() {
   $('#n-przejrzenie').textContent = kolejka().length;
   $('#n-ciekawe').textContent = ciekawe().length;
   $('#n-odrzucone').textContent = odrzucone().length;
-  const nf = liczbaFiltrow();
-  $('#filtry-n').hidden = nf === 0;
-  $('#filtry-n').textContent = nf;
-  $('#btn-filtry').hidden = wybrana !== 'przejrzenie';
   $('#banner').hidden = pamiec.banerOk;
   $('#banner-migracja').textContent = opisMigracji();
   if (wybrana === 'ciekawe') rysujCiekawe();
@@ -584,12 +609,19 @@ $('#toast-undo').addEventListener('click', () => {
 });
 
 /* ---------- filtry ---------- */
+const CENY = [1200000, 1400000, 1500000, 1600000, 1700000, 1800000];
+const METRAZE = [78, 80, 85, 90, 100];
+const mln = (c) => `${fmtProcent.format(c / 1e6)} mln`;
+
 function liczbaFiltrow() {
   const f = pamiec.filtry, d = pusty().filtry;
   let n = 0;
   if (f.oceny.slice().sort().join() !== d.oceny.slice().sort().join()) n++;
-  if (f.dzielnice.length) n++;
-  if (f.zmiany.length) n++;
+  for (const k of ['dzielnice', 'miasta', 'zmiany', 'pokoje']) if (f[k].length) n++;
+  if (f.cenaMax !== null) n++;
+  if (f.metrazMin !== null) n++;
+  if (f.bezParteru) n++;
+  if (f.zParkingiem) n++;
   if (f.sort !== 'domyslna') n++;
   return n;
 }
@@ -597,24 +629,66 @@ function chip(tekst, aktywny, klik) {
   return h('button', { type: 'button', 'aria-pressed': String(aktywny), on: { click: klik } }, tekst);
 }
 function przelacz(tab, v) { const i = tab.indexOf(v); if (i >= 0) tab.splice(i, 1); else tab.push(v); }
+function zmienFiltr(fn) { fn(pamiec.filtry); wiecejLimit = 25; zapisz(); rysuj(); }
+
+/** Pasek filtrów widoczny zawsze nad listą: jedno kliknięcie, przewijany w bok. */
+function paskiFiltrow() {
+  const f = pamiec.filtry;
+  const baza = wszystkieDoPrzejrzenia();
+  const licz = (pred) => baza.filter((o) => pasujeFiltrom(o, ['zmiany']) && pred(o)).length;
+  const selChip = (etykieta, wartosc, opcje, ustaw) => {
+    const el = h('select', {
+      class: `qsel ${wartosc !== '' ? 'qsel--on' : ''}`, 'aria-label': etykieta,
+      on: { change: (ev) => ustaw(ev.target.value) },
+    }, h('option', { value: '' }, etykieta), opcje.map(([v, t]) => h('option', { value: String(v), selected: String(v) === String(wartosc) }, t)));
+    el.value = String(wartosc);
+    return el;
+  };
+  const miasta = [...new Set(baza.map((o) => o.miasto).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pl'));
+  const dzielnice = f.dzielnice.length;
+  const wiecej = liczbaFiltrow() - [f.zmiany.length, f.miasta.length, f.dzielnice.length, f.cenaMax !== null, f.metrazMin !== null].filter(Boolean).length;
+  const pasek = h('div', { class: 'quick', role: 'group', 'aria-label': 'Filtry' },
+    h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(f.zmiany.includes('nowe')),
+      on: { click: () => zmienFiltr((x) => przelacz(x.zmiany, 'nowe')) } }, `✨ Nowe ${licz((o) => stan.nowe.has(o.id))}`),
+    h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(f.zmiany.includes('stanialy')),
+      on: { click: () => zmienFiltr((x) => przelacz(x.zmiany, 'stanialy')) } }, `🔻 Staniały ${licz((o) => stan.staniale.has(o.id))}`),
+    miasta.map((m) => h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(f.miasta.includes(m)),
+      on: { click: () => zmienFiltr((x) => przelacz(x.miasta, m)) } }, m)),
+    h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(dzielnice > 0),
+      on: { click: () => { rysujDzielnice(); $('#dlg-dzielnice').showModal(); } } }, dzielnice ? `Dzielnice (${dzielnice})` : 'Dzielnice ▾'),
+    selChip('Cena', f.cenaMax === null ? '' : f.cenaMax, CENY.map((c) => [c, `do ${mln(c)}`]), (v) => zmienFiltr((x) => { x.cenaMax = v ? Number(v) : null; })),
+    selChip('Metraż', f.metrazMin === null ? '' : f.metrazMin, METRAZE.map((m) => [m, `od ${m} m²`]), (v) => zmienFiltr((x) => { x.metrazMin = v ? Number(v) : null; })),
+    h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(wiecej > 0),
+      on: { click: () => { rysujFiltry(); $('#dlg-filtry').showModal(); } } }, wiecej > 0 ? `Więcej (${wiecej})` : 'Więcej ⚙'),
+    liczbaFiltrow() > 0 ? h('button', { type: 'button', class: 'qchip qchip--clear', on: { click: wyczyscFiltry } }, '✕ Wyczyść') : null);
+  return pasek;
+}
+function wyczyscFiltry() { zmienFiltr(() => { pamiec.filtry = pusty().filtry; }); }
+
 function rysujFiltry() {
   const f = pamiec.filtry;
+  const ponow = () => { zapisz(); rysujFiltry(); rysuj(); };
   $('#f-oceny').replaceChildren(...Object.entries(OCENY).map(([k, o]) =>
-    chip(`${o.ikona} ${o.nazwa}`, f.oceny.includes(k), () => { przelacz(f.oceny, k); zapisz(); rysujFiltry(); rysuj(); })));
-  $('#f-zmiany').replaceChildren(
-    chip('✨ Nowe', f.zmiany.includes('nowe'), () => { przelacz(f.zmiany, 'nowe'); zapisz(); rysujFiltry(); rysuj(); }),
-    chip('🔻 Staniały', f.zmiany.includes('stanialy'), () => { przelacz(f.zmiany, 'stanialy'); zapisz(); rysujFiltry(); rysuj(); }));
+    chip(`${o.ikona} ${o.nazwa}`, f.oceny.includes(k), () => { przelacz(f.oceny, k); ponow(); })));
+  $('#f-pokoje').replaceChildren(...[3, 4, 5].map((p) =>
+    chip(p === 5 ? '5 i więcej' : `${p} pokoje`, f.pokoje.includes(p), () => { przelacz(f.pokoje, p); ponow(); })));
+  $('#f-uklad').replaceChildren(
+    chip('Bez parteru', f.bezParteru, () => { f.bezParteru = !f.bezParteru; ponow(); }),
+    chip('🅿️ Z parkingiem', f.zParkingiem, () => { f.zParkingiem = !f.zParkingiem; ponow(); }));
+  $('#f-sort').value = f.sort;
+}
+function rysujDzielnice() {
+  const f = pamiec.filtry;
   const liczby = new Map();
   for (const o of wszystkieDoPrzejrzenia()) liczby.set(dzielnicaKlucz(o), (liczby.get(dzielnicaKlucz(o)) || 0) + 1);
   const klucze = [...liczby.keys()].sort((a, b) => a.localeCompare(b, 'pl'));
   $('#f-dzielnice').replaceChildren(...klucze.map((k) => {
     const [m, d] = k.split('|');
     return chip(`${[m, d].filter(Boolean).join(' · ') || 'Bez lokalizacji'} (${liczby.get(k)})`, f.dzielnice.includes(k),
-      () => { przelacz(f.dzielnice, k); zapisz(); rysujFiltry(); rysuj(); });
+      () => { przelacz(f.dzielnice, k); wiecejLimit = 25; zapisz(); rysujDzielnice(); rysuj(); });
   }));
-  $('#f-sort').value = f.sort;
 }
-$('#btn-filtry').addEventListener('click', () => { rysujFiltry(); $('#dlg-filtry').showModal(); });
+$('#f-dzielnice-reset').addEventListener('click', () => { pamiec.filtry.dzielnice = []; zapisz(); rysujDzielnice(); rysuj(); });
 $('#f-sort').addEventListener('change', (ev) => { pamiec.filtry.sort = ev.target.value; zapisz(); rysuj(); });
 $('#f-reset').addEventListener('click', () => { pamiec.filtry = pusty().filtry; zapisz(); rysujFiltry(); rysuj(); });
 
