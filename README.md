@@ -303,7 +303,6 @@ firestore.rules         kto ma dostęp do bazy — dwa UID-y, a konto „agent�
 firebase.json           ustawienia emulatorów i reguł dla narzędzia firebase
 data/                   dane dzienne (jedyne pliki dodawane na co dzień)
 assets/                 ikona aplikacji i favicon
-proba/                  przekierowanie ze starego adresu wersji próbnej
 scripts/check-data.mjs  walidator plików z data/
 scripts/test-migracja.mjs     test przenoszenia zaznaczeń
 scripts/test-reguly.mjs       testy reguł Firestore (emulator)
