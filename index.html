@@ -1,16 +1,15 @@
 <!DOCTYPE html>
-<html lang="pl" data-theme="auto">
+<html lang="pl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
-<meta name="googlebot" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Mieszkania — Trójmiasto</title>
-<meta name="description" content="Prywatny przegląd ofert mieszkań w Trójmieście.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbf3e7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c161d" media="(prefers-color-scheme: dark)">
+<title>Mieszkania — Trójmiasto</title>
+<meta name="description" content="Prywatny przegląd ofert mieszkań w Trójmieście.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -18,419 +17,105 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
-<a class="skip-link" href="#oferty">Przejdź do listy ofert</a>
-
-<!-- ───────────────────────── nagłówek ───────────────────────── -->
-<header class="hero">
-  <div class="hero__art" aria-hidden="true">
-    <svg viewBox="0 0 1200 340" preserveAspectRatio="xMidYMax slice" class="seascape" role="presentation" focusable="false">
-      <defs>
-        <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" class="s-sky-top"/>
-          <stop offset="1" class="s-sky-bot"/>
-        </linearGradient>
-        <radialGradient id="g-sun" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" class="s-sun-core"/>
-          <stop offset="0.45" class="s-sun-mid"/>
-          <stop offset="1" class="s-sun-out"/>
-        </radialGradient>
-        <linearGradient id="g-sea" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" class="s-sea-top"/>
-          <stop offset="1" class="s-sea-bot"/>
-        </linearGradient>
-        <linearGradient id="g-sunpath" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" class="s-path-top"/>
-          <stop offset="1" class="s-path-bot"/>
-        </linearGradient>
-        <filter id="f-soft" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="11"/>
-        </filter>
-        <!-- maska działa na jasności: biel = widać, czerń = nie widać -->
-        <linearGradient id="g-fade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#fff" stop-opacity="1"/>
-          <stop offset="0.78" stop-color="#fff" stop-opacity="1"/>
-          <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-        </linearGradient>
-        <mask id="m-fade"><rect x="0" y="0" width="1200" height="340" fill="url(#g-fade)"/></mask>
-      </defs>
-
-      <g mask="url(#m-fade)">
-        <rect x="0" y="0" width="1200" height="340" fill="url(#g-sky)"/>
-
-        <!-- słońce -->
-        <circle class="sun-glow" cx="640" cy="116" r="152" fill="url(#g-sun)"/>
-        <circle class="sun" cx="640" cy="116" r="46"/>
-
-        <!-- odległy brzeg / mierzeja -->
-        <path class="shore-far" d="M0 196 C 120 188, 230 192, 330 196 C 470 201, 560 190, 700 194 C 850 198, 1000 190, 1200 195 L1200 210 L0 210 Z"/>
-
-        <!-- dachy kamienic po prawej -->
-        <g class="roofs" transform="translate(-290 0)">
-          <path d="M980 196 v-52 l14-10 v-14 h10 v8 l12-9 12 9 v-8 h10 v14 l14 10 v52 z"/>
-          <path d="M1046 196 v-64 l16-12 16 12 v64 z"/>
-          <path d="M1090 196 v-44 l10-8 v-12 h8 v6 l9-7 9 7 v-6 h8 v12 l10 8 v44 z"/>
-          <path d="M1152 196 v-36 l14-11 14 11 v36 z"/>
-        </g>
-        <g class="roof-windows" transform="translate(-290 0)">
-          <rect x="996" y="160" width="9" height="13" rx="2"/>
-          <rect x="1016" y="160" width="9" height="13" rx="2"/>
-          <rect x="1058" y="152" width="10" height="14" rx="2"/>
-          <rect x="1104" y="166" width="9" height="12" rx="2"/>
-        </g>
-
-        <!-- morze -->
-        <rect x="0" y="203" width="1200" height="137" fill="url(#g-sea)"/>
-        <path class="sun-path" d="M595 203 h90 l118 137 h-326 z" fill="url(#g-sunpath)" filter="url(#f-soft)"/>
-
-        <!-- molo po lewej — rysowane na wodzie, fale obmywają pale -->
-        <g class="pier" transform="translate(112 6)">
-          <rect x="60" y="196" width="300" height="8" rx="3"/>
-          <rect x="92" y="201" width="7" height="30" rx="3"/>
-          <rect x="146" y="201" width="7" height="36" rx="3"/>
-          <rect x="200" y="201" width="7" height="30" rx="3"/>
-          <rect x="254" y="201" width="7" height="36" rx="3"/>
-          <rect x="308" y="201" width="7" height="30" rx="3"/>
-          <rect x="344" y="172" width="5" height="26" rx="2"/>
-          <rect x="336" y="170" width="21" height="5" rx="2"/>
-        </g>
-
-        <!-- fale: każda warstwa to dwa identyczne kafle obok siebie, żeby pętla była płynna -->
-        <g class="wave wave--1">
-          <path d="M0 232 q30 -9 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 v26 H0 z"/>
-        </g>
-        <g class="wave wave--2">
-          <path d="M0 262 q45 -12 90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 v34 H0 z"/>
-        </g>
-        <g class="wave wave--3">
-          <path d="M0 300 q60 -14 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 v40 H0 z"/>
-        </g>
-
-        <!-- mewy -->
-        <g class="gulls">
-          <path d="M352 86 q10 -8 20 0 q10 -8 20 0"/>
-          <path d="M420 118 q7 -6 14 0 q7 -6 14 0"/>
-          <path d="M300 130 q6 -5 12 0 q6 -5 12 0"/>
-        </g>
-      </g>
-    </svg>
+<header class="top">
+  <div class="top__row">
+    <h1 class="top__title">Mieszkania</h1>
+    <div class="top__tools">
+      <span class="sync" id="sync" hidden role="status" aria-live="polite"></span>
+      <button type="button" class="ghost ghost--icon" id="btn-menu" aria-label="Menu">⋯</button>
+    </div>
   </div>
-
-  <div class="hero__panel">
-    <p class="hero__eyebrow">
-      <span class="dot" aria-hidden="true"></span>
-      <span id="hero-when">Wczytuję…</span>
-    </p>
-    <h1 class="hero__title">Mieszkania<span class="hero__title-sub"> w Trójmieście</span></h1>
-    <p class="hero__summary" id="hero-summary"></p>
-    <p class="hero__sample" id="hero-sample" hidden>To są dane przykładowe — służą tylko do pokazania, jak wygląda strona.</p>
-    <div class="hero__stats" id="hero-stats"></div>
-  </div>
-
-  <div class="hero__tools">
-    <button type="button" class="icon-btn icon-btn--theme" id="btn-theme" aria-label="Zmień motyw" title="Motyw">
-      <span class="icon-btn__glyph" id="theme-glyph" aria-hidden="true">◐</span>
-    </button>
-    <button type="button" class="icon-btn icon-btn--konto" id="btn-konto" aria-label="Wspólna lista — logowanie" title="Wspólna lista">
-      <span class="icon-btn__glyph" id="konto-glyph" aria-hidden="true">👤</span>
-    </button>
-    <p class="sync" id="sync" hidden role="status" aria-live="polite">
-      <span class="sync__dot" aria-hidden="true"></span><span id="sync-text"></span>
-    </p>
-  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Oferty">
+    <button type="button" role="tab" class="tab" data-tab="przejrzenie">Do przejrzenia <b id="n-przejrzenie">0</b></button>
+    <button type="button" role="tab" class="tab" data-tab="ciekawe">❤ Ciekawe <b id="n-ciekawe">0</b></button>
+    <button type="button" role="tab" class="tab" data-tab="odrzucone">✕ Odrzucone <b id="n-odrzucone">0</b></button>
+  </nav>
 </header>
 
-<!-- ───────────────────────── pasek narzędzi ───────────────────────── -->
-<div class="toolbar" id="toolbar">
-  <div class="toolbar__inner">
-    <div class="views" id="views" role="group" aria-label="Widok">
-      <button type="button" class="chip chip--view" id="v-dzien" aria-pressed="true">
-        <span aria-hidden="true">📋</span> Oferty
-      </button>
-      <button type="button" class="chip chip--view" id="v-ulubione" aria-pressed="false">
-        <span aria-hidden="true">❤️</span> Ulubione <span class="chip__n" id="v-ulubione-n">0</span>
-      </button>
-      <button type="button" class="chip chip--view" id="v-ukryte" aria-pressed="false">
-        <span aria-hidden="true">🗂️</span> Ukryte <span class="chip__n" id="v-ukryte-n">0</span>
-      </button>
-    </div>
-
-    <div class="chips chips--zmiany" id="f-zmiany" role="group" aria-label="Co się zmieniło od ostatnich zestawień"></div>
-
-    <div class="chips chips--ocena" id="f-ocena" role="group" aria-label="Filtruj po ocenie"></div>
-
-    <details class="filters" id="filters">
-      <summary class="filters__summary">
-        <span class="filters__summary-text">Filtry i sortowanie</span>
-        <span class="filters__count" id="filters-count" hidden></span>
-        <span class="filters__chevron" aria-hidden="true">⌄</span>
-      </summary>
-      <div class="filters__body">
-        <div class="field field--dzielnice">
-          <span class="field__label" id="f-dzielnice-label">Dzielnice — można wybrać kilka</span>
-          <div class="chips chips--box" id="f-dzielnice" role="group" aria-labelledby="f-dzielnice-label"></div>
-        </div>
-        <label class="field">
-          <span class="field__label">Pokoje</span>
-          <select id="f-pokoje" class="select"><option value="">Dowolnie</option></select>
-        </label>
-        <label class="field field--status" id="field-status" hidden>
-          <span class="field__label">Status</span>
-          <select id="f-status" class="select"><option value="">Dowolny</option></select>
-        </label>
-        <label class="field field--sort">
-          <span class="field__label">Sortowanie</span>
-          <select id="f-sort" class="select">
-            <option value="ocena">Ocena (najlepsze u góry)</option>
-            <option value="najnowsze">Najnowsze u góry</option>
-            <option value="cena-rosnaco">Cena od najniższej</option>
-            <option value="cena-malejaco">Cena od najwyższej</option>
-            <option value="m2-rosnaco">Zł/m² od najniższej</option>
-            <option value="m2-malejaco">Zł/m² od najwyższej</option>
-            <option value="metraz-malejaco">Metraż od największego</option>
-            <option value="metraz-rosnaco">Metraż od najmniejszego</option>
-          </select>
-        </label>
-        <button type="button" class="btn btn--ghost btn--reset" id="f-reset">Wyczyść filtry</button>
-      </div>
-    </details>
-
-    <div class="toolbar__actions">
-      <button type="button" class="btn btn--primary" id="btn-open-all">
-        <span aria-hidden="true">↗</span> <span id="open-label">Otwórz wszystkie</span> <span class="btn__count" id="open-count"></span>
-      </button>
-      <button type="button" class="btn btn--secondary btn--deck" id="btn-deck">
-        <span aria-hidden="true">🃏</span> Po kolei <span class="btn__count" id="deck-count"></span>
-      </button>
-      <button type="button" class="btn btn--secondary" id="btn-share">
-        <span aria-hidden="true">❤️</span> Wyślij ulubione <span class="btn__count" id="fav-count"></span>
-      </button>
-    </div>
-  </div>
-</div>
-
-<!-- ───────────────────────── treść ───────────────────────── -->
-<main class="page">
-  <section class="spotlight" id="spotlight" hidden aria-labelledby="spotlight-h">
-    <h2 class="section-title" id="spotlight-h"><span aria-hidden="true">✦</span> Warto zobaczyć</h2>
-    <div class="spotlight__rail" id="spotlight-rail"></div>
-  </section>
-
-  <section id="oferty" aria-labelledby="oferty-h" tabindex="-1">
-    <div class="section-head">
-      <h2 class="section-title" id="oferty-h">Oferty</h2>
-      <p class="section-meta" id="lista-meta" role="status" aria-live="polite"></p>
-    </div>
-    <p class="view-note" id="view-note" hidden><span id="view-note-text"></span></p>
-    <div class="state" id="state-all-seen" hidden>
-      <span class="state__icon" aria-hidden="true">✓</span>
-      <div>
-        <p class="state__title">Wszystkie otwarte</p>
-        <p class="state__text">Otworzyliście już każdą aktualną ofertę. Wróćcie jutro, kiedy pojawią się nowe.</p>
-      </div>
-    </div>
-    <div class="cards" id="cards"></div>
-
-    <div class="state state--empty" id="state-empty" hidden>
-      <span class="state__icon" aria-hidden="true">🫙</span>
-      <div>
-        <p class="state__title">Nic tu nie ma</p>
-        <p class="state__text" id="state-empty-text">Żadna oferta nie pasuje do wybranych filtrów.</p>
-        <button type="button" class="btn btn--secondary" id="state-empty-reset">Wyczyść filtry</button>
-      </div>
-    </div>
-
-    <div class="state state--error" id="state-error" hidden>
-      <span class="state__icon" aria-hidden="true">⚠️</span>
-      <div>
-        <p class="state__title">Nie udało się wczytać danych</p>
-        <p class="state__text" id="state-error-text"></p>
-        <p class="state__detail" id="state-error-detail"></p>
-        <button type="button" class="btn btn--secondary" id="state-error-retry">Spróbuj ponownie</button>
-      </div>
-    </div>
-
-    <div class="skeletons" id="skeletons" aria-hidden="true">
-      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
-    </div>
-
-    <p class="hidden-note" id="hidden-note" hidden>
-      <span id="hidden-note-text"></span>
-      <button type="button" class="link-btn" id="hidden-note-btn">Pokaż wszystkie ukryte</button>
-    </p>
-  </section>
+<main class="page" id="page">
+  <aside class="banner" id="banner" hidden>
+    <p><b>Nowy układ strony.</b> <span id="banner-migracja"></span></p>
+    <button type="button" class="ghost" id="banner-ok">Rozumiem</button>
+  </aside>
+  <div id="view"></div>
 </main>
 
-<footer class="footer">
-  <p class="footer__legend" id="footer-legend"></p>
-  <p class="footer__note" id="footer-note">Zaznaczenia zapisują się tylko w tej przeglądarce, na tym urządzeniu.</p>
-</footer>
-
-<!-- dolny pasek na telefonie -->
-<nav class="bottombar" id="bottombar" aria-label="Główne akcje">
-  <button type="button" class="bottombar__main" id="btn-deck-mobile">
-    <span aria-hidden="true">🃏</span>
-    <span>Przeglądaj po kolei</span>
-    <span class="btn__count" id="deck-count-mobile"></span>
-  </button>
-  <button type="button" class="bottombar__side" id="btn-open-all-mobile" aria-label="Otwórz wszystkie widoczne oferty w kartach">
-    <span aria-hidden="true">↗</span>
-    <span class="bottombar__side-count" id="open-count-mobile"></span>
-  </button>
-  <button type="button" class="bottombar__side" id="btn-share-mobile" aria-label="Wyślij ulubione">
-    <span aria-hidden="true">❤️</span>
-    <span class="bottombar__side-count" id="fav-count-mobile"></span>
-  </button>
-</nav>
-
-<!-- ───────────────────────── tryb „po kolei” ───────────────────────── -->
-<div class="deck" id="deck" hidden role="dialog" aria-modal="true" aria-labelledby="deck-title">
-  <div class="deck__bar">
-    <button type="button" class="icon-btn" id="deck-close" aria-label="Zamknij przeglądanie">✕</button>
-    <h2 class="deck__title" id="deck-title">
-      <span class="deck__counter" id="deck-counter" role="status" aria-live="polite">1 / 1</span>
-    </h2>
-    <div class="deck__progress" aria-hidden="true"><div class="deck__progress-fill" id="deck-progress"></div></div>
-  </div>
-  <div class="deck__track" id="deck-track" tabindex="0" aria-label="Oferty — przesuwaj palcem w bok"></div>
-  <div class="deck__actions">
-    <button type="button" class="icon-btn icon-btn--nav" id="deck-prev" aria-label="Poprzednia oferta">‹</button>
-    <button type="button" class="icon-btn icon-btn--big" id="deck-like" aria-label="Podoba się">❤️</button>
-    <a class="btn btn--primary btn--open" id="deck-open" href="#" target="_blank" rel="noopener noreferrer">Otwórz ofertę</a>
-    <button type="button" class="icon-btn icon-btn--big" id="deck-hide" aria-label="Ukryj ofertę">🚫</button>
-    <button type="button" class="icon-btn icon-btn--nav" id="deck-next" aria-label="Następna oferta">›</button>
-  </div>
-</div>
-
-<!-- ───────────────────────── okno: zablokowane karty ───────────────────────── -->
-<div class="sheet-backdrop" id="blocked" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="blocked-title">
-    <h2 class="sheet__title" id="blocked-title">Przeglądarka zablokowała karty</h2>
-    <p class="sheet__text" id="blocked-text"></p>
-    <div class="sheet__how">
-      <p class="sheet__how-title">iPhone / iPad — Safari</p>
-      <p class="sheet__how-text">Ustawienia → Aplikacje → Safari → wyłącz <strong>Blokuj wyskakujące okna</strong>. Potem wróć tutaj.</p>
-      <p class="sheet__how-title">Komputer — Chrome, Safari, Firefox</p>
-      <p class="sheet__how-text">W pasku adresu pojawiła się ikona zablokowanych okien. Kliknij ją i wybierz <strong>Zawsze zezwalaj</strong> dla tej strony.</p>
-      <p class="sheet__how-title">Zawsze działa</p>
-      <p class="sheet__how-text">Otwieraj oferty pojedynczo przyciskiem <strong>Przeglądaj po kolei</strong>.</p>
-    </div>
+<!-- więcej filtrów -->
+<dialog id="dlg-filtry" class="sheet">
+  <form method="dialog" class="sheet__in">
+    <h2>Więcej filtrów</h2>
+    <fieldset><legend>Oceny</legend><div class="chips" id="f-oceny"></div></fieldset>
+    <fieldset><legend>Pokoje</legend><div class="chips" id="f-pokoje"></div></fieldset>
+    <fieldset><legend>Układ i parking</legend><div class="chips" id="f-uklad"></div></fieldset>
+    <label class="field"><span>Kolejność przeglądania</span>
+      <select id="f-sort" class="input">
+        <option value="domyslna">Najpierw staniałe i nowe, potem najlepsze oceny</option>
+        <option value="cena-rosnaco">Cena od najniższej</option>
+        <option value="m2-rosnaco">Zł/m² od najniższej</option>
+        <option value="metraz-malejaco">Metraż od największego</option>
+      </select>
+    </label>
     <div class="sheet__actions">
-      <button type="button" class="btn btn--primary" id="blocked-retry">Otwórz pozostałe</button>
-      <button type="button" class="btn btn--ghost" id="blocked-deck">Przeglądaj po kolei</button>
-      <button type="button" class="btn btn--ghost" id="blocked-close">Zamknij</button>
+      <button type="button" class="ghost" id="f-reset">Wyczyść wszystkie filtry</button>
+      <button type="submit" class="btn">Gotowe</button>
     </div>
-  </div>
-</div>
+  </form>
+</dialog>
 
-<!-- ───────────────────────── okno: wspólna lista ───────────────────────── -->
-<div class="sheet-backdrop" id="konto" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="konto-title">
-    <h2 class="sheet__title" id="konto-title">Wspólna lista</h2>
-
-    <!-- przed zalogowaniem -->
-    <div id="konto-out">
-      <p class="sheet__text">
-        Po zalogowaniu ukryte oferty, statusy i notatki widzicie oboje, a serduszka
-        i otwarte oferty chodzą za Wami po wszystkich urządzeniach. Bez logowania
-        strona działa jak dotąd — wszystko zostaje w tej przeglądarce.
-      </p>
-      <form class="form" id="konto-form">
-        <label class="field">
-          <span class="field__label">E-mail</span>
-          <input type="email" class="input" id="konto-email" autocomplete="username" required>
-        </label>
-        <label class="field">
-          <span class="field__label">Hasło</span>
-          <input type="password" class="input" id="konto-haslo" autocomplete="current-password" required>
-        </label>
-        <p class="form__error" id="konto-blad" hidden role="alert"></p>
-        <div class="sheet__actions">
-          <button type="submit" class="btn btn--primary" id="konto-submit">Zaloguj</button>
-          <button type="button" class="btn btn--ghost" id="konto-close">Zamknij</button>
-        </div>
-      </form>
+<!-- dzielnice -->
+<dialog id="dlg-dzielnice" class="sheet">
+  <form method="dialog" class="sheet__in">
+    <h2>Dzielnice</h2>
+    <p class="muted">Można wybrać kilka. Liczby to oferty do przejrzenia.</p>
+    <div class="chips" id="f-dzielnice"></div>
+    <div class="sheet__actions">
+      <button type="button" class="ghost" id="f-dzielnice-reset">Wszystkie</button>
+      <button type="submit" class="btn">Gotowe</button>
     </div>
+  </form>
+</dialog>
 
-    <!-- po zalogowaniu -->
-    <div id="konto-in" hidden>
-      <p class="sheet__text" id="konto-kto"></p>
-      <label class="field">
-        <span class="field__label">Jak Cię podpisywać? Imię albo emoji — zapisane tylko w bazie</span>
-        <input type="text" class="input" id="konto-nazwa" maxlength="24" autocomplete="off" placeholder="np. 🦊">
-      </label>
-      <p class="sheet__text sheet__text--muted" id="konto-sync"></p>
-      <div class="sheet__actions">
-        <button type="button" class="btn btn--primary" id="konto-zapisz">Zapisz podpis</button>
-        <button type="button" class="btn btn--ghost" id="konto-wyloguj">Wyloguj z tego urządzenia</button>
-        <button type="button" class="btn btn--ghost" id="konto-close-in">Zamknij</button>
-      </div>
+<!-- menu -->
+<dialog id="dlg-menu" class="sheet">
+  <form method="dialog" class="sheet__in">
+    <h2>Ustawienia</h2>
+    <label class="check"><input type="checkbox" id="m-auto"> <span>Po decyzji od razu otwieraj następną ofertę w drugim oknie</span></label>
+    <p class="muted">Skróty na komputerze: <kbd>C</kbd> ciekawa, <kbd>O</kbd> odrzuć, <kbd>P</kbd> później.</p>
+    <hr>
+    <h3>Wspólna lista</h3>
+    <p class="muted" id="m-konto-stan"></p>
+    <div class="sheet__actions sheet__actions--col">
+      <button type="button" class="btn" id="m-zaloguj">Zaloguj</button>
+      <button type="button" class="ghost" id="m-wyloguj" hidden>Wyloguj z tego urządzenia</button>
+      <button type="button" class="ghost" id="m-kopia">Pobierz kopię zaznaczeń (plik)</button>
     </div>
-  </div>
-</div>
+    <div class="sheet__actions"><button type="submit" class="btn">Zamknij</button></div>
+  </form>
+</dialog>
+
+<!-- logowanie -->
+<dialog id="dlg-konto" class="sheet">
+  <form class="sheet__in" id="konto-form" method="dialog">
+    <h2>Logowanie</h2>
+    <p class="muted">Po zalogowaniu Ciekawe, Odrzucone, etapy i notatki są wspólne dla Was obojga. Bez logowania wszystko zostaje w tej przeglądarce.</p>
+    <label class="field"><span>E-mail</span><input type="email" class="input" id="konto-email" autocomplete="username" required></label>
+    <label class="field"><span>Hasło</span><input type="password" class="input" id="konto-haslo" autocomplete="current-password" required></label>
+    <p class="form-error" id="konto-blad" hidden role="alert"></p>
+    <div class="sheet__actions">
+      <button type="button" class="ghost" id="konto-anuluj">Anuluj</button>
+      <button type="submit" class="btn" id="konto-submit">Zaloguj</button>
+    </div>
+  </form>
+</dialog>
 
 <div class="toast" id="toast" hidden role="status" aria-live="polite">
-  <span class="toast__text" id="toast-text"></span>
-  <button type="button" class="toast__btn" id="toast-undo">Cofnij</button>
+  <span id="toast-text"></span>
+  <button type="button" id="toast-undo">Cofnij</button>
 </div>
 
-<template id="tpl-card">
-  <article class="card">
-    <div class="card__top">
-      <span class="badge"></span>
-      <span class="chip chip--new" hidden>✨ Nowa</span>
-      <span class="chip chip--since" hidden></span>
-      <span class="chip chip--gone" hidden></span>
-      <span class="chip chip--back" hidden>🔻 Cena spadła</span>
-      <span class="chip chip--open" hidden>Otwarta</span>
-      <span class="chip chip--oboje" hidden>💞 Podoba się Wam obojgu</span>
-      <span class="chip chip--oni" hidden></span>
-      <span class="chip chip--status" hidden></span>
-      <button type="button" class="icon-btn icon-btn--like card__like" aria-pressed="false" aria-label="Podoba się">♥</button>
-    </div>
-    <p class="card__place"></p>
-    <div class="card__price">
-      <span class="card__price-now"></span>
-      <span class="card__price-was" hidden></span>
-      <span class="card__price-drop" hidden></span>
-    </div>
-    <ul class="card__facts"></ul>
-    <ul class="card__layout"></ul>
-    <div class="card__median" hidden>
-      <div class="median">
-        <div class="median__track">
-          <div class="median__bar"></div>
-          <div class="median__tick"></div>
-        </div>
-      </div>
-      <p class="median__label"></p>
-    </div>
-    <p class="card__desc"></p>
-    <ul class="card__notes"></ul>
-    <p class="card__also" hidden></p>
-    <div class="card__shared" hidden>
-      <label class="shared__field">
-        <span class="shared__label">Status</span>
-        <select class="select select--small card__status"></select>
-      </label>
-      <label class="shared__field shared__field--note">
-        <span class="shared__label">Notatka</span>
-        <input type="text" class="input card__note" placeholder="np. zadzwonić po 18" autocomplete="off" spellcheck="false">
-      </label>
-    </div>
-    <div class="card__meta" hidden>
-      <p class="card__meta-seen"></p>
-      <p class="card__meta-price"></p>
-    </div>
-    <div class="card__actions">
-      <a class="btn btn--primary btn--open" target="_blank" rel="noopener noreferrer">Otwórz ofertę</a>
-      <button type="button" class="btn btn--ghost card__hide">Ukryj</button>
-    </div>
-  </article>
-</template>
-
-<script type="module" src="js/app.js?v=5"></script>
+<script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>

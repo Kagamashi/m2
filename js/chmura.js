@@ -2,29 +2,33 @@
    Mieszkania — wspólna baza (Firebase Firestore + logowanie e-mailem)
 
    Cały Firebase siedzi w tym jednym pliku i doczytuje się dopiero wtedy,
-   gdy ktoś naprawdę chce się zalogować. Strona bez logowania działa
-   dokładnie tak jak wcześniej, wyłącznie na pamięci przeglądarki.
+   gdy ktoś naprawdę chce się zalogować. Bez logowania strona działa na samej
+   pamięci przeglądarki.
 
-   Układ danych w bazie — trzy dokumenty, nie trzy kolekcje po jednym
-   dokumencie na ofertę. Dzięki temu pełne wczytanie to 3 odczyty zamiast
-   kilku tysięcy, co trzyma nas daleko od dziennych limitów planu Spark
-   (po ich przekroczeniu Firestore milknie do końca miesiąca, nie do końca dnia):
+   Układ danych od wersji 3 — jeden dokument na decyzje:
 
-     /wspolne/stan   { ukryte: {id: wpis}, status: {id: tekst}, notatki: {id: tekst} }
-     /osoby/{uid}    { nazwa, ulubione: {id: wpis}, otwarte: {id: znacznik} }
-     /agent/ukryte   { ukryte: {id: cena}, ts }  — kopia samej listy ukrytych,
-                     dla codziennego zadania, które filtruje maile (czyta ją
-                     osobne konto tylko do odczytu; statusów i notatek nie widzi)
+     /wspolne/v3   { decyzje: {id: {d, ts, cena, etap, kopia, uwaga}}, notatki: {id: tekst},
+                     migracja: {...}, wersja: 3 }
+                   d = 'ciekawa' | 'odrzucona'; brak wpisu = „do przejrzenia”.
+     /agent/ukryte { ukryte: {id: cena}, ts }  — kopia listy ODRZUCONYCH, którą czyta
+                   codzienne zadanie (konto „agent”, tylko odczyt), żeby pomijać je w mailu.
+                   Format bez zmian od poprzedniej wersji.
+
+   STARE dokumenty (/wspolne/stan, /osoby/{uid}) nie są już używane ani zmieniane:
+   przy pierwszym uruchomieniu nowej wersji zostają przeniesione do /wspolne/v3,
+   a przed tym kopiowane do /wspolne/kopia_v2_*. Dzięki temu stara karta otwarta
+   w przeglądarce nie może nadpisać nowych danych, a powrót do starej wersji
+   strony nic nie traci.
 
    Identyfikatory ofert zawierają kropki („oto-86.1-4-piecki-migowo”), więc
    nigdzie nie budujemy z nich tekstowych ścieżek pól — zapisujemy je jako
-   zwykłe klucze obiektu przez setDoc(..., { merge: true }), gdzie kropka nie
-   ma znaczenia specjalnego.
+   zwykłe klucze obiektu przez setDoc(..., { merge: true }).
    ========================================================================= */
 
 import { firebaseConfig, FIREBASE_SDK } from './firebase-config.js';
+import { zbudujNowyStan } from './migracja.js';
 
-const DOK_WSPOLNY = ['wspolne', 'stan'];
+const DOK = ['wspolne', 'v3'];
 
 /** Czy mamy gadać z emulatorami zamiast z prawdziwą bazą. */
 function naEmulatorze() {
@@ -40,7 +44,7 @@ function czysta(v, glebokosc = 0) {
   const t = typeof v;
   if (t === 'string' || t === 'boolean') return v;
   if (t === 'number') return Number.isFinite(v) ? v : null;
-  if (glebokosc > 4) return null;
+  if (glebokosc > 5) return null;
   if (Array.isArray(v)) {
     return v
       .map((x) => (Array.isArray(x) ? null : czysta(x, glebokosc + 1)))
@@ -82,21 +86,18 @@ function opisBledu(e) {
    gdy w przeglądarce został ślad po wcześniejszym logowaniu.
    ========================================================================= */
 export function utworzChmure({ naStan, naLogowanie, naSync, naBlad }) {
-  let sdk = null;          // { app, auth, db, fn: {...} }
+  let sdk = null;          // { app, auth, db, a: auth, s: firestore }
   let uid = null;
-  let odpinacze = [];
+  let odpinacz = null;
   let ostatniSync = null;
-
-  const zdalne = {
-    wspolne: { ukryte: {}, status: {}, notatki: {} },
-    osoby: {},             // uid -> { nazwa, ulubione, otwarte }
-  };
-  const oczekujace = { wspolne: false, osoby: false };
+  let migracjaWToku = false;
   let ostatnieLustro = null;   // co ostatnio wysłaliśmy do /agent/ukryte
 
+  const zdalne = { istnieje: false, decyzje: {}, notatki: {}, migracja: null };
+  let oczekujace = false;
+
   function raportSync() {
-    const czeka = oczekujace.wspolne || oczekujace.osoby;
-    const stan = !navigator.onLine ? 'offline' : (czeka ? 'czekam' : 'zapisano');
+    const stan = !navigator.onLine ? 'offline' : (oczekujace ? 'czekam' : 'zapisano');
     if (stan === ostatniSync) return;
     ostatniSync = stan;
     naSync(stan);
@@ -112,115 +113,131 @@ export function utworzChmure({ naStan, naLogowanie, naSync, naBlad }) {
       import(`${FIREBASE_SDK}/firebase-auth.js`),
       import(`${FIREBASE_SDK}/firebase-firestore.js`),
     ]);
-
     const aplikacja = app.initializeApp(firebaseConfig);
-
     // Pamięć trwała: strona działa bez sieci, a zapisy czekają w kolejce
-    // i same wyruszają, gdy połączenie wróci. persistentMultipleTabManager
-    // pozwala trzymać otwartych kilka kart naraz.
+    // i same wyruszają, gdy połączenie wróci.
     const db = store.initializeFirestore(aplikacja, {
-      localCache: store.persistentLocalCache({
-        tabManager: store.persistentMultipleTabManager(),
-      }),
+      localCache: store.persistentLocalCache({ tabManager: store.persistentMultipleTabManager() }),
     });
-
     const uwierzytelnianie = auth.getAuth(aplikacja);
-
-    // Tryb testowy: emulatory Firebase zamiast prawdziwej bazy. Włącza się
-    // wyłącznie na komputerze lokalnym — na GitHub Pages ten warunek nigdy
-    // nie jest spełniony, więc parametr w adresie nic tam nie zmieni.
+    // Emulatory tylko na komputerze lokalnym — na GitHub Pages ten warunek nigdy nie jest spełniony.
     if (naEmulatorze()) {
       store.connectFirestoreEmulator(db, '127.0.0.1', 8080);
       auth.connectAuthEmulator(uwierzytelnianie, 'http://127.0.0.1:9099', { disableWarnings: true });
     }
-    // Na webie „local” jest domyślne, ale ustawiamy wprost: logowanie ma
-    // przetrwać zamknięcie karty i aplikacji z ekranu początkowego.
     await auth.setPersistence(uwierzytelnianie, auth.browserLocalPersistence);
-
     sdk = { app: aplikacja, auth: uwierzytelnianie, db, a: auth, s: store };
     return sdk;
+  }
+
+  function bladOdczytu(e) {
+    if (e && e.code === 'permission-denied') return 'To konto nie ma dostępu do wspólnej bazy.';
+    return 'Nie udało się odczytać wspólnej bazy.';
+  }
+  function bladZapisu(e) {
+    if (e && e.code === 'permission-denied') return 'Baza odmówiła zapisu.';
+    if (e && e.code === 'resource-exhausted') return 'Wyczerpał się dzienny limit bazy.';
+    return 'Nie udało się zapisać w bazie.';
   }
 
   /* ---------- nasłuchiwanie ---------- */
   function sluchaj() {
     const { db, s } = sdk;
-
-    odpinacze.push(s.onSnapshot(
-      s.doc(db, ...DOK_WSPOLNY),
+    odpinacz = s.onSnapshot(
+      s.doc(db, ...DOK),
       { includeMetadataChanges: true },
       (snap) => {
+        oczekujace = snap.metadata.hasPendingWrites;
+        if (!snap.exists()) {
+          // Pierwsze uruchomienie nowej wersji: przenosimy stare dane — ale dopiero gdy
+          // odpowiedział serwer, nie pamięć podręczna (w niej dokumentu może po prostu jeszcze nie być).
+          if (!snap.metadata.fromCache) migruj();
+          raportSync();
+          return;
+        }
         const d = snap.data() || {};
-        zdalne.wspolne = {
-          ukryte: d.ukryte && typeof d.ukryte === 'object' ? d.ukryte : {},
-          status: d.status && typeof d.status === 'object' ? d.status : {},
-          notatki: d.notatki && typeof d.notatki === 'object' ? d.notatki : {},
-        };
-        oczekujace.wspolne = snap.metadata.hasPendingWrites;
+        zdalne.istnieje = true;
+        zdalne.decyzje = d.decyzje && typeof d.decyzje === 'object' ? d.decyzje : {};
+        zdalne.notatki = d.notatki && typeof d.notatki === 'object' ? d.notatki : {};
+        zdalne.migracja = d.migracja && typeof d.migracja === 'object' ? d.migracja : null;
         if (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites) lustroDlaAgenta();
         raportSync();
-        naStan(zdalne, 'wspolne');
+        naStan(zdalne);
       },
       (e) => naBlad(bladOdczytu(e)),
-    ));
-
-    odpinacze.push(s.onSnapshot(
-      s.collection(db, 'osoby'),
-      { includeMetadataChanges: true },
-      (snap) => {
-        const osoby = {};
-        snap.forEach((dok) => {
-          const d = dok.data() || {};
-          osoby[dok.id] = {
-            nazwa: typeof d.nazwa === 'string' ? d.nazwa : '',
-            ulubione: d.ulubione && typeof d.ulubione === 'object' ? d.ulubione : {},
-            otwarte: d.otwarte && typeof d.otwarte === 'object' ? d.otwarte : {},
-          };
-        });
-        zdalne.osoby = osoby;
-        oczekujace.osoby = snap.metadata.hasPendingWrites;
-        raportSync();
-        naStan(zdalne, 'osoby');
-      },
-      (e) => naBlad(bladOdczytu(e)),
-    ));
+    );
   }
 
   /**
-   * Kopiuje listę ukrytych (samo id i cenę z chwili ukrycia) do osobnego
-   * dokumentu, który czyta codzienne zadanie. Robi to każda zalogowana osoba
-   * po każdej zmianie potwierdzonej przez serwer; zapis jest identyczny u obu,
-   * więc kolejność nie ma znaczenia. Pierwsze wczytanie po wdrożeniu uzupełnia
-   * też to, co ukryto wcześniej. Błędu nie pokazujemy: to dodatek, a przed
-   * opublikowaniem reguł baza i tak odmówi.
+   * Lista odrzuconych (samo id i cena z chwili odrzucenia) w osobnym dokumencie,
+   * który czyta codzienne zadanie. Format taki sam jak przy dawnych „ukrytych”.
+   * Robi to każda zalogowana osoba po każdej zmianie potwierdzonej przez serwer;
+   * zapis jest identyczny u obu, więc kolejność nie ma znaczenia.
    */
   function lustroDlaAgenta() {
     if (!sdk || !uid) return;
     const mapa = {};
-    for (const [id, w] of Object.entries(zdalne.wspolne.ukryte)) {
-      mapa[id] = w && typeof w.cena === 'number' ? w.cena : null;
+    for (const [id, w] of Object.entries(zdalne.decyzje)) {
+      if (w && w.d === 'odrzucona') mapa[id] = typeof w.cena === 'number' ? w.cena : null;
     }
     const klucz = JSON.stringify(Object.entries(mapa).sort());
     if (klucz === ostatnieLustro) return;
     ostatnieLustro = klucz;
     const { db, s } = sdk;
-    s.setDoc(s.doc(db, 'agent', 'ukryte'), { ukryte: mapa, ts: Date.now() })
-      .catch(() => { ostatnieLustro = null; });
+    s.setDoc(s.doc(db, 'agent', 'ukryte'), { ukryte: mapa, ts: Date.now() }).catch(() => { ostatnieLustro = null; });
   }
 
-  function bladOdczytu(e) {
-    if (e && e.code === 'permission-denied') {
-      return 'To konto nie ma dostępu do wspólnej bazy.';
+  /**
+   * Jednorazowe przeniesienie: kopia starych dokumentów → /wspolne/kopia_v2_*,
+   * potem wyliczony nowy stan → /wspolne/v3 (w transakcji: gdy w tym samym czasie
+   * zrobi to druga osoba, wygra pierwsza, a druga nic nie nadpisze).
+   * Stare dokumenty pozostają nietknięte.
+   */
+  async function migruj() {
+    if (migracjaWToku || !sdk || !uid) return;
+    migracjaWToku = true;
+    try {
+      const { db, s } = sdk;
+      const [stanSnap, osobySnap] = await Promise.all([
+        s.getDocFromServer(s.doc(db, 'wspolne', 'stan')),
+        s.getDocsFromServer(s.collection(db, 'osoby')),
+      ]);
+      const stan = stanSnap.exists() ? stanSnap.data() : {};
+      const osoby = {};
+      osobySnap.forEach((d) => { osoby[d.id] = d.data() || {}; });
+
+      // 1) kopia bezpieczeństwa — tylko gdy jej jeszcze nie ma
+      const kopie = [['kopia_v2_stan', stan], ...Object.entries(osoby).map(([id, d]) => [`kopia_v2_osoba_${id}`, d])];
+      for (const [nazwa, dane] of kopie) {
+        const ref = s.doc(db, 'wspolne', nazwa);
+        const juz = await s.getDocFromServer(ref);
+        if (!juz.exists()) await s.setDoc(ref, { zrobiona: Date.now(), przez: uid, dane: czysta(dane) });
+      }
+
+      // 2) nowy stan
+      const { decyzje, notatki, raport } = zbudujNowyStan({ stan, osoby });
+      const ref = s.doc(db, ...DOK);
+      await s.runTransaction(db, async (t) => {
+        const teraz = await t.get(ref);
+        if (teraz.exists()) return;
+        t.set(ref, czysta({
+          wersja: 3, decyzje, notatki,
+          migracja: { ts: Date.now(), przez: uid, ...raport, konflikty: raport.konflikty },
+        }));
+      });
+    } catch (e) {
+      console.error('Przeniesienie starych danych nie powiodło się:', e);
+      naBlad('Nie udało się przenieść dotychczasowych zaznaczeń. Stare dane są nietknięte — spróbuj odświeżyć stronę.');
+    } finally {
+      migracjaWToku = false;
     }
-    return 'Nie udało się odczytać wspólnej bazy.';
   }
 
   function odepnij() {
-    for (const f of odpinacze) { try { f(); } catch { /* nieistotne */ } }
-    odpinacze = [];
-    zdalne.wspolne = { ukryte: {}, status: {}, notatki: {} };
-    zdalne.osoby = {};
-    oczekujace.wspolne = false;
-    oczekujace.osoby = false;
+    if (odpinacz) { try { odpinacz(); } catch { /* nieistotne */ } }
+    odpinacz = null;
+    zdalne.istnieje = false; zdalne.decyzje = {}; zdalne.notatki = {}; zdalne.migracja = null;
+    oczekujace = false;
     ostatnieLustro = null;
   }
 
@@ -229,97 +246,11 @@ export function utworzChmure({ naStan, naLogowanie, naSync, naBlad }) {
      z setDoc nie rozwiąże się aż do powrotu połączenia, a interfejs ma
      odpowiadać natychmiast. O tym, czy zapis doszedł, mówi wskaźnik
      budowany z metadata.hasPendingWrites. */
-  function zapiszWspolne(pole, id, wartosc) {
+  function zapisz(pole, id, wartosc) {
     if (!sdk || !uid) return;
     const { db, s } = sdk;
-    const v = wartosc === null ? s.deleteField() : czysta(wartosc);
-    s.setDoc(s.doc(db, ...DOK_WSPOLNY), { [pole]: { [id]: v } }, { merge: true })
-      .catch((e) => naBlad(bladZapisu(e)));
-  }
-
-  function zapiszOsobiste(pole, id, wartosc) {
-    if (!sdk || !uid) return;
-    const { db, s } = sdk;
-    const v = wartosc === null ? s.deleteField() : czysta(wartosc);
-    s.setDoc(s.doc(db, 'osoby', uid), { [pole]: { [id]: v } }, { merge: true })
-      .catch((e) => naBlad(bladZapisu(e)));
-  }
-
-  function ustawNazwe(nazwa) {
-    if (!sdk || !uid) return;
-    const { db, s } = sdk;
-    s.setDoc(s.doc(db, 'osoby', uid), { nazwa: String(nazwa).slice(0, 40) }, { merge: true })
-      .catch((e) => naBlad(bladZapisu(e)));
-  }
-
-  function bladZapisu(e) {
-    if (e && e.code === 'permission-denied') return 'Baza odmówiła zapisu.';
-    if (e && e.code === 'resource-exhausted') return 'Wyczerpał się dzienny limit bazy.';
-    return 'Nie udało się zapisać w bazie.';
-  }
-
-  /**
-   * Pierwsze połączenie lokalnych zapisów z bazą. Niczego nie kasuje:
-   * bierze sumę obu stron, a przy konflikcie nowszy znacznik czasu.
-   * Jeden zapis na dokument, więc kosztuje to dwa zapisy, nie dwa tysiące.
-   */
-  function scal(lokalne) {
-    if (!sdk || !uid) return false;
-    const { db, s } = sdk;
-
-    const nowszy = (a, b) => {
-      if (!a) return b;
-      if (!b) return a;
-      return (a.ts || 0) >= (b.ts || 0) ? a : b;
-    };
-
-    const wspolne = {};
-    for (const pole of ['ukryte']) {
-      const suma = {};
-      const zdal = zdalne.wspolne[pole] || {};
-      for (const [id, w] of Object.entries(lokalne[pole] || {})) suma[id] = nowszy(w, zdal[id]);
-      if (Object.keys(suma).length) wspolne[pole] = czysta(suma);
-    }
-    for (const pole of ['status', 'notatki']) {
-      const suma = {};
-      const zdal = zdalne.wspolne[pole] || {};
-      for (const [id, w] of Object.entries(lokalne[pole] || {})) {
-        if (typeof w === 'string' && w.trim() && !zdal[id]) suma[id] = w;
-      }
-      if (Object.keys(suma).length) wspolne[pole] = czysta(suma);
-    }
-
-    const moje = zdalne.osoby[uid] || { ulubione: {}, otwarte: {} };
-    const osobiste = {};
-
-    const ulubione = {};
-    for (const [id, w] of Object.entries(lokalne.ulubione || {})) {
-      ulubione[id] = nowszy(w, moje.ulubione[id]);
-    }
-    if (Object.keys(ulubione).length) osobiste.ulubione = czysta(ulubione);
-
-    const otwarte = {};
-    for (const [id, ts] of Object.entries(lokalne.otwarte || {})) {
-      const stary = moje.otwarte[id];
-      // „otwarte” trzymamy od pierwszego otwarcia, więc wygrywa wcześniejszy
-      otwarte[id] = typeof stary === 'number' ? Math.min(stary, ts) : ts;
-    }
-    if (Object.keys(otwarte).length) osobiste.otwarte = czysta(otwarte);
-
-    const roboty = [];
-    if (Object.keys(wspolne).length) {
-      roboty.push(s.setDoc(s.doc(db, ...DOK_WSPOLNY), wspolne, { merge: true }));
-    }
-    if (Object.keys(osobiste).length) {
-      roboty.push(s.setDoc(s.doc(db, 'osoby', uid), osobiste, { merge: true }));
-    }
-    // Bez sieci te obietnice poczekają na połączenie — nie blokujemy nimi
-    // interfejsu, bo lokalna pamięć podręczna i tak już ma nowy stan.
-    Promise.all(roboty).catch((e) => naBlad(bladZapisu(e)));
-
-    // Zwracamy, czy cokolwiek poszło do zapisu. Gdy nie — nie ma na co czekać
-    // i strona może od razu pokazać to, co przyszło z bazy.
-    return roboty.length > 0;
+    const v = wartosc === null || wartosc === undefined ? s.deleteField() : czysta(wartosc);
+    s.setDoc(s.doc(db, ...DOK), { [pole]: { [id]: v } }, { merge: true }).catch((e) => naBlad(bladZapisu(e)));
   }
 
   /* ---------- logowanie ---------- */
@@ -360,10 +291,8 @@ export function utworzChmure({ naStan, naLogowanie, naSync, naBlad }) {
     polacz,
     zaloguj,
     wyloguj,
-    scal,
-    ustawNazwe,
-    zapiszWspolne,
-    zapiszOsobiste,
+    zapiszDecyzje: (id, wpis) => zapisz('decyzje', id, wpis),
+    zapiszNotatke: (id, tekst) => zapisz('notatki', id, tekst),
     get uid() { return uid; },
     get zdalne() { return zdalne; },
   };
