@@ -25,7 +25,9 @@ To jedyne zakładki.
   albo odświeżeniu czeka ta sama. Skróty na komputerze: `C`, `O`, `P`. Każda decyzja ma „Cofnij”.
   Nad kolejką jest pasek filtrów (Nowe, Staniały, Zniknęły, miasto, dzielnice, cena, metraż,
   „Więcej”: oceny, pokoje, bez parteru, z parkingiem, kolejność); „po kolei” idzie tylko po tym,
-  co pasuje do filtrów.
+  co pasuje do filtrów. Na telefonie na wierzchu zostają tylko Nowe, Staniały i Zniknęły,
+  a resztę zbiera jedno okno „Filtry”. Wiersz listy pokazuje zł/m², odchylenie od mediany
+  i piętro (⚠ przy parterze); piętro strona bierze z pola `pietro`, z uwag albo z opisu oferty.
 - **Ciekawe.** Wspólna lista obojga. Dopiero tu są etap (Zadzwonić, Umówione, Obejrzane na żywo)
   i notatka.
 - **Odrzucone.** Znikają z listy i z codziennego maila. Wracają same, gdy cena spadnie o co

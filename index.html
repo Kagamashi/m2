@@ -17,7 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 <header class="top">
@@ -25,6 +25,7 @@
     <h1 class="top__title">Mieszkania</h1>
     <div class="top__tools">
       <span class="sync" id="sync" hidden role="status" aria-live="polite"></span>
+      <button type="button" class="ghost login" id="btn-login" hidden title="Bez logowania zaznaczenia zostają tylko w tej przeglądarce">☁ <span class="login__short">Zaloguj się</span><span class="login__long">Zaloguj, żeby mieć wspólną listę</span></button>
       <button type="button" class="ghost ghost--icon" id="btn-menu" aria-label="Menu">⋯</button>
     </div>
   </div>
@@ -36,9 +37,9 @@
 </header>
 
 <main class="page" id="page">
-  <aside class="banner" id="banner" hidden>
-    <p><b>Nowy układ strony.</b> <span id="banner-migracja"></span></p>
-    <button type="button" class="ghost" id="banner-ok">Rozumiem</button>
+  <aside class="banner" id="banner" hidden title="Poprzedni zapis został nietknięty jako kopia.">
+    <p><b>Nowy układ.</b> <span id="banner-migracja"></span></p>
+    <button type="button" class="banner__ok" id="banner-ok" aria-label="Rozumiem, zamknij">Rozumiem</button>
   </aside>
   <div id="view"></div>
 </main>
@@ -46,9 +47,15 @@
 <!-- więcej filtrów -->
 <dialog id="dlg-filtry" class="sheet">
   <form method="dialog" class="sheet__in">
-    <h2>Więcej filtrów</h2>
-    <fieldset><legend>Oceny</legend><div class="chips" id="f-oceny"></div></fieldset>
-    <fieldset><legend>Pokoje</legend><div class="chips" id="f-pokoje"></div></fieldset>
+    <h2><span class="only-narrow">Filtry</span><span class="only-wide">Więcej filtrów</span></h2>
+    <fieldset class="only-narrow"><legend>Miasto</legend><div class="chips" id="f-miasta"></div></fieldset>
+    <fieldset class="only-narrow"><legend>Dzielnice</legend><div class="chips" id="f-dzielnice-m"></div></fieldset>
+    <fieldset class="only-narrow"><legend>Cena</legend><div class="chips" id="f-cena"></div></fieldset>
+    <fieldset class="only-narrow"><legend>Metraż</legend><div class="chips" id="f-metraz"></div></fieldset>
+    <fieldset><legend>Oceny do pokazania</legend><div class="chips" id="f-oceny"></div>
+      <p class="hint">Zaznaczone oceny są na liście, odznaczone są ukryte. Przy filtrze „Nowe” lub „Staniały” widać wszystkie oceny.</p></fieldset>
+    <fieldset><legend>Liczba pokoi</legend><div class="chips" id="f-pokoje"></div>
+      <p class="hint">Nic nie zaznaczone znaczy: wszystkie. Zaznaczone — tylko takie.</p></fieldset>
     <fieldset><legend>Układ i parking</legend><div class="chips" id="f-uklad"></div></fieldset>
     <label class="field"><span>Kolejność przeglądania</span>
       <select id="f-sort" class="input">
@@ -116,6 +123,6 @@
   <button type="button" id="toast-undo">Cofnij</button>
 </div>
 
-<script type="module" src="js/app.js?v=6"></script>
+<script type="module" src="js/app.js?v=7"></script>
 </body>
 </html>

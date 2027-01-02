@@ -352,6 +352,26 @@ function dataKrotko(iso) {
   return Number.isNaN(d.getTime()) ? iso : new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long' }).format(d);
 }
 
+/** Krótka linijka pod wierszem listy: zł/m², odchylenie od mediany, piętro, ostrzeżenia. */
+function szczegolyWiersza(o) {
+  const uklad = ukladLokalu(o);
+  const czesci = [];
+  if (o.cena_m2 !== null) czesci.push(h('span', {}, `${fmtLiczba.format(o.cena_m2)} zł/m²`));
+  if (o.odchylenie !== null) {
+    if (Math.abs(o.odchylenie) < 0.5) czesci.push(h('span', {}, 'w okolicach mediany'));
+    else {
+      const nizej = o.odchylenie < 0;
+      czesci.push(h('span', { class: nizej ? 'dev dev--below' : 'dev dev--above' },
+        `${fmtProcent.format(Math.abs(o.odchylenie))}% ${nizej ? 'poniżej' : 'powyżej'} mediany`));
+    }
+  }
+  if (uklad.pietro === 0) czesci.push(h('span', { class: 'warn' }, '⚠ parter'));
+  else if (uklad.pietro !== null) czesci.push(h('span', {}, `piętro ${uklad.pietro}`));
+  if (uklad.poziomy !== null && uklad.poziomy >= 2) czesci.push(h('span', { class: 'warn' }, `🪜 ${uklad.poziomy === 2 ? '2 poziomy' : `${uklad.poziomy} poziomów`}`));
+  if (uklad.parking !== null && /podziemn|gara/i.test(uklad.parking)) czesci.push(h('span', {}, '🅿️ parking'));
+  return czesci;
+}
+
 function miejsce(o) { return [o.miasto, o.dzielnica].filter(Boolean).join(' · ') || 'Bez lokalizacji'; }
 
 const SLOWA_PIETRA = { pierwsze: 1, drugie: 2, trzecie: 3, czwarte: 4, piąte: 5, piate: 5, szóste: 6, szoste: 6 };
@@ -371,7 +391,22 @@ function ukladLokalu(o) {
     if (/^(wiele poziomów|dwupoziomowe|wielopoziomowe)$/.test(t)) { if (poziomy === null) poziomy = 2; zuzyte.add(i); return; }
     if (/^(garaż|garaz|miejsce postojowe|garaż\/postojowe|🅿️?)/.test(t)) { if (parking === null) parking = u.replace(/^🅿️?\s*/, '') || 'jest'; zuzyte.add(i); }
   });
+  if (pietro === null && o.opis) pietro = pietroZOpisu(o.opis);
   return { pietro, poziomy, parking, zuzyte };
+}
+
+/** Piętro wpisane w opisie, np. „2. piętro”, „na 3 piętrze”, „parter”. Tylko jednoznaczne zapisy. */
+const PIETRO_LICZBA = /(?:^|[^\p{L}\d])(\d{1,2})\.?\s*pi[ęe]tr(?:o|ze)(?![\p{L}\d])/u;
+const PIETRO_SLOWO = /(?:^|[^\p{L}\d])(pierwsze|drugie|trzecie|czwarte|piąte|piate|szóste|szoste)\s+pi[ęe]tr(?:o|ze)(?![\p{L}\d])/u;
+const PIETRO_PO_SLOWIE = /(?:^|[^\p{L}\d])pi[ęe]tro:?\s*(\d{1,2})(?!\d)(?!\s*m)/u;
+const PARTER = /(?:^|[^\p{L}\d])(?:(?:wysoki\s+)?parter(?![\p{L}\d])|(?:mieszkanie|lokal)\s+na\s+parterze)/u;
+function pietroZOpisu(opis) {
+  const t = opis.toLowerCase();
+  const m = t.match(PIETRO_LICZBA) || t.match(PIETRO_PO_SLOWIE);
+  if (m) return Number(m[1]);
+  const s = t.match(PIETRO_SLOWO);
+  if (s) return SLOWA_PIETRA[s[1]];
+  return PARTER.test(t) ? 0 : null;
 }
 
 /** Karta oferty (szczegóły). `tryb`: 'teraz' | 'ciekawa' | 'odrzucona' */
@@ -404,7 +439,7 @@ function karta(o, { tryb = 'lista', licznik = null } = {}) {
   if (o.cena_m2 !== null) fakty.push(h('li', {}, h('b', {}, `${fmtLiczba.format(o.cena_m2)} zł`), ' za m²'));
 
   const uk = [];
-  if (uklad.pietro === null) uk.push(h('li', { class: 'chip' }, 'Piętro: brak danych'));
+  if (uklad.pietro === null) { /* brak danych: nie pokazujemy pustego pola */ }
   else if (uklad.pietro === 0) uk.push(h('li', { class: 'chip chip--warn' }, '⚠ Parter'));
   else uk.push(h('li', { class: 'chip' }, `Piętro ${uklad.pietro}`));
   if (uklad.poziomy !== null && uklad.poziomy >= 2) uk.push(h('li', { class: 'chip chip--warn' }, `🪜 ${uklad.poziomy === 2 ? '2 poziomy' : `${uklad.poziomy} poziomów`}`));
@@ -512,7 +547,8 @@ function rysujPrzejrzenie() {
         o.pokoje !== null ? `${o.pokoje} pok.` : null,
         stan.staniale.has(o.id) ? '🔻 staniała' : stan.nowe.has(o.id) ? '✨ nowa' : null,
         pamiec.odlozone[o.id] ? '⏭ odłożona' : null,
-      ].filter(Boolean).join(' · '))));
+      ].filter(Boolean).join(' · ')),
+      h('span', { class: 'row__sub row__sub--2' }, szczegolyWiersza(o))));
     frag.push(h('div', { class: 'rows' }, rzedy));
     if (q.length > limit) {
       frag.push(h('button', { type: 'button', class: 'ghost more', on: { click: () => { wiecejLimit += 40; rysuj(); } } }, `Pokaż więcej (${q.length - limit})`));
@@ -662,7 +698,8 @@ function rysuj() {
   $('#n-ciekawe').textContent = ciekawe().length;
   $('#n-odrzucone').textContent = odrzucone().length;
   const m = pamiec.migracja;
-  const pokazRaport = Boolean(m && !m.brak && m.ts !== pamiec.migracjaWidziana);
+  const pokazRaport = Boolean(m && !m.brak && m.ts !== pamiec.migracjaWidziana
+    && (m.ciekawe || m.odrzucone || m.notatki || (Array.isArray(m.konflikty) && m.konflikty.length)));
   $('#banner').hidden = !pokazRaport;
   $('#banner-migracja').textContent = pokazRaport ? opisMigracji() : '';
   rysujSync();
@@ -678,14 +715,16 @@ $('#banner-ok').addEventListener('click', () => { if (pamiec.migracja) pamiec.mi
 
 /* ---------- toast ---------- */
 let toastCzas = null, toastAkcja = null;
-function pokazToast(tekst, cofnij = null) {
+function pokazToast(tekst, cofnij = null, czas = cofnij ? 7000 : 3000) {
   $('#toast-text').textContent = tekst;
   toastAkcja = cofnij;
   $('#toast-undo').hidden = !cofnij;
   $('#toast').hidden = false;
   clearTimeout(toastCzas);
-  toastCzas = setTimeout(() => { $('#toast').hidden = true; toastAkcja = null; }, 7000);
+  toastCzas = setTimeout(() => { $('#toast').hidden = true; toastAkcja = null; }, czas);
 }
+// dotknięcie komunikatu (poza „Cofnij”) zamyka go od razu
+$('#toast-text').addEventListener('click', () => { clearTimeout(toastCzas); $('#toast').hidden = true; toastAkcja = null; });
 $('#toast-undo').addEventListener('click', () => {
   const a = toastAkcja; toastAkcja = null; $('#toast').hidden = true;
   if (a) a();
@@ -721,7 +760,7 @@ function paskiFiltrow() {
   const licz = (pred) => baza.filter((o) => pasujeFiltrom(o, ['zmiany']) && pred(o)).length;
   const selChip = (etykieta, wartosc, opcje, ustaw) => {
     const el = h('select', {
-      class: `qsel ${wartosc !== '' ? 'qsel--on' : ''}`, 'aria-label': etykieta,
+      class: `qsel q-wide ${wartosc !== '' ? 'qsel--on' : ''}`, 'aria-label': etykieta,
       on: { change: (ev) => ustaw(ev.target.value) },
     }, h('option', { value: '' }, etykieta), opcje.map(([v, t]) => h('option', { value: String(v), selected: String(v) === String(wartosc) }, t)));
     el.value = String(wartosc);
@@ -729,6 +768,7 @@ function paskiFiltrow() {
   };
   const miasta = [...new Set(baza.map((o) => o.miasto).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pl'));
   const dzielnice = f.dzielnice.length;
+  const wszystkieRazem = liczbaFiltrow() - (f.zmiany.length ? 1 : 0);
   const wiecej = liczbaFiltrow() - [f.zmiany.length, f.miasta.length, f.dzielnice.length, f.cenaMax !== null, f.metrazMin !== null].filter(Boolean).length;
   const pasek = h('div', { class: 'quick', role: 'group', 'aria-label': 'Filtry' },
     h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(f.zmiany.includes('nowe')),
@@ -737,15 +777,18 @@ function paskiFiltrow() {
       on: { click: () => zmienFiltr((x) => przelacz(x.zmiany, 'stanialy')) } }, `🔻 Staniały ${licz((o) => stan.staniale.has(o.id))}`),
     stan.zniknely.length ? h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(stan.pokazZniknely),
       on: { click: () => { stan.pokazZniknely = !stan.pokazZniknely; rysuj(); } } }, `👋 Zniknęły ${stan.zniknely.length}`) : null,
-    miasta.map((m) => h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(f.miasta.includes(m)),
+    miasta.map((m) => h('button', { type: 'button', class: 'qchip q-wide', 'aria-pressed': String(f.miasta.includes(m)),
       on: { click: () => zmienFiltr((x) => przelacz(x.miasta, m)) } }, m)),
-    h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(dzielnice > 0),
+    h('button', { type: 'button', class: 'qchip q-wide', 'aria-pressed': String(dzielnice > 0),
       on: { click: () => { rysujDzielnice(); $('#dlg-dzielnice').showModal(); } } }, dzielnice ? `Dzielnice (${dzielnice})` : 'Dzielnice ▾'),
     selChip('Cena', f.cenaMax === null ? '' : f.cenaMax, CENY.map((c) => [c, `do ${mln(c)}`]), (v) => zmienFiltr((x) => { x.cenaMax = v ? Number(v) : null; })),
     selChip('Metraż', f.metrazMin === null ? '' : f.metrazMin, METRAZE.map((m) => [m, `od ${m} m²`]), (v) => zmienFiltr((x) => { x.metrazMin = v ? Number(v) : null; })),
-    h('button', { type: 'button', class: 'qchip', 'aria-pressed': String(wiecej > 0),
+    h('button', { type: 'button', class: 'qchip q-wide', 'aria-pressed': String(wiecej > 0),
       on: { click: () => { rysujFiltry(); $('#dlg-filtry').showModal(); } } }, wiecej > 0 ? `Więcej (${wiecej})` : 'Więcej ⚙'),
-    liczbaFiltrow() > 0 ? h('button', { type: 'button', class: 'qchip qchip--clear', on: { click: wyczyscFiltry } }, '✕ Wyczyść') : null);
+    // telefon: wszystko poza Nowe / Staniały / Zniknęły jest w jednym oknie „Filtry”
+    h('button', { type: 'button', class: 'qchip q-narrow', 'aria-pressed': String(wszystkieRazem > 0),
+      on: { click: () => { rysujFiltry(); $('#dlg-filtry').showModal(); } } }, wszystkieRazem > 0 ? `Filtry (${wszystkieRazem}) ⚙` : 'Filtry ⚙'),
+    liczbaFiltrow() > 0 ? h('button', { type: 'button', class: 'qchip qchip--clear q-wide', on: { click: wyczyscFiltry } }, '✕ Wyczyść') : null);
   return pasek;
 }
 function wyczyscFiltry() { zmienFiltr(() => { pamiec.filtry = pusty().filtry; }); }
@@ -755,37 +798,45 @@ function rysujFiltry() {
   const ponow = () => { zapisz(); rysujFiltry(); rysuj(); };
   $('#f-oceny').replaceChildren(...Object.entries(OCENY).map(([k, o]) =>
     chip(`${o.ikona} ${o.nazwa}`, f.oceny.includes(k), () => { przelacz(f.oceny, k); ponow(); })));
+  const miasta = [...new Set(wszystkieDoPrzejrzenia().map((o) => o.miasto).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pl'));
+  $('#f-miasta').replaceChildren(...miasta.map((m) => chip(m, f.miasta.includes(m), () => { przelacz(f.miasta, m); wiecejLimit = 25; ponow(); })));
+  $('#f-cena').replaceChildren(...CENY.map((c) => chip(`do ${mln(c)}`, f.cenaMax === c, () => { f.cenaMax = f.cenaMax === c ? null : c; wiecejLimit = 25; ponow(); })));
+  $('#f-metraz').replaceChildren(...METRAZE.map((m) => chip(`od ${m} m²`, f.metrazMin === m, () => { f.metrazMin = f.metrazMin === m ? null : m; wiecejLimit = 25; ponow(); })));
+  wypelnijDzielnice($('#f-dzielnice-m'), ponow);
   $('#f-pokoje').replaceChildren(...[3, 4, 5].map((p) =>
     chip(p === 5 ? '5 i więcej' : `${p} pokoje`, f.pokoje.includes(p), () => { przelacz(f.pokoje, p); ponow(); })));
   $('#f-uklad').replaceChildren(
-    chip('Bez parteru', f.bezParteru, () => { f.bezParteru = !f.bezParteru; ponow(); }),
-    chip('🅿️ Z parkingiem', f.zParkingiem, () => { f.zParkingiem = !f.zParkingiem; ponow(); }));
+    chip('Ukryj parter', f.bezParteru, () => { f.bezParteru = !f.bezParteru; ponow(); }),
+    chip('🅿️ Tylko z parkingiem', f.zParkingiem, () => { f.zParkingiem = !f.zParkingiem; ponow(); }));
   $('#f-sort').value = f.sort;
 }
-function rysujDzielnice() {
+function wypelnijDzielnice(cel, odswiez) {
   const f = pamiec.filtry;
   const liczby = new Map();
   for (const o of wszystkieDoPrzejrzenia()) liczby.set(dzielnicaKlucz(o), (liczby.get(dzielnicaKlucz(o)) || 0) + 1);
   const klucze = [...liczby.keys()].sort((a, b) => a.localeCompare(b, 'pl'));
-  $('#f-dzielnice').replaceChildren(...klucze.map((k) => {
+  cel.replaceChildren(...klucze.map((k) => {
     const [m, d] = k.split('|');
-    return chip(`${[m, d].filter(Boolean).join(' · ') || 'Bez lokalizacji'} (${liczby.get(k)})`, f.dzielnice.includes(k),
-      () => { przelacz(f.dzielnice, k); wiecejLimit = 25; zapisz(); rysujDzielnice(); rysuj(); });
+    return chip(`${d || (m ? `${m}, bez dzielnicy` : 'Bez lokalizacji')} (${liczby.get(k)})`, f.dzielnice.includes(k),
+      () => { przelacz(f.dzielnice, k); wiecejLimit = 25; odswiez(); });
   }));
+}
+function rysujDzielnice() {
+  wypelnijDzielnice($('#f-dzielnice'), () => { zapisz(); rysujDzielnice(); rysuj(); });
 }
 $('#f-dzielnice-reset').addEventListener('click', () => { pamiec.filtry.dzielnice = []; zapisz(); rysujDzielnice(); rysuj(); });
 $('#f-sort').addEventListener('change', (ev) => { pamiec.filtry.sort = ev.target.value; zapisz(); rysuj(); });
-$('#f-reset').addEventListener('click', () => { pamiec.filtry = pusty().filtry; zapisz(); rysujFiltry(); rysuj(); });
+$('#f-reset').addEventListener('click', () => { pamiec.filtry = pusty().filtry; wiecejLimit = 25; zapisz(); rysujFiltry(); rysuj(); });
 
 /* ---------- przeniesienie: opis i zasady ---------- */
 function opisMigracji() {
   const m = pamiec.migracja;
   if (!m || m.brak) return '';
   const konf = Array.isArray(m.konflikty) ? m.konflikty.length : 0;
-  return `Przeniosłem dotychczasowe zaznaczenia${m.zrodlo === 'lokalnie' ? ' zapisane w tej przeglądarce' : ''}: `
-    + `${m.ciekawe} ciekawych${m.oboje ? ` (w tym ${m.oboje} wybranych przez oboje)` : ''}, ${m.odrzucone} odrzuconych, ${m.notatki} notatek.`
-    + (konf ? ` ${konf} do sprawdzenia: mają czerwoną uwagę na karcie.` : '')
-    + ' Stare dane zostały nietknięte jako kopia.';
+  return `Przeniosłem zaznaczenia: ${m.ciekawe} ${odmiana(m.ciekawe, 'ciekawa', 'ciekawe', 'ciekawych')}, `
+    + `${m.odrzucone} ${odmiana(m.odrzucone, 'odrzucona', 'odrzucone', 'odrzuconych')}, `
+    + `${m.notatki} ${odmiana(m.notatki, 'notatka', 'notatki', 'notatek')}.`
+    + (konf ? ` ${konf} do sprawdzenia (czerwona uwaga na karcie).` : '');
 }
 
 /**
@@ -880,10 +931,12 @@ function naLogowanie(uid) {
   rysuj();
 }
 function naSync(s) { stan.sync = s; rysujSync(); }
-function naBlad(tekst) { pokazToast(tekst); }
+function naBlad(tekst) { pokazToast(tekst, null, 6000); }
 
 function rysujSync() {
   const el = $('#sync');
+  // bez logowania pokazujemy w nagłówku dyskretny przycisk (nie wtedy, gdy właśnie wracamy do wspólnej bazy)
+  $('#btn-login').hidden = Boolean(stan.uid) || stan.czekamNaChmure;
   if (!stan.uid) { el.hidden = true; return; }
   el.hidden = false;
   el.textContent = !stan.zdalnaGotowa ? '☁ łączę…' : stan.sync === 'offline' ? '☁ offline' : stan.sync === 'czekam' ? '☁ zapisuję…' : '☁ zapisano';
@@ -916,11 +969,13 @@ $('#btn-menu').addEventListener('click', () => {
 });
 $('#m-auto').addEventListener('change', (ev) => { pamiec.auto = ev.target.checked; zapisz(); });
 
-$('#m-zaloguj').addEventListener('click', () => {
+function otworzLogowanie() {
   $('#dlg-menu').close();
   $('#konto-blad').hidden = true;
   $('#dlg-konto').showModal();
-});
+}
+$('#m-zaloguj').addEventListener('click', otworzLogowanie);
+$('#btn-login').addEventListener('click', otworzLogowanie);
 $('#konto-anuluj').addEventListener('click', () => $('#dlg-konto').close());
 $('#konto-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
